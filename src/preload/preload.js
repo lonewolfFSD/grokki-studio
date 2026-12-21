@@ -438,6 +438,7 @@ try {
     searchHfGgufModels: (query, limit) => ipcRenderer.invoke('grokki-local:search', { query, limit }),
     getHfGgufFiles: (repoId) => ipcRenderer.invoke('grokki-local:repo-files', { repoId }),
     downloadHfGgufModel: (repoId, filePath) => ipcRenderer.invoke('grokki-local:download-model', { repoId, filePath }),
+    cancelHfGgufDownload: () => ipcRenderer.invoke('grokki-local:cancel-download'),
     deleteGrokkiLocalModel: (fileName) => ipcRenderer.invoke('grokki-local:delete-model', { fileName }),
     installGrokkiLocalRuntime: () => ipcRenderer.invoke('grokki-local:install-runtime'),
     startGrokkiLocalModel: (fileName, options) => ipcRenderer.invoke('grokki-local:start-model', { fileName, ...(options || {}) }),

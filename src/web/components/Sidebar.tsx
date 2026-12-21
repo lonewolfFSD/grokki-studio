@@ -884,7 +884,7 @@ export const Sidebar = React.memo<SidebarProps>(({
         style={{ width: `${effectiveWidth}px` }}
         className={`relative h-screen flex flex-col justify-between ${
           isCollapsed ? 'p-2.5' : 'p-3.5'
-        } border-r border-[#e4e4eb] dark:border-[#1f1f22] bg-white dark:bg-[#111114] select-none flex-shrink-0 ${
+        } bg-[#f3f4f8] dark:bg-[#0e0f14] select-none flex-shrink-0 ${
           isResizing ? '' : 'transition-[width,padding] duration-200 ease-out'
         }`}
       >
@@ -937,25 +937,18 @@ export const Sidebar = React.memo<SidebarProps>(({
               </WarmTooltip>
             </div>
           ) : (
-          <div className="flex items-center justify-between px-1.5 pt-1 pb-1 gap-1.5">
-            <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center justify-between px-1.5 pt-1 pb-1 gap-1.5 -mb-4">
+            <div className="flex items-center min-w-0">
               <img
-                src={grokkiLogo}
+                src={grokkiWordmarkDark}
                 alt="Grokki Studio"
-                className="w-6.5 h-6.5 rounded-lg object-contain shadow-xs flex-shrink-0"
+                className="hidden dark:block h-9.5 w-auto max-w-[200px] object-contain select-none"
               />
-              <div className="flex items-center min-w-0">
-                <img
-                  src={grokkiWordmarkDark}
-                  alt="Grokki Studio"
-                  className="hidden dark:block h-9 w-auto max-w-[160px] object-contain select-none"
-                />
-                <img
-                  src={grokkiWordmarkLight}
-                  alt="Grokki Studio"
-                  className="block dark:hidden h-9 w-auto max-w-[160px] object-contain select-none"
-                />
-              </div>
+              <img
+                src={grokkiWordmarkLight}
+                alt="Grokki Studio"
+                className="block dark:hidden h-9.5 w-auto max-w-[200px] object-contain select-none"
+              />
             </div>
             <div className="flex items-center gap-1 flex-shrink-0">
               <SidebarIconButton
@@ -994,10 +987,7 @@ export const Sidebar = React.memo<SidebarProps>(({
                     transition={{ type: 'spring', stiffness: 400, damping: 32 }}
                   />
                 )}
-                <span className="relative z-10 flex items-center gap-1.5">
-                  <HugeiconsIcon icon={Comment01Icon} size={13} strokeWidth={1.9} className={appMode === 'chat' ? 'text-sky-500 dark:text-sky-400' : ''} />
-                  <span>Chat</span>
-                </span>
+                <span className="relative z-10">Chat</span>
               </button>
               <button
                 type="button"
@@ -1018,10 +1008,7 @@ export const Sidebar = React.memo<SidebarProps>(({
                     transition={{ type: 'spring', stiffness: 400, damping: 32 }}
                   />
                 )}
-                <span className="relative z-10 flex items-center gap-1.5">
-                  <HugeiconsIcon icon={ComputerTerminal01Icon} size={13} strokeWidth={1.9} className={appMode === 'agent' ? 'text-purple-500 dark:text-purple-400' : ''} />
-                  <span>Agent</span>
-                </span>
+                <span className="relative z-10">Agent</span>
               </button>
             </div>
           ) : (
@@ -1045,7 +1032,7 @@ export const Sidebar = React.memo<SidebarProps>(({
           )}
 
           {/* Top Actions: New Chat / Session */}
-          <div className="flex flex-col gap-0.5 flex-shrink-0">
+          <div className="flex flex-col flex-shrink-0">
             <SidebarRow
               icon={Add01Icon}
               label={appMode === 'agent' ? 'New Agent Session' : 'New Chat'}
@@ -1059,7 +1046,7 @@ export const Sidebar = React.memo<SidebarProps>(({
             />
 
             {/* Search Chats Row */}
-            <WarmTooltip
+            {/* <WarmTooltip
               content="Search chats"
               shortcut="Ctrl+K"
               side="right"
@@ -1090,13 +1077,8 @@ export const Sidebar = React.memo<SidebarProps>(({
                   <HugeiconsIcon icon={Search01Icon} size={isCollapsed ? 20 : 16} strokeWidth={1.8} className="flex-shrink-0" />
                   {!isCollapsed && <span className="truncate">Search chats</span>}
                 </div>
-                {!isCollapsed && (
-                  <span className="text-[10px] font-mono text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-white/[0.05] border border-gray-200 dark:border-white/[0.06] px-1.5 py-0.5 rounded">
-                    Ctrl+K
-                  </span>
-                )}
               </div>
-            </WarmTooltip>
+            </WarmTooltip> */}
 
             <>
                 <div ref={capabilitiesBtnRef} className="w-full">
@@ -1167,13 +1149,10 @@ export const Sidebar = React.memo<SidebarProps>(({
            
           </div>
 
-          {/* Sleek divider line under the overview button */}
-          <div className="my-1.5 mx-1 border-t border-gray-200/80 dark:border-[#1f1f22] flex-shrink-0" />
-
           {/* Recents Header or Agent Project Header */}
           {!isCollapsed && (
-            <div className="flex items-center justify-between px-3 pt-0.5 pb-1 flex-shrink-0">
-              <span className="text-[10.5px] font-bold text-gray-400 dark:text-gray-500 tracking-wider uppercase select-none">
+            <div className="flex mt-3 items-center justify-between px-3 pt-0.5 pb-1 flex-shrink-0">
+              <span className="text-xs font-semibold text-gray-400 dark:text-gray-500 select-none">
                 {showArchivedOnly ? 'Archived' : (appMode === 'agent' ? 'Projects' : 'Recents')}
               </span>
 

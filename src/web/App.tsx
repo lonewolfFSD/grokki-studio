@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { Sidebar, TabId } from './components/Sidebar';
+import { ChatRightPane } from './components/ChatRightPane';
 import { Header } from './components/Header';
 import { UnsavedToast } from './components/UnsavedToast';
 import { SkillWritingToast, SkillWritingState } from './components/SkillWritingToast';
@@ -129,6 +131,37 @@ const DEFAULT_CONFIG: JarvisConfig = {
 
 export const App: React.FC = () => {
   const [showPreloader, setShowPreloader] = useState(true);
+  const [splitMode, setSplitMode] = useState<'none' | 'right' | 'down'>('none');
+  const [splitConversationId, setSplitConversationId] = useState<string | null>(null);
+  const [splitRatio, setSplitRatio] = useState<number>(50);
+  const [isSplitResizing, setIsSplitResizing] = useState(false);
+  const [isRightPaneOpen, setIsRightPaneOpen] = useState(false);
+  const [rightPaneWidth, setRightPaneWidth] = useState(360);
+  const [isRightPaneResizing, setIsRightPaneResizing] = useState(false);
+  const splitContainerRef = React.useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isSplitResizing) return;
+    const onMove = (e: MouseEvent) => {
+      const el = splitContainerRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (splitMode === 'right' && rect.width > 0) {
+        const pct = ((e.clientX - rect.left) / rect.width) * 100;
+        setSplitRatio(Math.min(75, Math.max(25, pct)));
+      } else if (splitMode === 'down' && rect.height > 0) {
+        const pct = ((e.clientY - rect.top) / rect.height) * 100;
+        setSplitRatio(Math.min(75, Math.max(25, pct)));
+      }
+    };
+    const onUp = () => setIsSplitResizing(false);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [isSplitResizing, splitMode]);
   const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
     try {
       return localStorage.getItem('grokki_onboarding_completed') !== 'true';
@@ -387,6 +420,101 @@ export const App: React.FC = () => {
     document.body.classList.toggle('dark', isDark);
     document.body.classList.toggle('light', !isDark);
   }, [config.dashboardTheme]);
+
+  // Apply live typography, contrast & Dark Theme preset/custom colors across the entire UI
+  useEffect(() => {
+    const fontMap: Record<string, string> = {
+      system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      inter: '"Inter", system-ui, sans-serif',
+      geist: '"Geist", system-ui, sans-serif',
+      jakarta: '"Plus Jakarta Sans", system-ui, sans-serif',
+      mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, monospace',
+    };
+    const chosenFont = fontMap[config.uiFontFamily || 'system'] || fontMap.system;
+    const baseSize = Number(config.uiFontSize) || 14;
+    const rootPx = Math.round((baseSize / 14) * 16 * 100) / 100;
+    document.documentElement.style.fontSize = `${rootPx}px`;
+    document.body.style.fontFamily = chosenFont;
+
+    const isDark = config.dashboardTheme === 'dark';
+    const bg = (config.darkBgColor || '#070708').trim();
+    const fg = (config.darkFgColor || '#FFFFFF').trim();
+    const accent = (config.darkAccentColor || '#2F71E3').trim();
+    const strongContrast = config.uiContrast === 'strong';
+
+    let styleEl = document.getElementById('grokki-appearance-overrides') as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'grokki-appearance-overrides';
+      document.head.appendChild(styleEl);
+    }
+
+    const customDarkCss = isDark && bg && bg.toLowerCase() !== '#070708' && bg.toLowerCase() !== '#070709'
+      ? `
+        html.dark body,
+        html.dark .dark\\:bg-\\[\\#070709\\],
+        html.dark .dark\\:bg-\\[\\#0a0a0c\\] {
+          background-color: ${bg} !important;
+        }
+        html.dark .dark\\:bg-\\[\\#0f0f13\\],
+        html.dark .dark\\:bg-\\[\\#0c0d12\\],
+        html.dark .dark\\:bg-\\[\\#111218\\] {
+          background-color: color-mix(in srgb, ${bg} 86%, #ffffff 14%) !important;
+        }
+      `
+      : '';
+
+    const customFgCss = isDark && fg && fg.toLowerCase() !== '#ffffff'
+      ? `
+        html.dark body,
+        html.dark .dark\\:text-gray-100,
+        html.dark .dark\\:text-zinc-100,
+        html.dark .dark\\:text-white {
+          color: ${fg} !important;
+        }
+      `
+      : '';
+
+    const customAccentCss = accent && accent.toLowerCase() !== '#2f71e3'
+      ? `
+        :root { --grokki-accent: ${accent}; }
+        .bg-blue-600, .dark\\:bg-blue-500 { background-color: ${accent} !important; }
+        .text-blue-500, .dark\\:text-blue-400 { color: ${accent} !important; }
+      `
+      : '';
+
+    const contrastCss = strongContrast
+      ? `
+        html.dark .dark\\:border-\\[\\#1e2029\\],
+        html.dark .dark\\:border-\\[\\#1f1f22\\],
+        html.dark .dark\\:border-white\\/\\[0\\.06\\],
+        html.dark .dark\\:border-white\\/\\[0\\.08\\] {
+          border-color: rgba(255, 255, 255, 0.22) !important;
+        }
+        html.light .border-gray-200,
+        html.light .border-\\[\\#e4e4eb\\] {
+          border-color: rgba(0, 0, 0, 0.22) !important;
+        }
+      `
+      : '';
+
+    styleEl.textContent = `
+      body, .font-sans { font-family: ${chosenFont} !important; }
+      ${customDarkCss}
+      ${customFgCss}
+      ${customAccentCss}
+      ${contrastCss}
+    `;
+  }, [
+    config.uiFontFamily,
+    config.uiFontSize,
+    config.uiContrast,
+    config.dashboardTheme,
+    config.darkThemePreset,
+    config.darkBgColor,
+    config.darkFgColor,
+    config.darkAccentColor,
+  ]);
 
   // Global capture listener: open any <a> link in the user's external system browser
   useEffect(() => {
@@ -652,6 +780,58 @@ export const App: React.FC = () => {
       return () => unsub();
     }
   }, [config.ollamaEndpoint, config.cachedProviderModels, handleConfigChange]);
+
+  // Listen for background HuggingFace GGUF / llama.cpp runtime download progress + check interrupted downloads on startup
+  useEffect(() => {
+    window.jarvisAPI?.getGrokkiLocalStatus?.().then((st) => {
+      if (st?.incompleteDownload) {
+        const inc = st.incompleteDownload;
+        const name = inc.filePath.split('/').pop() || inc.localFileName;
+        setActiveModelPull({
+          modelName: `${name} (${inc.percent}% interrupted — open Local Providers to resume)`,
+          status: 'error',
+          percent: inc.percent || 0,
+          completed: false,
+          error: 'Previous download was interrupted.',
+        });
+      }
+    }).catch(() => {});
+
+    if (window.jarvisAPI?.onGrokkiLocalProgress) {
+      const unsub = window.jarvisAPI.onGrokkiLocalProgress((prog: any) => {
+        if (prog?.cancelled || prog?.status === 'cancelled') {
+          setActiveModelPull(null);
+          return;
+        }
+        const label =
+          prog.type === 'runtime'
+            ? 'Local Engine (llama.cpp)'
+            : prog.fileName
+            ? prog.fileName.split('__').pop() || prog.fileName
+            : prog.repoId || 'HuggingFace GGUF';
+        const isDone = prog.percent >= 100 || /ready/i.test(prog.status || '');
+        if (isDone) {
+          setActiveModelPull({
+            modelName: label,
+            status: 'success',
+            percent: 100,
+            completed: true,
+          });
+          setTimeout(() => {
+            setActiveModelPull(null);
+          }, 3000);
+        } else {
+          setActiveModelPull({
+            modelName: label,
+            status: prog.status || 'Downloading...',
+            percent: prog.percent || 0,
+            completed: false,
+          });
+        }
+      });
+      return () => unsub();
+    }
+  }, []);
 
   const handlePullModel = useCallback(async (modelTag: string) => {
     const target = modelTag.trim();
@@ -1103,7 +1283,7 @@ export const App: React.FC = () => {
         enabled={!showPreloader && !!config.glowCursorEnabled}
         className="w-screen h-screen"
       >
-      <div className="w-full h-full flex flex-row overflow-hidden bg-[#f7f7fa] dark:bg-[#070709] text-gray-900 dark:text-gray-100 font-sans">
+      <div className="w-full h-full flex flex-row overflow-hidden bg-[#f3f4f8] dark:bg-[#0e0f14] text-gray-900 dark:text-gray-100 font-sans">
       {/* Sidebar Navigation */}
       <Sidebar
         activeTab={activeTab}
@@ -1140,9 +1320,10 @@ export const App: React.FC = () => {
       />
 
       {/* Main Content Column */}
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden bg-[#f7f7fa] dark:bg-[#070709]">
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden bg-[#f3f4f8] dark:bg-[#0e0f14]">
         <Header
           title={tabTitles[activeTab]}
+          isChatTab={activeTab === 'chat'}
           theme={theme}
           onToggleTheme={handleToggleTheme}
           toggleThemeShortcut={effectiveHotkeys.toggleTheme}
@@ -1153,13 +1334,27 @@ export const App: React.FC = () => {
           onSearchClick={() => setActiveTab('chat')}
         />
 
-        {/* Tab Panels */}
-        <main id="grokki-main-scroll" className={`flex-1 min-h-0 ${
+        {/* Tab Panels + Right Sidebar Row (Real layout sibling, curved both sides, zero overlay) */}
+        <div className="flex-1 min-h-0 flex flex-row overflow-hidden">
+        <main id="grokki-main-scroll" className={`flex-1 min-w-0 min-h-0 rounded-tl-2xl ${
+          isRightPaneOpen && activeTab === 'chat' ? 'rounded-tr-2xl border-r' : ''
+        } border-t border-l border-gray-200/80 dark:border-white/[0.08] bg-white dark:bg-[#070709] ${
           activeTab === 'chat' || activeTab === 'images' || activeTab === 'office'
-            ? 'h-full flex flex-col relative bg-[#f7f7fa] dark:bg-[#070709] overflow-hidden p-0'
+            ? 'h-full flex flex-col relative overflow-hidden p-0'
             : 'overflow-y-auto px-8 py-6'
         }`}>
-          <div className={activeTab === 'chat' ? 'h-full flex flex-col relative w-full overflow-hidden' : 'hidden'}>
+          <div
+            ref={splitContainerRef}
+            className={activeTab === 'chat' ? `h-full flex w-full relative overflow-hidden ${splitMode === 'right' ? 'flex-row' : 'flex-col'} ${isSplitResizing ? 'select-none' : ''}` : 'hidden'}
+          >
+            <div
+              style={
+                splitMode !== 'none'
+                  ? { flexBasis: `${splitRatio}%`, flexGrow: 0, flexShrink: 0 }
+                  : undefined
+              }
+              className={`${splitMode === 'none' ? 'flex-1 h-full' : splitMode === 'right' ? 'h-full' : 'w-full'} min-w-0 min-h-0 flex flex-col relative overflow-hidden`}
+            >
             {activeConversation?.isLocked && !unlockedConvoIds.has(activeConversation.id) ? (
               <LockedChatScreen
                 conversation={activeConversation}
@@ -1188,8 +1383,76 @@ export const App: React.FC = () => {
                 activeWorkspaceName={activeWorkspaceName}
                 onSelectWorkspaceFolder={handleSelectWorkspaceFolder}
                 onUpdateConversationMeta={updateConversationMeta}
+                splitMode={splitMode}
+                onSplit={setSplitMode}
+                isRightPaneOpen={isRightPaneOpen}
+                onToggleRightPane={(open) => setIsRightPaneOpen((prev) => (open !== undefined ? open : !prev))}
               />
             )}
+            </div>
+
+            {splitMode !== 'none' && (() => {
+              const splitConvo =
+                conversations.find((c) => c.id === splitConversationId) ||
+                conversations.find((c) => c.id !== activeConversationId) ||
+                activeConversation;
+              return (
+                <>
+                  {/* Drag-to-Resize Split Divider */}
+                  <div
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      setIsSplitResizing(true);
+                    }}
+                    title="Drag to resize split"
+                    className={`relative z-30 flex-shrink-0 transition-colors ${
+                      splitMode === 'right'
+                        ? 'w-1.5 h-full cursor-col-resize border-l border-gray-200/80 dark:border-white/[0.08]'
+                        : 'h-1.5 w-full cursor-row-resize border-t border-gray-200/80 dark:border-white/[0.08]'
+                    } ${
+                      isSplitResizing
+                        ? 'bg-blue-500/40'
+                        : 'bg-transparent hover:bg-blue-500/30'
+                    }`}
+                  />
+                  <div
+                    className={`flex-1 min-w-0 min-h-0 flex flex-col relative overflow-hidden ${
+                      splitMode === 'right' ? 'h-full' : 'w-full'
+                    }`}
+                  >
+                  <ChatTab
+                    config={config}
+                    onChangeConfig={handleChatModelChange}
+                    userName={displayName}
+                    onNavigateTab={handleSelectTab}
+                    activeConversation={splitConvo}
+                    onUpdateMessages={(updater) => updateConversationMessages(splitConvo.id, updater)}
+                    onUpdateConvoMessages={updateConversationMessages}
+                    thinkingConvoIds={thinkingConvoIds}
+                    onSetConvoThinking={handleSetConvoThinking}
+                    onNewChat={() => {
+                      const nextId = createConversation({
+                        mode: appMode,
+                        workspaceRoot: undefined,
+                        workspaceName: undefined,
+                      });
+                      if (typeof nextId === 'string') setSplitConversationId(nextId);
+                    }}
+                    activeModelPull={activeModelPull}
+                    agentMode={appMode === 'agent'}
+                    conversations={conversations}
+                    activeWorkspaceRoot={activeWorkspaceRoot}
+                    activeWorkspaceName={activeWorkspaceName}
+                    onSelectWorkspaceFolder={handleSelectWorkspaceFolder}
+                    onUpdateConversationMeta={updateConversationMeta}
+                    isSplitPane
+                    onCloseSplit={() => setSplitMode('none')}
+                    onSelectSplitConversation={(id) => setSplitConversationId(id)}
+                  />
+                  </div>
+                </>
+              );
+            })()}
           </div>
 
           <div id="grokki-tab-content" className={
@@ -1308,6 +1571,22 @@ export const App: React.FC = () => {
           </ErrorBoundary>
           </div>
         </main>
+
+        <AnimatePresence>
+          {isRightPaneOpen && activeTab === 'chat' && (
+            <ChatRightPane
+              agentRoot={activeWorkspaceRoot}
+              agentRootName={activeWorkspaceName}
+              onOpenPlugins={() => handleSelectTab('plugins')}
+              onClose={() => setIsRightPaneOpen(false)}
+              width={rightPaneWidth}
+              onWidthChange={setRightPaneWidth}
+              isResizing={isRightPaneResizing}
+              onResizingChange={setIsRightPaneResizing}
+            />
+          )}
+        </AnimatePresence>
+        </div>
       </div>
 
             {/* Studio Settings Modal */}

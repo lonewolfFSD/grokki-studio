@@ -33,6 +33,7 @@ import geminiLogo from '../../assets/logos/gemini.png';
 import groqLogo from '../../assets/logos/groq.png';
 import ollamaLogo from '../../assets/logos/ollama.png';
 import openrouterLogo from '../../assets/logos/openrouter.png';
+import huggingfaceLogo from '../../assets/logos/huggingface.webp';
 import grokkiIcon from '../../assets/grokki_icon.svg';
 
 export const GrokkiCloudLogo: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
@@ -41,16 +42,7 @@ export const GrokkiCloudLogo: React.FC<{ className?: string }> = ({ className = 
 
 // Official Hugging Face Brand Logo
 export const HuggingFaceLogo: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
-  <svg viewBox="0 0 120 120" className={className} fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Hugging Face">
-    <circle cx="60" cy="56" r="44" fill="#FFD21E" />
-    <circle cx="44" cy="48" r="5.5" fill="#1F2937" />
-    <circle cx="76" cy="48" r="5.5" fill="#1F2937" />
-    <path d="M40 62c4.5 10 12 15 20 15s15.5-5 20-15" stroke="#1F2937" strokeWidth="5.5" strokeLinecap="round" />
-    <ellipse cx="34" cy="58" rx="5" ry="3.2" fill="#FF9D00" opacity="0.65" />
-    <ellipse cx="86" cy="58" rx="5" ry="3.2" fill="#FF9D00" opacity="0.65" />
-    <path d="M22 72c-5 4-6 13-1 18 4 4 11 3 15-2l8-10" stroke="#FFD21E" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M98 72c5 4 6 13 1 18-4 4-11 3-15-2l-8-10" stroke="#FFD21E" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
+  <img src={huggingfaceLogo} alt="Hugging Face" className={`${className} object-contain`} />
 );
 
 // Official Authentic Google Gemini Brand Logo
@@ -584,7 +576,7 @@ export const CURATED_MODELS: Record<string, { value: string; label: string; tag?
   ],
 };
 
-type Category = 'paid' | 'free';
+type Category = 'paid' | 'free' | 'local';
 
 interface ProviderCardInfo {
   id: AiProvider;
@@ -599,7 +591,7 @@ interface ProviderDetail {
   title: string;
   description: string;
   // Gemini appears in both categories with different wording.
-  variants?: Record<Category, { title: string; description: string }>;
+  variants?: Partial<Record<Category, { title: string; description: string }>>;
   keyField?: string;
   keyLabel?: string;
   keyPlaceholder?: string;
@@ -798,8 +790,8 @@ const PROVIDER_DETAILS: Record<string, ProviderDetail> = {
     ],
   },
   grokki_local: {
-    title: 'Grokki Local (HuggingFace GGUF)',
-    description: 'Search, download, and run any HuggingFace GGUF model directly inside Grokki Studio — no Ollama required.',
+    title: 'HuggingFace Local (GGUF)',
+    description: 'Search, download, and run any HuggingFace GGUF model locally on your PC — no Ollama required.',
     modelField: 'grokkiLocalModel',
     defaultModel: '',
     links: [
@@ -1085,8 +1077,9 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
       }
     }
   }, [config.provider, config.omnirouteEndpoint, config.omnirouteApiKey]);
-  // Category toggle: 'paid' vs 'free'
+  // Category toggle: 'paid' vs 'free' vs 'local'
   const [category, setCategory] = useState<Category>(() => {
+    if (config.provider === 'grokki_local' || config.provider === 'ollama') return 'local';
     if (['grok', 'openai', 'deepseek', 'qwen', 'anthropic', 'kimi', 'mistral', 'perplexity', 'cohere', 'glm', 'minimax', 'together'].includes(config.provider)) return 'paid';
     if (config.provider === 'gemini') {
       return (config.geminiModel && config.geminiModel.includes('pro')) ? 'paid' : 'free';
@@ -1178,6 +1171,7 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
     endpoint: string;
     activeModel: string | null;
     models: { fileName: string; fullPath: string; sizeBytes: number; sizeLabel: string; isActive: boolean; source?: string; repoId?: string | null }[];
+    incompleteDownload?: { repoId: string; filePath: string; localFileName: string; downloadedBytes: number; totalBytes: number; percent: number } | null;
   }>({
     checked: false,
     loading: false,
@@ -1188,6 +1182,7 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
     endpoint: 'http://127.0.0.1:11435/v1',
     activeModel: null,
     models: [],
+    incompleteDownload: null,
   });
   const [hfSearchQuery, setHfSearchQuery] = useState('');
   const [hfSort, setHfSort] = useState<'downloads' | 'likes' | 'lastModified'>('downloads');
@@ -1230,6 +1225,7 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
           endpoint: res.endpoint || 'http://127.0.0.1:11435/v1',
           activeModel: res.activeModel || null,
           models: Array.isArray(res.models) ? res.models : [],
+          incompleteDownload: res.incompleteDownload || null,
         });
         if (Array.isArray(res.models)) {
           const names = res.models.map((m) => m.fileName);
@@ -1259,6 +1255,63 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
     setHfSearchLoading(true);
     setGrokkiLocalError(null);
     try {
+      const mapRaw = (arr: any[]) =>
+        (Array.isArray(arr) ? arr : [])
+          .map((m: any) => ({
+            id: m.id || m.modelId || '',
+            author: (m.id || '').includes('/') ? (m.id || '').split('/')[0] : (m.author || ''),
+            name: (m.id || '').includes('/') ? (m.id || '').split('/').slice(1).join('/') : (m.id || ''),
+            downloads: m.downloads || 0,
+            likes: m.likes || 0,
+            pipelineTag: m.pipeline_tag || 'text-generation',
+            tags: Array.isArray(m.tags) ? m.tags.slice(0, 8) : [],
+          }))
+          .filter((m: any) => {
+            if (!m.id) return false;
+            if (/mmproj|imatrix|audio\.cpp/i.test(m.id)) return false;
+            if (/^(text-to-audio|text-to-speech|automatic-speech-recognition|audio-to-audio|feature-extraction|image-classification)$/i.test(m.pipelineTag || '')) return false;
+            return true;
+          });
+
+      // Default discovery view: mix popular official/standard models + uncensored/abliterated GGUF models
+      if (!q && sort === 'downloads') {
+        const [popularResp, uncensoredResp, abliteratedResp] = await Promise.all([
+          fetch(`https://huggingface.co/api/models?filter=gguf&sort=downloads&direction=-1&limit=${limit}`),
+          fetch(`https://huggingface.co/api/models?filter=gguf&sort=downloads&direction=-1&limit=10&search=uncensored`).catch(() => null),
+          fetch(`https://huggingface.co/api/models?filter=gguf&sort=downloads&direction=-1&limit=10&search=abliterated`).catch(() => null),
+        ]);
+        if (!popularResp.ok) throw new Error(`HuggingFace HTTP ${popularResp.status}`);
+        const popList = mapRaw(await popularResp.json());
+        const uncList = uncensoredResp && uncensoredResp.ok ? mapRaw(await uncensoredResp.json()) : [];
+        const ablList = abliteratedResp && abliteratedResp.ok ? mapRaw(await abliteratedResp.json()) : [];
+
+        const mixedUnc = [...ablList, ...uncList];
+        const seen = new Set<string>();
+        const merged: typeof popList = [];
+        let pi = 0;
+        let ui = 0;
+        // Interleave official/standard & uncensored models cleanly
+        while (pi < popList.length || ui < mixedUnc.length) {
+          for (let k = 0; k < 2 && pi < popList.length; k++) {
+            const item = popList[pi++];
+            if (!seen.has(item.id)) {
+              seen.add(item.id);
+              merged.push(item);
+            }
+          }
+          if (ui < mixedUnc.length) {
+            const item = mixedUnc[ui++];
+            if (!seen.has(item.id)) {
+              seen.add(item.id);
+              merged.push(item);
+            }
+          }
+        }
+        setHfModels(merged);
+        setHfSearchLoading(false);
+        return;
+      }
+
       if (window.jarvisAPI?.searchHfGgufModels && sort === 'downloads') {
         const res = await window.jarvisAPI.searchHfGgufModels(q, limit);
         if (res?.success && Array.isArray(res.models)) {
@@ -1277,17 +1330,7 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
       if (q) params.set('search', q);
       const resp = await fetch(`https://huggingface.co/api/models?${params.toString()}`);
       if (!resp.ok) throw new Error(`HuggingFace HTTP ${resp.status}`);
-      const data = await resp.json();
-      const mapped = (Array.isArray(data) ? data : []).map((m: any) => ({
-        id: m.id || m.modelId || '',
-        author: (m.id || '').includes('/') ? (m.id || '').split('/')[0] : (m.author || ''),
-        name: (m.id || '').includes('/') ? (m.id || '').split('/').slice(1).join('/') : (m.id || ''),
-        downloads: m.downloads || 0,
-        likes: m.likes || 0,
-        pipelineTag: m.pipeline_tag || 'text-generation',
-        tags: Array.isArray(m.tags) ? m.tags.slice(0, 8) : [],
-      })).filter((m: any) => Boolean(m.id));
-      setHfModels(mapped);
+      setHfModels(mapRaw(await resp.json()));
     } catch (err: any) {
       setGrokkiLocalError(err?.message || 'Failed to search HuggingFace.');
     }
@@ -1323,7 +1366,7 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
         return `${(bytes / (1024 ** 2)).toFixed(0)} MB`;
       };
       const files = (Array.isArray(tree) ? tree : [])
-        .filter((item: any) => item.type === 'file' && typeof item.path === 'string' && item.path.toLowerCase().endsWith('.gguf'))
+        .filter((item: any) => item.type === 'file' && typeof item.path === 'string' && item.path.toLowerCase().endsWith('.gguf') && !/mmproj|imatrix/i.test(item.path))
         .map((item: any) => {
           const sizeBytes = item.size || item.lfs?.size || 0;
           const upper = item.path.toUpperCase();
@@ -1355,7 +1398,7 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
       if (res?.success && res.fileName) {
         setField('grokkiLocalModel', res.fileName);
         await refreshGrokkiLocalStatus();
-      } else {
+      } else if (!res?.cancelled) {
         setGrokkiLocalError(res?.error || 'Model download failed.');
       }
     } catch (err: any) {
@@ -1363,6 +1406,15 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
     }
     setGrokkiLocalBusy(null);
     setHfProgress(null);
+  };
+
+  const handleCancelHfDownload = async () => {
+    try {
+      await window.jarvisAPI?.cancelHfGgufDownload?.();
+    } catch (_) {}
+    setGrokkiLocalBusy(null);
+    setHfProgress(null);
+    await refreshGrokkiLocalStatus();
   };
 
   const handleInstallLocalRuntime = async () => {
@@ -1416,8 +1468,12 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
   };
 
   const handleDeleteLocalModel = async (fileName: string) => {
-    if (!window.jarvisAPI?.deleteGrokkiLocalModel) return;
+    if (!window.jarvisAPI?.deleteGrokkiLocalModel) {
+      setGrokkiLocalError('Restart Electron to enable deleting local models.');
+      return;
+    }
     setGrokkiLocalBusy(`delete:${fileName}`);
+    setGrokkiLocalError(null);
     try {
       const res = await window.jarvisAPI.deleteGrokkiLocalModel(fileName);
       if (res?.success) {
@@ -1425,10 +1481,12 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
           setField('grokkiLocalModel', '');
         }
         await refreshGrokkiLocalStatus();
-      } else if (res?.error) {
-        setGrokkiLocalError(res.error);
+      } else {
+        setGrokkiLocalError(res?.error || 'Could not delete model file.');
       }
-    } catch (_) {}
+    } catch (err: any) {
+      setGrokkiLocalError(err?.message || 'Could not delete model file.');
+    }
     setGrokkiLocalBusy(null);
   };
 
@@ -1443,10 +1501,10 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
   }, []);
 
   useEffect(() => {
-    if ((configuringProvider === 'grokki_local' || config.provider === 'grokki_local') && hfModels.length === 0 && !hfSearchLoading) {
+    if ((category === 'local' || configuringProvider === 'grokki_local' || config.provider === 'grokki_local') && hfModels.length === 0 && !hfSearchLoading) {
       handleSearchHf('');
     }
-  }, [configuringProvider, config.provider]);
+  }, [category, configuringProvider, config.provider]);
 
   useEffect(() => {
     if (window.jarvisAPI?.getOllamaHardwareStatus) {
@@ -2202,7 +2260,7 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
   const localProviders: ProviderCardInfo[] = [
     {
       id: 'grokki_local',
-      label: 'Grokki Local (HuggingFace)',
+      label: 'HuggingFace Local',
       subLabel: !grokkiLocalStatus.runtimeInstalled && grokkiLocalStatus.checked
         ? 'Built-in Runtime Ready to Install'
         : grokkiLocalStatus.models.length === 0
@@ -2214,7 +2272,7 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
         ? (config.grokkiLocalModel || grokkiLocalStatus.models[0].fileName)
         : 'All HuggingFace GGUF',
       tag: 'No Ollama Needed',
-      Logo: GrokkiCloudLogo,
+      Logo: HuggingFaceLogo,
     },
     {
       id: 'ollama',
@@ -2385,12 +2443,18 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
     );
   };
 
-  // Check if active config provider is present in current category or local section
+  // Check if active config provider is present in current category
+  const isLocalProviderActive = config.provider === 'grokki_local' || config.provider === 'ollama';
   const isActiveInCurrentCategory =
-    currentProviders.some((p) => p.id === config.provider) ||
-    localProviders.some((p) => p.id === config.provider);
-  const otherCategory: Category = category === 'paid' ? 'free' : 'paid';
-  const activeInOther = (category === 'paid' ? freeProviders : paidProviders).find(
+    category === 'local'
+      ? isLocalProviderActive
+      : currentProviders.some((p) => p.id === config.provider);
+  const activeEngineCategory: Category = isLocalProviderActive
+    ? 'local'
+    : paidProviders.some((p) => p.id === config.provider)
+    ? 'paid'
+    : 'free';
+  const activeInOther = [...paidProviders, ...freeProviders, ...localProviders].find(
     (p) => p.id === config.provider
   );
 
@@ -2426,11 +2490,16 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
   );
   const ActiveLogo = activeCard?.Logo;
 
-  const renderConfigCard = () => {
+  const renderConfigCard = (overrideProviderId?: AiProvider) => {
+    const providerId = (overrideProviderId || activeConfigId) as string;
+    const detail = PROVIDER_DETAILS[providerId];
     if (!detail) return null;
 
-    const providerId = activeConfigId as string;
-    const copy = detail.variants ? detail.variants[category] : detail;
+    const cardInfo = [...currentProviders, ...paidProviders, ...freeProviders, ...localProviders].find(
+      (p) => p.id === providerId
+    );
+    const CardLogo = cardInfo?.Logo || ActiveLogo;
+    const copy = (detail.variants && detail.variants[category]) || detail;
     const modelDefault =
       providerId === 'gemini'
         ? category === 'paid'
@@ -2508,7 +2577,7 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-[#1a1c24] border border-gray-200 dark:border-[#1e2029] flex items-center justify-center flex-shrink-0 text-gray-900 dark:text-gray-100">
-              {ActiveLogo && <ActiveLogo className="w-5 h-5" />}
+              {CardLogo && <CardLogo className="w-5 h-5" />}
             </div>
             <div className="min-w-0">
               <h3 className="m-0 text-sm font-semibold text-gray-900 dark:text-gray-100">
@@ -2752,9 +2821,13 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
             providerId,
             cfg[detail.modelField] || modelDefault,
             (val) => {
-              setField(detail.modelField, val);
-              if (providerId === 'grokki_local' && val && grokkiLocalStatus.runtimeInstalled) {
-                handleStartLocalModel(val);
+              if (providerId === 'grokki_local') {
+                onChangeConfig({ provider: 'grokki_local', grokkiLocalModel: val });
+                if (val && grokkiLocalStatus.runtimeInstalled) {
+                  handleStartLocalModel(val);
+                }
+              } else {
+                setField(detail.modelField, val);
               }
             },
             modelDefault
@@ -2871,10 +2944,13 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
       repo.author && repo.author.toLowerCase() !== brand.toLowerCase() ? `packaged by ${repo.author}` : '',
     ].filter(Boolean);
 
+    const isUncensored = /\b(uncensored|abliterated|heretic|dolphin|lorablated)\b/i.test(lower);
+
     return {
       brand,
       Logo,
       category,
+      isUncensored,
       paramsLabel,
       estSizeLabel,
       minVramGb,
@@ -2892,7 +2968,7 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-gray-900 dark:text-gray-100">
-                Grokki Built-in Local Engine (llama.cpp)
+                Built-in Local Engine (llama.cpp)
               </span>
               {grokkiLocalStatus.running && (
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-gray-900 dark:bg-white text-white dark:text-gray-900">
@@ -2958,19 +3034,64 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
         {/* Active Progress Banner */}
         {hfProgress && (
           <div className="p-3.5 rounded-2xl border border-[#e4e4eb] dark:border-[#1e2029] bg-white dark:bg-[#0f0f13] flex flex-col gap-2">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-medium text-gray-900 dark:text-zinc-100 truncate">
                 {hfProgress.status}
               </span>
-              <span className="font-mono text-gray-600 dark:text-zinc-400 ml-2 shrink-0">
-                {hfProgress.percent}%
-              </span>
+              <div className="flex items-center gap-2.5 shrink-0">
+                <span className="font-mono text-gray-600 dark:text-zinc-400">
+                  {hfProgress.percent}%
+                </span>
+                {hfProgress.type === 'model' && (
+                  <button
+                    type="button"
+                    onClick={handleCancelHfDownload}
+                    className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-gray-100 dark:bg-white/10 hover:bg-rose-500/15 text-gray-700 dark:text-zinc-200 hover:text-rose-500 border-none cursor-pointer transition-colors"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
             </div>
             <div className="w-full h-1.5 rounded-full bg-gray-100 dark:bg-white/10 overflow-hidden">
               <div
                 className="h-full bg-gray-900 dark:bg-white transition-all duration-200"
                 style={{ width: `${Math.min(100, Math.max(0, hfProgress.percent))}%` }}
               />
+            </div>
+          </div>
+        )}
+
+        {/* Interrupted / Resumable Download Banner */}
+        {!hfProgress && grokkiLocalStatus.incompleteDownload && (
+          <div className="p-3.5 rounded-2xl border border-amber-500/30 bg-amber-500/[0.06] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
+              <div className="flex flex-col min-w-0">
+                <span className="text-xs font-semibold text-gray-900 dark:text-zinc-100 truncate">
+                  Download interrupted ({grokkiLocalStatus.incompleteDownload.percent}%) — {grokkiLocalStatus.incompleteDownload.filePath.split('/').pop()}
+                </span>
+                <span className="text-[11px] text-gray-500 dark:text-zinc-400">
+                  {(grokkiLocalStatus.incompleteDownload.downloadedBytes / (1024 ** 3)).toFixed(2)} GB downloaded. Resume from where it stopped or discard.
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleCancelHfDownload}
+                className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-transparent hover:bg-white/10 text-gray-600 dark:text-zinc-300 border border-gray-300 dark:border-white/15 cursor-pointer"
+              >
+                Discard
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDownloadHfFile(grokkiLocalStatus.incompleteDownload!.repoId, grokkiLocalStatus.incompleteDownload!.filePath)}
+                disabled={Boolean(grokkiLocalBusy)}
+                className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-none cursor-pointer disabled:opacity-50"
+              >
+                Resume Download
+              </button>
             </div>
           </div>
         )}
@@ -3138,189 +3259,159 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
             </button>
           </form>
 
-          {/* Compact Filter Modal / Popover below Search */}
-          {hfFilterOpen && (
-            <div className="p-4 rounded-2xl border border-[#e4e4eb] dark:border-[#262936] bg-white dark:bg-[#111218] shadow-lg flex flex-col gap-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-gray-900 dark:text-zinc-100">
-                  Filter HuggingFace Models
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHfSort('downloads');
-                      setHfMaxVramGb(64);
-                      setHfCategoryFilter('All');
-                      setHfSearchQuery('');
-                      handleSearchHf('', 'downloads');
-                    }}
-                    className="text-[11px] font-medium text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white bg-transparent border-none cursor-pointer p-0"
-                  >
-                    Reset
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setHfFilterOpen(false)}
-                    className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-none cursor-pointer"
-                  >
-                    Done
-                  </button>
-                </div>
-              </div>
-
-              {/* Sort By */}
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] font-medium text-gray-500 dark:text-zinc-400">Sort By</span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(
-                    [
-                      { id: 'downloads', label: 'Popular' },
-                      { id: 'likes', label: 'Top Liked' },
-                      { id: 'lastModified', label: 'Recent' },
-                    ] as const
-                  ).map((opt) => (
+          {/* Clean Compact Filter Modal below Search */}
+          {hfFilterOpen && (() => {
+            const currentCtx =
+              config.grokkiLocalContextSize !== undefined && config.grokkiLocalContextSize !== null
+                ? config.grokkiLocalContextSize
+                : 8192;
+            return (
+              <div className="p-4 rounded-2xl border border-[#e4e4eb] dark:border-[#262936] bg-white dark:bg-[#111218] shadow-lg flex flex-col gap-3.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-gray-900 dark:text-zinc-100">
+                    Filters & Engine Settings
+                  </span>
+                  <div className="flex items-center gap-2.5">
                     <button
-                      key={opt.id}
                       type="button"
                       onClick={() => {
-                        setHfSort(opt.id);
-                        handleSearchHf(undefined, opt.id);
+                        setHfSort('downloads');
+                        setHfMaxVramGb(64);
+                        setHfCategoryFilter('All');
+                        setHfSearchQuery('');
+                        onChangeConfig({ grokkiLocalContextSize: 8192 });
+                        handleSearchHf('', 'downloads');
                       }}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border cursor-pointer transition-colors ${
-                        hfSort === opt.id
-                          ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-gray-900 dark:border-white'
-                          : 'bg-transparent text-gray-600 dark:text-zinc-400 border-[#e4e4eb] dark:border-[#1e2029] hover:text-gray-900 dark:hover:text-white'
-                      }`}
+                      className="text-[11px] font-medium text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white bg-transparent border-none cursor-pointer p-0"
                     >
-                      {opt.label}
+                      Reset
                     </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Model Family */}
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] font-medium text-gray-500 dark:text-zinc-400">Model Family</span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {['All', 'Qwen', 'Llama', 'DeepSeek', 'Gemma', 'Mistral', 'Phi', 'Coder', 'Bartowski'].map((chip) => {
-                    const chipQuery = chip === 'All' ? '' : chip;
-                    const isActive = hfSearchQuery.trim().toLowerCase() === chipQuery.toLowerCase();
-                    return (
-                      <button
-                        key={chip}
-                        type="button"
-                        onClick={() => {
-                          setHfSearchQuery(chipQuery);
-                          handleSearchHf(chipQuery);
-                        }}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer transition-colors ${
-                          isActive
-                            ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-gray-900 dark:border-white'
-                            : 'bg-transparent text-gray-600 dark:text-zinc-400 border-[#e4e4eb] dark:border-[#1e2029] hover:border-gray-400 dark:hover:border-zinc-500'
-                        }`}
-                      >
-                        {chip}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Category */}
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] font-medium text-gray-500 dark:text-zinc-400">Category</span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(['All', 'Text Gen', 'Coding', 'Reasoning', 'Vision'] as const).map((cat) => (
                     <button
-                      key={cat}
                       type="button"
-                      onClick={() => setHfCategoryFilter(cat)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border cursor-pointer transition-colors ${
-                        hfCategoryFilter === cat
-                          ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-gray-900 dark:border-white'
-                          : 'bg-transparent text-gray-600 dark:text-zinc-400 border-[#e4e4eb] dark:border-[#1e2029] hover:text-gray-900 dark:hover:text-white'
-                      }`}
+                      onClick={() => setHfFilterOpen(false)}
+                      className="px-3 py-1 rounded-lg text-[11px] font-semibold bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-none cursor-pointer"
                     >
-                      {cat}
+                      Done
                     </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Max VRAM / RAM Slider */}
-              <div className="flex flex-col gap-2 pt-1 border-t border-[#e4e4eb] dark:border-[#1e2029]">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-medium text-gray-500 dark:text-zinc-400">
-                      Max VRAM / RAM
-                    </span>
-                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-zinc-200">
-                      {hfMaxVramGb >= 64 ? 'All Sizes (64GB+)' : `Up to ${hfMaxVramGb} GB`}
-                    </span>
                   </div>
-                  <span className="text-[11px] text-gray-500 dark:text-zinc-400">
-                    Detected RAM: {systemRamGb} GB
-                  </span>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <span className="text-[10px] font-mono text-gray-400 dark:text-zinc-500 shrink-0">2GB</span>
-                  <input
-                    type="range"
-                    min={2}
-                    max={64}
-                    step={2}
-                    value={hfMaxVramGb}
-                    onChange={(e) => setHfMaxVramGb(Number(e.target.value))}
-                    className="flex-1 accent-gray-900 dark:accent-white cursor-pointer h-1.5"
-                  />
-                  <span className="text-[10px] font-mono text-gray-400 dark:text-zinc-500 shrink-0">64GB+</span>
+                {/* Row 1: Sort & Type */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[11px] font-medium text-gray-500 dark:text-zinc-400">Sort</span>
+                    <div className="flex items-center gap-1.5">
+                      {(
+                        [
+                          { id: 'downloads', label: 'Popular' },
+                          { id: 'likes', label: 'Top Liked' },
+                          { id: 'lastModified', label: 'Recent' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setHfSort(opt.id);
+                            handleSearchHf(undefined, opt.id);
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border cursor-pointer transition-colors ${
+                            hfSort === opt.id
+                              ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-gray-900 dark:border-white'
+                              : 'bg-transparent text-gray-600 dark:text-zinc-400 border-[#e4e4eb] dark:border-[#1e2029] hover:text-gray-900 dark:hover:text-white'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[11px] font-medium text-gray-500 dark:text-zinc-400">Type</span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          { id: 'all', label: 'All' },
+                          { id: 'uncensored', label: 'Uncensored' },
+                          { id: 'coding', label: 'Coding' },
+                          { id: 'reasoning', label: 'Reasoning' },
+                        ] as const
+                      ).map((t) => {
+                        const active =
+                          (t.id === 'all' && hfCategoryFilter === 'All' && !hfSearchQuery) ||
+                          (t.id === 'uncensored' && hfSearchQuery.toLowerCase() === 'uncensored') ||
+                          (t.id === 'coding' && hfCategoryFilter === 'Coding') ||
+                          (t.id === 'reasoning' && hfCategoryFilter === 'Reasoning');
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => {
+                              if (t.id === 'all') {
+                                setHfCategoryFilter('All');
+                                setHfSearchQuery('');
+                                handleSearchHf('');
+                              } else if (t.id === 'uncensored') {
+                                setHfCategoryFilter('All');
+                                setHfSearchQuery('uncensored');
+                                handleSearchHf('uncensored');
+                              } else if (t.id === 'coding') {
+                                setHfCategoryFilter('Coding');
+                              } else {
+                                setHfCategoryFilter('Reasoning');
+                              }
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border cursor-pointer transition-colors ${
+                              active
+                                ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-gray-900 dark:border-white'
+                                : 'bg-transparent text-gray-600 dark:text-zinc-400 border-[#e4e4eb] dark:border-[#1e2029] hover:text-gray-900 dark:hover:text-white'
+                            }`}
+                          >
+                            {t.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {[
-                    { val: Math.min(64, Math.max(2, systemRamGb)), label: `Fits My PC (${systemRamGb}GB)` },
-                    { val: 4, label: '4GB' },
-                    { val: 8, label: '8GB' },
-                    { val: 16, label: '16GB' },
-                    { val: 32, label: '32GB' },
-                    { val: 64, label: 'All' },
-                  ].map((preset) => (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      onClick={() => setHfMaxVramGb(preset.val)}
-                      className={`px-2 py-0.5 rounded-md text-[11px] font-medium border cursor-pointer transition-colors ${
-                        hfMaxVramGb === preset.val
-                          ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-gray-900 dark:border-white'
-                          : 'bg-transparent text-gray-500 dark:text-zinc-400 border-[#e4e4eb] dark:border-[#1e2029] hover:text-gray-900 dark:hover:text-white'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+                {/* Row 2: VRAM Slider & Context Length Slider */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-[#e4e4eb] dark:border-[#1e2029]">
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-gray-500 dark:text-zinc-400">
+                        Max VRAM / RAM:{' '}
+                        <strong className="font-mono text-gray-900 dark:text-zinc-100">
+                          {hfMaxVramGb >= 64 ? 'All (64GB+)' : `${hfMaxVramGb} GB`}
+                        </strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setHfMaxVramGb(Math.min(64, Math.max(2, systemRamGb)))}
+                        className="text-[11px] font-medium text-gray-600 dark:text-zinc-300 hover:text-gray-900 dark:hover:text-white bg-transparent border-none cursor-pointer p-0"
+                      >
+                        Fits PC ({systemRamGb}GB)
+                      </button>
+                    </div>
+                    <input
+                      type="range"
+                      min={2}
+                      max={64}
+                      step={2}
+                      value={hfMaxVramGb}
+                      onChange={(e) => setHfMaxVramGb(Number(e.target.value))}
+                      className="w-full accent-gray-900 dark:accent-white cursor-pointer h-1.5"
+                    />
+                  </div>
 
-              {/* Custom Context Length (Unrestricted Tokens) */}
-              {(() => {
-                const currentCtx =
-                  config.grokkiLocalContextSize !== undefined && config.grokkiLocalContextSize !== null
-                    ? config.grokkiLocalContextSize
-                    : 8192;
-                return (
-                  <div className="flex flex-col gap-2 pt-2 border-t border-[#e4e4eb] dark:border-[#1e2029]">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-medium text-gray-500 dark:text-zinc-400">
-                          Context Length (Tokens)
-                        </span>
-                        <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-zinc-200">
-                          {currentCtx === 0 ? 'Model Max (0)' : `${currentCtx.toLocaleString()} tokens`}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-gray-500 dark:text-zinc-400">
+                        Context Tokens{' '}
+                        <span className="text-[10px] opacity-75">(0 = Max)</span>
+                      </span>
+                      <div className="flex items-center gap-1.5">
                         <input
                           type="number"
                           min={0}
@@ -3329,64 +3420,34 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
                             const val = Math.max(0, Math.floor(Number(e.target.value) || 0));
                             onChangeConfig({ grokkiLocalContextSize: val });
                           }}
-                          title="Enter any custom context token limit (0 = full model native max)"
-                          className="w-28 px-2 py-1 rounded-lg border border-[#e4e4eb] dark:border-[#1e2029] bg-white dark:bg-[#0f0f13] text-[11px] font-mono text-gray-900 dark:text-zinc-100 outline-none focus:border-gray-400 dark:focus:border-zinc-500"
+                          className="w-24 px-2 py-0.5 rounded-md border border-[#e4e4eb] dark:border-[#1e2029] bg-white dark:bg-[#0f0f13] text-[11px] font-mono text-gray-900 dark:text-zinc-100 outline-none focus:border-gray-400 dark:focus:border-zinc-500"
                         />
                         {grokkiLocalStatus.running && grokkiLocalStatus.activeModel && (
                           <button
                             type="button"
                             onClick={() => handleStartLocalModel(grokkiLocalStatus.activeModel!, currentCtx)}
                             disabled={Boolean(grokkiLocalBusy)}
-                            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-none cursor-pointer disabled:opacity-50"
+                            className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-none cursor-pointer disabled:opacity-50"
                           >
-                            Apply & Reload
+                            Reload
                           </button>
                         )}
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-3">
-                      <span className="text-[10px] font-mono text-gray-400 dark:text-zinc-500 shrink-0">0 (Max)</span>
-                      <input
-                        type="range"
-                        min={0}
-                        max={262144}
-                        step={2048}
-                        value={Math.min(262144, Math.max(0, currentCtx))}
-                        onChange={(e) => onChangeConfig({ grokkiLocalContextSize: Number(e.target.value) })}
-                        className="flex-1 accent-gray-900 dark:accent-white cursor-pointer h-1.5"
-                      />
-                      <span className="text-[10px] font-mono text-gray-400 dark:text-zinc-500 shrink-0">256K+</span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {[
-                        { val: 0, label: 'Max Native (0)' },
-                        { val: 8192, label: '8K' },
-                        { val: 32768, label: '32K' },
-                        { val: 65536, label: '64K' },
-                        { val: 131072, label: '128K' },
-                        { val: 262144, label: '256K' },
-                      ].map((preset) => (
-                        <button
-                          key={preset.label}
-                          type="button"
-                          onClick={() => onChangeConfig({ grokkiLocalContextSize: preset.val })}
-                          className={`px-2 py-0.5 rounded-md text-[11px] font-medium border cursor-pointer transition-colors ${
-                            currentCtx === preset.val
-                              ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-gray-900 dark:border-white'
-                              : 'bg-transparent text-gray-500 dark:text-zinc-400 border-[#e4e4eb] dark:border-[#1e2029] hover:text-gray-900 dark:hover:text-white'
-                          }`}
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
-                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={262144}
+                      step={2048}
+                      value={Math.min(262144, Math.max(0, currentCtx))}
+                      onChange={(e) => onChangeConfig({ grokkiLocalContextSize: Number(e.target.value) })}
+                      className="w-full accent-gray-900 dark:accent-white cursor-pointer h-1.5"
+                    />
                   </div>
-                );
-              })()}
-            </div>
-          )}
+                </div>
+              </div>
+            );
+          })()}
 
           {hfSearchLoading && hfModels.length === 0 ? (
             <div className={`${SURFACE} rounded-2xl p-6 flex items-center justify-center gap-2 text-xs text-gray-500 dark:text-zinc-400`}>
@@ -3458,6 +3519,11 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
                             <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 dark:bg-white/[0.06] text-gray-500 dark:text-zinc-400">
                               {meta.category}
                             </span>
+                            {meta.isUncensored && (
+                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-200 dark:bg-white/15 text-gray-800 dark:text-zinc-200">
+                                Uncensored
+                              </span>
+                            )}
                             {fitsPc && (
                               <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-900 dark:bg-white text-white dark:text-gray-900">
                                 Fits PC
@@ -3907,22 +3973,31 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
             {/* Header */}
             <header className="flex flex-col mt-6 sm:flex-row sm:items-end justify-between gap-4">
 
-              {/* Paid vs Free segmented control */}
-              <div className="flex items-center gap-1 bg-gray-100 dark:bg-[#13141a] p-1.5 rounded-xl border border-gray-200 dark:border-[#1e2029] self-start sm:self-auto">
+              {/* Paid vs Free vs Local segmented control */}
+              <div className="flex flex-wrap items-center gap-1 bg-gray-100 dark:bg-[#13141a] p-1.5 rounded-xl border border-gray-200 dark:border-[#1e2029] self-start sm:self-auto">
                 <button type="button" onClick={() => setCategory('paid')} className={categoryTabClass('paid')}>
                   <span>Paid Providers (BYOK)</span>
                 </button>
                 <button type="button" onClick={() => setCategory('free')} className={categoryTabClass('free')}>
                   <span>Free Providers</span>
                 </button>
+                <button type="button" onClick={() => setCategory('local')} className={categoryTabClass('local')}>
+                  <span>Local Providers</span>
+                </button>
               </div>
             </header>
 
-            {/* Provider list */}
+            {category === 'local' ? (
+              <div className="flex flex-col gap-4">
+                {renderConfigCard('grokki_local')}
+                {renderGrokkiLocalSection()}
+              </div>
+            ) : (
+            /* Provider list */
             <section>
               <SectionLabel>Provider</SectionLabel>
 
-              {/* Notice when the active engine lives in the other category */}
+              {/* Notice when the active engine lives in another category */}
               {!isActiveInCurrentCategory && (
                 <div className="flex items-center justify-between gap-3 px-4 py-3 mb-3 rounded-xl bg-gray-50 dark:bg-[#13141a] border border-[#e4e4eb] dark:border-[#1e2029] text-xs text-gray-600 dark:text-gray-300">
                   <span>
@@ -3930,11 +4005,11 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
                     <strong className="font-semibold text-gray-900 dark:text-gray-100">
                       {activeInOther?.label || config.provider}
                     </strong>
-                    , in the {otherCategory === 'paid' ? 'Paid' : 'Free & Open Source'} list.
+                    , in the {activeEngineCategory === 'paid' ? 'Paid' : activeEngineCategory === 'local' ? 'Local Providers' : 'Free & Open Source'} list.
                   </span>
                   <button
                     type="button"
-                    onClick={() => setCategory(otherCategory)}
+                    onClick={() => setCategory(activeEngineCategory)}
                     className="text-[11px] font-semibold text-gray-900 dark:text-white hover:underline cursor-pointer bg-transparent border-none p-0 flex-shrink-0"
                   >
                     Show
@@ -3997,65 +4072,7 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
                 })}
               </div>
             </section>
-
-            {/* Local Provider Section */}
-            <section>
-              <SectionLabel>Local Provider</SectionLabel>
-              <div
-                aria-label="Local AI provider"
-                className={`${SURFACE} rounded-2xl overflow-hidden flex flex-col divide-y divide-[#e4e4eb] dark:divide-[#1e2029]`}
-              >
-                {localProviders.map((p) => {
-                  const isSelected = config.provider === p.id;
-                  const configured = isProviderConfigured(p.id);
-                  const Logo = p.Logo;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => {
-                        handleSelectProvider(p.id);
-                        setConfiguringProvider(p.id);
-                      }}
-                      className={`w-full flex items-center gap-3.5 px-5 py-3.5 text-left cursor-pointer border-none transition-colors ${
-                        isSelected
-                          ? 'bg-gray-50 dark:bg-[#161822]'
-                          : 'bg-transparent hover:bg-gray-50 dark:hover:bg-[#161822]'
-                      }`}
-                    >
-                      <div className="w-9 h-9 rounded-xl bg-gray-100 dark:bg-[#1a1c24] border border-gray-200 dark:border-[#1e2029] flex items-center justify-center flex-shrink-0 text-gray-900 dark:text-gray-100">
-                        <Logo className="w-[18px] h-[18px]" />
-                      </div>
-
-                      <div className="flex-1 min-w-0 flex flex-col">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">
-                            {p.label}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full bg-gray-100 dark:bg-[#1a1c24] text-[10px] font-medium text-gray-500 dark:text-gray-400 flex-shrink-0">
-                            {p.tag}
-                          </span>
-                        </div>
-                        <span className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                          {p.subLabel}
-                        </span>
-                      </div>
-
-                      <span
-                        className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 dark:text-zinc-400 flex-shrink-0"
-                        aria-hidden="true"
-                      >
-                        {configured ? (
-                          <ChevronRight className="w-4 h-4" />
-                        ) : (
-                          <Plus className="w-4 h-4" />
-                        )}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+            )}
           </motion.div>
         ) : (
           <motion.div

@@ -3550,8 +3550,8 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
               messages: activeMessages,
               tools,
               signal,
-              timeout: provider === 'ollama' ? 180000 : 45000,
-              max_tokens: (provider === 'ollama' && hasActivePlugins && !isAgent)
+              timeout: (provider === 'ollama' || provider === 'grokki_local') ? 180000 : 45000,
+              max_tokens: ((provider === 'ollama' || provider === 'grokki_local') && hasActivePlugins && !isAgent)
                 ? 256
                 : isAgent
                 ? (provider === 'openrouter' ? 4096 : 8192)

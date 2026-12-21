@@ -783,7 +783,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
           ? { duration: 0 }
           : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }
       }
-      className="fixed top-[52px] right-0 bottom-0 z-[70] border-l border-gray-200 dark:border-white/[0.08] bg-white dark:bg-[#0b0b0e] flex flex-col overflow-hidden shadow-2xl select-none"
+      className="relative h-full flex-shrink-0 bg-[#f3f4f8] dark:bg-[#0e0f14] flex flex-col overflow-hidden select-none"
     >
       {/* Left Edge Drag-to-Resize Handle */}
       <div

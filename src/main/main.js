@@ -6580,6 +6580,11 @@ ipcMain.handle('grokki-local:download-model', async (event, { repoId, filePath }
   }
 });
 
+ipcMain.handle('grokki-local:cancel-download', async () => {
+  const engine = require('./grokki_local_engine');
+  return engine.cancelDownload();
+});
+
 ipcMain.handle('grokki-local:delete-model', async (event, { fileName }) => {
   const engine = require('./grokki_local_engine');
   return engine.deleteModel(fileName);

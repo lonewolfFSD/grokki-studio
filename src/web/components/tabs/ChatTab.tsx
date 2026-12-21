@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   RichBrandInput,
   renderContentWithBrandLinks,
@@ -47,6 +48,9 @@ import {
   MoreVertical,
   PanelRight,
   Lock,
+  Pin,
+  Archive,
+  Columns2,
   GitMerge,
   Code2,
   Shapes,
@@ -108,6 +112,7 @@ import {
   HigressLogo,
   ClawRouterLogo,
   FreeLLMAPILogo,
+  HuggingFaceLogo,
 } from './AiBrainTab';
 import { Sliders } from 'lucide-react';
 import Threads from './Threads';
@@ -267,6 +272,13 @@ interface ChatTabProps {
   conversations?: Conversation[];
   onSelectWorkspaceFolder?: () => void;
   onUpdateConversationMeta?: (convoId: string, meta: Partial<Conversation>) => void;
+  splitMode?: 'none' | 'right' | 'down';
+  onSplit?: (mode: 'none' | 'right' | 'down') => void;
+  isSplitPane?: boolean;
+  onCloseSplit?: () => void;
+  onSelectSplitConversation?: (id: string) => void;
+  isRightPaneOpen?: boolean;
+  onToggleRightPane?: (open?: boolean) => void;
 }
 
 interface SlashCommand {
@@ -1774,6 +1786,13 @@ export const ChatTab = React.memo<ChatTabProps>(({
   conversations,
   onSelectWorkspaceFolder,
   onUpdateConversationMeta,
+  splitMode = 'none',
+  onSplit,
+  isSplitPane = false,
+  onCloseSplit,
+  onSelectSplitConversation,
+  isRightPaneOpen: externalRightPaneOpen,
+  onToggleRightPane,
 }) => {
   const messages = activeConversation.messages;
   const [inputValue, setInputValue] = useState('');
@@ -1902,18 +1921,18 @@ export const ChatTab = React.memo<ChatTabProps>(({
           {agentMenu === 'project' && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute left-0 bottom-full mb-2 w-72 rounded-2xl border border-white/[0.12] shadow-[0_20px_60px_rgba(0,0,0,0.85)] p-2 z-[9999] text-left transition-all duration-150 ease-out"
+              className="absolute left-0 bottom-full mb-1.5 w-60 rounded-xl border border-white/[0.12] shadow-[0_16px_44px_rgba(0,0,0,0.75)] p-1 z-[9999] text-left transition-all duration-150 ease-out"
               style={{
                 backdropFilter: 'blur(40px) saturate(190%)',
                 WebkitBackdropFilter: 'blur(40px) saturate(190%)',
                 backgroundColor: isDarkTheme ? 'rgba(15, 17, 23, 0.94)' : 'rgba(255, 255, 255, 0.94)',
               }}
             >
-              <div className="px-2.5 py-1 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+              <div className="px-2 py-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
                 Root Project
               </div>
 
-              <div className="flex flex-col gap-0.5 mt-1 max-h-56 overflow-y-auto no-scrollbar">
+              <div className="flex flex-col gap-0.5 max-h-52 overflow-y-auto no-scrollbar">
                 {knownProjects.map((p) => {
                   const isSelected = agentRoot === p.root;
                   return (
@@ -1929,16 +1948,16 @@ export const ChatTab = React.memo<ChatTabProps>(({
                         });
                         setAgentMenu(null);
                       }}
-                      className={`flex items-start gap-2.5 w-full p-2 rounded-xl text-left transition-colors cursor-pointer border-none ${
+                      className={`flex items-start gap-2 w-full px-2 py-1.5 rounded-lg text-left transition-colors cursor-pointer border-none ${
                         isSelected ? 'bg-white/[0.12] text-white' : 'hover:bg-white/[0.06] text-gray-300'
                       }`}
                     >
-                      <Folder className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                      <Folder className="w-3.5 h-3.5 text-sky-400 shrink-0 mt-0.5" />
                       <div className="flex flex-col flex-1 min-w-0">
-                        <span className="text-[12px] font-medium text-white truncate">{p.name}</span>
-                        <span className="text-[10px] text-gray-400 truncate leading-tight mt-0.5 font-mono">{p.root}</span>
+                        <span className="text-[11.5px] font-medium text-white truncate">{p.name}</span>
+                        <span className="text-[9.5px] text-gray-400 truncate leading-tight font-mono">{p.root}</span>
                       </div>
-                      {isSelected && <Check className="w-3.5 h-3.5 text-white shrink-0 mt-0.5" />}
+                      {isSelected && <Check className="w-3 h-3 text-white shrink-0 mt-0.5" />}
                     </button>
                   );
                 })}
@@ -1952,10 +1971,10 @@ export const ChatTab = React.memo<ChatTabProps>(({
                     setAgentMenu(null);
                     onSelectWorkspaceFolder?.();
                   }}
-                  className="flex items-center gap-2.5 w-full p-2 rounded-xl text-left transition-colors cursor-pointer border-none hover:bg-white/[0.06] text-gray-300 border-t border-white/5 mt-1 pt-1.5"
+                  className="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg text-left transition-colors cursor-pointer border-none hover:bg-white/[0.06] text-gray-300 border-t border-white/5 mt-0.5 pt-1.5"
                 >
-                  <FolderPlus className="w-4 h-4 text-gray-400 shrink-0" />
-                  <span className="text-[12px] font-medium text-gray-200">Browse folder on disk...</span>
+                  <FolderPlus className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                  <span className="text-[11.5px] font-medium text-gray-200">Browse folder on disk...</span>
                 </button>
 
                 {agentRoot && (
@@ -2002,14 +2021,14 @@ export const ChatTab = React.memo<ChatTabProps>(({
             {agentMenu === 'effort' && (
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="absolute right-0 bottom-full mb-2 w-52 rounded-2xl border border-white/[0.12] shadow-[0_20px_60px_rgba(0,0,0,0.85)] p-2 z-[9999] text-left transition-all duration-150 ease-out"
+                className="absolute right-0 bottom-full mb-1.5 w-44 rounded-xl border border-white/[0.12] shadow-[0_16px_44px_rgba(0,0,0,0.75)] p-1 z-[9999] text-left transition-all duration-150 ease-out"
                 style={{
                   backdropFilter: 'blur(40px) saturate(190%)',
                   WebkitBackdropFilter: 'blur(40px) saturate(190%)',
                   backgroundColor: isDarkTheme ? 'rgba(15, 17, 23, 0.94)' : 'rgba(255, 255, 255, 0.94)',
                 }}
               >
-                <div className="flex flex-col gap-1 mt-1">
+                <div className="flex flex-col gap-0.5">
                   {AGENT_EFFORT_OPTIONS.map((opt) => {
                     const isSelected = selectedEffort === opt.id;
                     return (
@@ -2021,13 +2040,13 @@ export const ChatTab = React.memo<ChatTabProps>(({
                           e.stopPropagation();
                           handleSetEffort(opt.id);
                         }}
-                        className={`flex items-start justify-between w-full p-2 rounded-lg text-left transition-colors cursor-pointer border-none ${
+                        className={`flex items-start justify-between w-full px-2 py-1.5 rounded-lg text-left transition-colors cursor-pointer border-none ${
                           isSelected ? 'bg-white/[0.12] text-white' : 'hover:bg-white/[0.06] text-gray-300'
                         }`}
                       >
-                        <div className="flex flex-col px-0.5">
-                          <span className="text-[13px] font-medium text-white">{opt.label}</span>
-                                                    <span className="text-[10.5px] text-gray-400 leading-tight mt-0.5">{opt.desc}</span>
+                        <div className="flex flex-col">
+                          <span className="text-[12px] font-medium text-white leading-tight">{opt.label}</span>
+                          <span className="text-[10px] text-gray-400 leading-tight mt-0.5">{opt.desc}</span>
                         </div>
                       </button>
                     );
@@ -2057,17 +2076,17 @@ export const ChatTab = React.memo<ChatTabProps>(({
             {agentMenu === 'permission' && (
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="absolute right-0 bottom-full mb-2 w-72 rounded-2xl border border-white/[0.12] shadow-[0_20px_60px_rgba(0,0,0,0.85)] p-2.5 z-[9999] text-left transition-all duration-150 ease-out"
+                className="absolute right-0 bottom-full mb-1.5 w-60 rounded-xl border border-white/[0.12] shadow-[0_16px_44px_rgba(0,0,0,0.75)] p-1 z-[9999] text-left transition-all duration-150 ease-out"
                 style={{
                   backdropFilter: 'blur(40px) saturate(190%)',
                   WebkitBackdropFilter: 'blur(40px) saturate(190%)',
                   backgroundColor: isDarkTheme ? 'rgba(15, 17, 23, 0.94)' : 'rgba(255, 255, 255, 0.94)',
                 }}
               >
-                <div className="px-2 py-1 mb-1 text-[12.5px] font-medium text-gray-300">
-                  Local Permissions
+                <div className="px-2 py-1 text-[10.5px] font-semibold text-gray-400 uppercase tracking-wider">
+                  Permissions
                 </div>
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-0.5">
                   {AGENT_PERMISSION_OPTIONS.map((opt) => {
                     const IconComponent = opt.icon;
                     const isSelected = selectedPermission === opt.id;
@@ -2080,23 +2099,22 @@ export const ChatTab = React.memo<ChatTabProps>(({
                           e.stopPropagation();
                           handleSetPermission(opt.id);
                         }}
-                        className={`flex items-start gap-3 w-full p-2 rounded-xl text-left transition-colors cursor-pointer border-none ${
+                        className={`flex items-start gap-2 w-full px-2 py-1.5 rounded-lg text-left transition-colors cursor-pointer border-none ${
                           isSelected ? 'bg-white/[0.12]' : 'hover:bg-white/[0.06]'
                         }`}
                       >
-                        <IconComponent className="w-4 h-4 text-gray-300 shrink-0 mt-2 ml-0.5" />
+                        <IconComponent className="w-3.5 h-3.5 text-gray-300 shrink-0 mt-0.5" />
                         <div className="flex flex-col flex-1 min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[12.5px] font-medium text-white">{opt.label}</span>
+                            <span className="text-[12px] font-medium text-white leading-tight">{opt.label}</span>
                             {opt.isDefault && (
-                              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[9px] font-normal bg-white/10 text-gray-300 border border-white/10">
-                                 <Info className="w-2 h-2 inline opacity-70 mr-0.5 mb-0.4" /> <span className='mt-[1px]'> Default</span>
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[9px] font-normal bg-white/10 text-gray-300">
+                                Default
                               </span>
                             )}
                           </div>
-                          <span className="text-[11px] text-gray-400 leading-tight mt-0.5">{opt.desc}</span>
+                          <span className="text-[10px] text-gray-400 leading-tight mt-0.5">{opt.desc}</span>
                         </div>
-                        
                       </button>
                     );
                   })}
@@ -2301,9 +2319,12 @@ export const ChatTab = React.memo<ChatTabProps>(({
   const effectiveModelPull = activeModelPull || localModelPull;
   const isInstalledInConfig = useMemo(() => {
     if (!effectiveModelPull) return false;
-    const installed = config.cachedProviderModels?.ollama || [];
+    const installed = [
+      ...(config.cachedProviderModels?.ollama || []),
+      ...(config.cachedProviderModels?.grokki_local || []),
+    ];
     return installed.some((m: string) => m === effectiveModelPull.modelName || m.startsWith(effectiveModelPull.modelName));
-  }, [effectiveModelPull, config.cachedProviderModels?.ollama]);
+  }, [effectiveModelPull, config.cachedProviderModels?.ollama, config.cachedProviderModels?.grokki_local]);
 
   const shouldShowPullToast = Boolean(effectiveModelPull && !(isInstalledInConfig && (effectiveModelPull.percent === 0 || effectiveModelPull.status === 'Downloading...')));
 
@@ -2365,7 +2386,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
     Logo: React.FC<{ className?: string }>;
   }> = useMemo(() => ({
     grokki_free: { name: 'Grokki Cloud', modelField: 'grokkiFreeModel', defaultModel: 'auto', Logo: GrokkiCloudLogo },
-    grokki_local: { name: 'Grokki Local', modelField: 'grokkiLocalModel', defaultModel: '', Logo: GrokkiCloudLogo },
+    grokki_local: { name: 'HuggingFace Local', modelField: 'grokkiLocalModel', defaultModel: '', Logo: HuggingFaceLogo },
     gemini: { name: 'Gemini', modelField: 'geminiModel', defaultModel: 'gemini-2.5-flash', Logo: GeminiLogo },
     groq: { name: 'Groq', modelField: 'groqModel', defaultModel: 'llama-3.3-70b-versatile', Logo: GroqLogo },
     ollama: { name: 'Ollama', modelField: 'ollamaModel', defaultModel: '', Logo: OllamaLogo },
@@ -3079,12 +3100,40 @@ export const ChatTab = React.memo<ChatTabProps>(({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const inputRef = useRef<HTMLElement | null>(null);
   const chatSettingsRef = useRef<HTMLDivElement | null>(null);
-  const [isRightPaneOpen, setIsRightPaneOpen] = useState(false);
+  const [localRightPaneOpen, setLocalRightPaneOpen] = useState(false);
+  const isRightPaneOpen = externalRightPaneOpen !== undefined ? externalRightPaneOpen : localRightPaneOpen;
+  const setIsRightPaneOpen = (updater: boolean | ((prev: boolean) => boolean)) => {
+    const next = typeof updater === 'function' ? updater(isRightPaneOpen) : updater;
+    if (onToggleRightPane) onToggleRightPane(next);
+    else setLocalRightPaneOpen(next);
+  };
   const [rightPaneWidth, setRightPaneWidth] = useState(360);
   const [isRightPaneResizing, setIsRightPaneResizing] = useState(false);
   const [isChatSettingsOpen, setIsChatSettingsOpen] = useState(false);
   const [isRenamingChat, setIsRenamingChat] = useState(false);
   const [renameChatValue, setRenameChatValue] = useState('');
+  const [titlebarMounted, setTitlebarMounted] = useState(false);
+  const [splitMenuOpen, setSplitMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setTitlebarMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (isSplitPane || !onSplit) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          onSplit(splitMode === 'down' ? 'none' : 'down');
+        } else {
+          onSplit(splitMode === 'right' ? 'none' : 'right');
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isSplitPane, onSplit, splitMode]);
 
   useEffect(() => {
     if (!isChatSettingsOpen) return;
@@ -4053,7 +4102,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
         {stagedPlugins.map((p) => (
           <span
             key={p.id}
-            className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md text-[14px] font-medium leading-tight select-none transition-colors"
+            className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md text-[13px] font-medium leading-tight select-none transition-colors"
             style={{
               color: '#38bdf8',
               backgroundColor: 'rgba(56, 189, 248, 0.12)',
@@ -5535,83 +5584,101 @@ export const ChatTab = React.memo<ChatTabProps>(({
     };
   }, [hotkeys.attachFile, hotkeys.voiceRecord, hotkeys.openCamera, hotkeys.focusInput, cameraModalOpen, isRecording]);
 
-  // Render clean monochrome attachment popover menu (Zero color, zero decorative dots, zero glow/shadow)
+  // Render clean monochrome attachment / context popover menu
   const renderAttachMenu = (placement: 'top' | 'bottom' = 'top') => {
+    const isDriveConnected = chatPluginsList.some(
+      (p) => /drive/i.test(p.id) || /google\s*drive/i.test(p.name)
+    );
     const items: Array<{
-      id: 'document' | 'photo' | 'video' | 'camera' | 'audio';
+      id: 'files' | 'folder' | 'mentions' | 'browser' | 'drive';
       label: string;
       badge?: string;
+      badgeBlue?: boolean;
       icon: React.ReactNode;
-      accept: string;
+      onClick: () => void;
     }> = [
       {
-        id: 'document',
-        label: 'Document',
+        id: 'files',
+        label: 'Files',
         icon: (
           <svg className="w-4 h-4 text-gray-500 dark:text-zinc-400 group-hover:text-gray-900 dark:group-hover:text-zinc-100 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <path d="M14 2v6h6" />
-            <path d="M10 13h4" />
-            <path d="M10 17h4" />
+            <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
           </svg>
         ),
-        accept: '.pdf,.doc,.docx,.txt,.md,.csv,.xlsx,.pptx,.json,.py,.js,.ts,.tsx,.jsx,.c,.cpp,.java,.html,.css,.sql,.xml,.yaml,.yml',
+        onClick: () => handlePickCategory('document', '*/*'),
       },
       {
-        id: 'photo',
-        label: 'Photos',
+        id: 'folder',
+        label: 'Folder',
         icon: (
           <svg className="w-4 h-4 text-gray-500 dark:text-zinc-400 group-hover:text-gray-900 dark:group-hover:text-zinc-100 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="3" width="14" height="14" rx="2" />
-            <path d="M7 7h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2" />
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
           </svg>
         ),
-        accept: 'image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp',
+        onClick: () => {
+          setAttachMenuOpen(false);
+          handleSelectWorkspaceFolder();
+        },
       },
       {
-        id: 'video',
-        label: 'Videos',
-        badge: 'Send / Drive',
+        id: 'mentions',
+        label: 'Mentions',
         icon: (
           <svg className="w-4 h-4 text-gray-500 dark:text-zinc-400 group-hover:text-gray-900 dark:group-hover:text-zinc-100 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
-            <rect x="2" y="4" width="20" height="16" rx="3" />
-            <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none" />
+            <circle cx="12" cy="12" r="4" />
+            <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
           </svg>
         ),
-        accept: 'video/*,.mp4,.mkv,.mov,.webm,.avi,.m4v',
+        onClick: () => {
+          setAttachMenuOpen(false);
+          setMentionDismissed(false);
+          setInputValue((prev) => (prev.endsWith('@') ? prev : `${prev}${prev && !prev.endsWith(' ') ? ' ' : ''}@`));
+          setTimeout(() => inputRef.current?.focus(), 20);
+        },
       },
       {
-        id: 'camera',
-        label: 'Camera',
-        badge: hotkeys.openCamera || 'Ctrl+Shift+C',
+        id: 'browser',
+        label: 'Browser',
         icon: (
           <svg className="w-4 h-4 text-gray-500 dark:text-zinc-400 group-hover:text-gray-900 dark:group-hover:text-zinc-100 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
-            <circle cx="12" cy="13" r="3" />
+            <circle cx="12" cy="12" r="10" />
+            <circle cx="12" cy="12" r="4" />
+            <line x1="21.17" y1="8" x2="12" y2="8" />
+            <line x1="3.95" y1="6.06" x2="8.54" y2="14" />
+            <line x1="10.88" y1="21.94" x2="15.46" y2="14" />
           </svg>
         ),
-        accept: '',
+        onClick: () => {
+          setAttachMenuOpen(false);
+          setWebSearchEnabled(true);
+          setIsRightPaneOpen(true);
+        },
       },
       {
-        id: 'audio',
-        label: 'Audio',
+        id: 'drive',
+        label: 'Drive',
+        badge: isDriveConnected ? 'Ready' : 'Set up',
+        badgeBlue: !isDriveConnected,
         icon: (
-          <svg className="w-4 h-4 text-gray-500 dark:text-zinc-400 group-hover:text-gray-900 dark:group-hover:text-zinc-100 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">
-            <path d="M4 10v4" />
-            <path d="M8 7v10" />
-            <path d="M12 4v16" />
-            <path d="M14 7v10" />
-            <path d="M18 10v4" />
+          <svg className="w-4 h-4 text-gray-500 dark:text-zinc-400 group-hover:text-gray-900 dark:group-hover:text-zinc-100 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+            <polygon points="12 3 3 19 8 19 17 3 12 3" />
+            <polygon points="12 3 21 19 16 19 9.5 7.5" />
+            <line x1="6" y1="15" x2="19" y2="15" />
           </svg>
         ),
-        accept: 'audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,.webm',
+        onClick: () => {
+          setAttachMenuOpen(false);
+          if (isDriveConnected) {
+            setInputValue((prev) => `${prev}${prev && !prev.endsWith(' ') ? ' ' : ''}@Google Drive `);
+            setTimeout(() => inputRef.current?.focus(), 20);
+          } else {
+            onSwitchTab?.('capabilities' as any);
+          }
+        },
       },
     ];
 
     const isTop = placement === 'top';
-    const visibleItems = agentMode
-      ? items.filter((item) => item.id !== 'video' && item.id !== 'audio')
-      : items;
 
     return (
       <AnimatePresence>
@@ -5623,27 +5690,33 @@ export const ChatTab = React.memo<ChatTabProps>(({
             transition={{ duration: 0.12, ease: 'easeOut' }}
             style={{ transformOrigin: isTop ? 'bottom left' : 'top left' }}
             className={`absolute left-0 ${
-              isTop ? 'bottom-full mb-2.5' : 'top-full mt-2.5'
-            } w-52 bg-white dark:bg-[#141417] border border-gray-200 dark:border-white/[0.08] rounded-xl p-1.5 z-50 select-none shadow-xl shadow-black/10 dark:shadow-2xl`}
+              isTop ? 'bottom-full mb-2' : 'top-full mt-2'
+            } w-40 bg-white dark:bg-[#141417] border border-gray-200 dark:border-white/[0.08] rounded-xl p-1 z-50 select-none shadow-xl shadow-black/10 dark:shadow-2xl`}
           >
-            <div className="flex flex-col gap-0.5">
-              {visibleItems.map((item) => (
+            <div className="flex flex-col">
+              {items.map((item) => (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => handlePickCategory(item.id, item.accept)}
-                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer border-none bg-transparent text-left group"
+                  onClick={item.onClick}
+                  className="w-full flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer border-none bg-transparent text-left group"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-5 h-5 flex items-center justify-center flex-shrink-0">
+                  <div className="flex items-center gap-2">
+                    <div className="w-3.5 h-3.5 flex items-center justify-center flex-shrink-0 [&>svg]:w-3.5 [&>svg]:h-3.5">
                       {item.icon}
                     </div>
-                    <span className="text-[13px] font-medium text-gray-700 dark:text-zinc-300 group-hover:text-gray-950 dark:group-hover:text-white transition-colors">
+                    <span className="text-[12px] font-medium text-gray-700 dark:text-zinc-300 group-hover:text-gray-950 dark:group-hover:text-white transition-colors">
                       {item.label}
                     </span>
                   </div>
                   {item.badge && (
-                    <span className="text-[9px] font-mono text-gray-400 dark:text-zinc-500 group-hover:text-gray-600 dark:group-hover:text-zinc-400 transition-colors">
+                    <span
+                      className={`text-[10.5px] font-medium transition-colors ${
+                        item.badgeBlue
+                          ? 'text-blue-500 dark:text-blue-400'
+                          : 'text-gray-400 dark:text-zinc-500'
+                      }`}
+                    >
                       {item.badge}
                     </span>
                   )}
@@ -5911,11 +5984,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       style={{
-        paddingRight: activeArtifact
-          ? `${canvasWidth}px`
-          : isRightPaneOpen
-          ? `${rightPaneWidth}px`
-          : undefined,
+        paddingRight: activeArtifact ? `${canvasWidth}px` : undefined,
       }}
       className={`relative flex flex-col h-full w-full justify-between pb-3 px-6 pt-0 ${
         isCanvasResizing || isRightPaneResizing ? 'transition-none select-none' : 'transition-all duration-200'
@@ -6047,151 +6116,309 @@ export const ChatTab = React.memo<ChatTabProps>(({
 
       {/* Main Chat Column */}
       <div className="flex flex-col flex-1 min-w-0 h-full relative z-10 min-h-0">
-          {/* Antigravity-Style Top Chat Header */}
-          <header className="h-11 px-4 flex items-center justify-between  border-b border-gray-200/70 dark:border-white/[0.06] flex-shrink-0 select-none">
-            <div className="flex items-center gap-1.5 min-w-0 text-[13px]">
-              {agentMode && agentRootName && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => onSelectWorkspaceFolder?.()}
-                    className="text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white bg-transparent border-none cursor-pointer p-0 truncate max-w-[180px] transition-colors"
-                    title={agentRoot || agentRootName}
-                  >
-                    {agentRootName}
-                  </button>
-                  <span className="text-gray-400 dark:text-zinc-600">/</span>
-                </>
-              )}
+          {/* Portal Chat Title & Controls into the single unified Titlebar (primary pane only) */}
+          {!isSplitPane && titlebarMounted && (() => {
+            const leftSlot = document.getElementById('grokki-titlebar-left');
+            const rightSlot = document.getElementById('grokki-titlebar-right');
+            return (
+              <>
+                {leftSlot && createPortal(
+                  <div className="flex items-center gap-1.5 min-w-0 text-[12.5px]">
+                    {agentMode && agentRootName && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onSelectWorkspaceFolder?.()}
+                          className="text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white bg-transparent border-none cursor-pointer p-0 truncate max-w-[180px] transition-colors"
+                          title={agentRoot || agentRootName}
+                        >
+                          {agentRootName}
+                        </button>
+                        <span className="text-gray-400 dark:text-zinc-600">/</span>
+                      </>
+                    )}
 
-              {isRenamingChat ? (
-                <input
-                  type="text"
-                  value={renameChatValue}
-                  onChange={(e) => setRenameChatValue(e.target.value)}
-                  onBlur={() => {
-                    const trimmed = renameChatValue.trim();
-                    if (trimmed && onUpdateConversationMeta) {
-                      onUpdateConversationMeta(activeConversation.id, { title: trimmed });
-                    }
-                    setIsRenamingChat(false);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      const trimmed = renameChatValue.trim();
-                      if (trimmed && onUpdateConversationMeta) {
-                        onUpdateConversationMeta(activeConversation.id, { title: trimmed });
-                      }
-                      setIsRenamingChat(false);
-                    } else if (e.key === 'Escape') {
-                      setIsRenamingChat(false);
-                    }
-                  }}
-                  className="px-2 py-0.5 rounded bg-gray-100 dark:bg-[#181920] border border-gray-300 dark:border-white/15 text-[13px] font-medium text-gray-900 dark:text-zinc-100 outline-none w-56"
-                  autoFocus
-                />
-              ) : (
-                <span className="font-medium text-gray-900 dark:text-zinc-100 truncate max-w-[320px]">
-                  {activeConversation?.title || (agentMode ? 'New Agent Session' : 'New Chat')}
-                </span>
-              )}
-            </div>
+                    {isRenamingChat ? (
+                      <input
+                        type="text"
+                        value={renameChatValue}
+                        onChange={(e) => setRenameChatValue(e.target.value)}
+                        onBlur={() => {
+                          const trimmed = renameChatValue.trim();
+                          if (trimmed && onUpdateConversationMeta) {
+                            onUpdateConversationMeta(activeConversation.id, { title: trimmed });
+                          }
+                          setIsRenamingChat(false);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            const trimmed = renameChatValue.trim();
+                            if (trimmed && onUpdateConversationMeta) {
+                              onUpdateConversationMeta(activeConversation.id, { title: trimmed });
+                            }
+                            setIsRenamingChat(false);
+                          } else if (e.key === 'Escape') {
+                            setIsRenamingChat(false);
+                          }
+                        }}
+                        className="px-2 py-0.5 rounded bg-gray-100 dark:bg-[#181920] border border-gray-300 dark:border-white/15 text-[12.5px] font-medium text-gray-900 dark:text-zinc-100 outline-none w-56"
+                        autoFocus
+                      />
+                    ) : (
+                      <span className="font-medium text-gray-800 dark:text-zinc-200 truncate max-w-[340px]">
+                        {activeConversation?.title || (agentMode ? 'New Agent Session' : 'New Chat')}
+                      </span>
+                    )}
+                  </div>,
+                  leftSlot
+                )}
 
-            <div className="flex items-center gap-1 flex-shrink-0">
-              {/* Chat Settings Menu (⋮) */}
-              <div className="relative" ref={chatSettingsRef}>
-                <button
-                  type="button"
-                  onClick={() => setIsChatSettingsOpen((v) => !v)}
-                  title="Chat settings"
-                  aria-label="Chat settings"
-                  className={`p-1.5 rounded-lg border-none bg-transparent cursor-pointer transition-colors ${
-                    isChatSettingsOpen
-                      ? 'bg-gray-100 dark:bg-white/[0.08] text-gray-900 dark:text-white'
-                      : 'text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/[0.05]'
-                  }`}
-                >
-                  <MoreVertical className="w-4 h-4" />
-                </button>
-
-                {isChatSettingsOpen && (
-                  <div className="absolute right-0 top-full mt-1.5 w-52 p-1.5 rounded-xl bg-white dark:bg-[#14151a] border border-gray-200 dark:border-white/10 shadow-xl z-50 flex flex-col gap-0.5 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsChatSettingsOpen(false);
-                        setRenameChatValue(activeConversation?.title || '');
-                        setIsRenamingChat(true);
-                      }}
-                      className="flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-left text-gray-700 dark:text-zinc-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
-                    >
-                      <Pencil className="w-3.5 h-3.5 text-gray-400" />
-                      <span>Rename chat</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsChatSettingsOpen(false);
-                        const transcript = messages
-                          .map((m) => `[${m.role.toUpperCase()}]\n${m.content}`)
-                          .join('\n\n');
-                        navigator.clipboard?.writeText(transcript || '');
-                      }}
-                      className="flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-left text-gray-700 dark:text-zinc-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
-                    >
-                      <Copy className="w-3.5 h-3.5 text-gray-400" />
-                      <span>Copy transcript</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsChatSettingsOpen(false);
-                        onNavigateTab('settings');
-                      }}
-                      className="flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-left text-gray-700 dark:text-zinc-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
-                    >
-                      <Sliders className="w-3.5 h-3.5 text-gray-400" />
-                      <span>Studio settings</span>
-                    </button>
-
-                    {messages.length > 0 && (
+                {rightSlot && createPortal(
+                  <div className="flex items-center gap-0.5">
+                    {/* Chat Settings Menu (⋮) */}
+                    <div className="relative" ref={chatSettingsRef}>
                       <button
                         type="button"
-                        onClick={() => {
-                          setIsChatSettingsOpen(false);
-                          onUpdateMessages(() => []);
-                        }}
-                        className="flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-left text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 bg-transparent border-none cursor-pointer"
+                        onClick={() => setIsChatSettingsOpen((v) => !v)}
+                        title="Chat settings"
+                        aria-label="Chat settings"
+                        className={`w-7 h-7 rounded-md border-none bg-transparent cursor-pointer flex items-center justify-center transition-colors ${
+                          isChatSettingsOpen
+                            ? 'bg-gray-100 dark:bg-white/[0.08] text-gray-900 dark:text-white'
+                            : 'text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/[0.06]'
+                        }`}
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Clear messages</span>
+                        <MoreVertical className="w-3.5 h-3.5" />
                       </button>
-                    )}
-                  </div>
-                )}
-              </div>
 
-              {/* Toggle Right Workspace Pane */}
-              <button
-                type="button"
-                onClick={() => setIsRightPaneOpen((v) => !v)}
-                title="Toggle workspace tools (Terminal, Browser, Files)"
-                aria-label="Toggle workspace tools"
-                className={`p-1.5 rounded-lg border-none bg-transparent cursor-pointer transition-colors ${
-                  isRightPaneOpen
-                    ? 'bg-gray-100 dark:bg-white/[0.08] text-gray-900 dark:text-white'
-                    : 'text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/[0.05]'
-                }`}
+                      {isChatSettingsOpen && (
+                        <div
+                          onMouseLeave={() => setSplitMenuOpen(false)}
+                          className="absolute right-0 top-full mt-1 w-44 p-1 rounded-xl bg-white dark:bg-[#14151a] border border-gray-200 dark:border-white/10 shadow-xl z-50 flex flex-col text-[12px]"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsChatSettingsOpen(false);
+                              setSplitMenuOpen(false);
+                              setRenameChatValue(activeConversation?.title || '');
+                              setIsRenamingChat(true);
+                            }}
+                            className="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg text-left text-gray-700 dark:text-zinc-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                            <span>Rename</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsChatSettingsOpen(false);
+                              setSplitMenuOpen(false);
+                              onUpdateConversationMeta?.(activeConversation.id, {
+                                isPinned: !activeConversation?.isPinned,
+                              });
+                            }}
+                            className="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg text-left text-gray-700 dark:text-zinc-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                          >
+                            <Pin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                            <span>{activeConversation?.isPinned ? 'Unpin' : 'Pin'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsChatSettingsOpen(false);
+                              setSplitMenuOpen(false);
+                              onUpdateConversationMeta?.(activeConversation.id, {
+                                isArchived: !activeConversation?.isArchived,
+                              });
+                            }}
+                            className="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg text-left text-gray-700 dark:text-zinc-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                          >
+                            <Archive className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                            <span>{activeConversation?.isArchived ? 'Unarchive' : 'Archive'}</span>
+                          </button>
+
+                          <div className="h-px bg-gray-200/70 dark:bg-white/[0.06] my-1" />
+
+                          {/* Split Submenu */}
+                          <div
+                            className="relative"
+                            onMouseEnter={() => setSplitMenuOpen(true)}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setSplitMenuOpen((v) => !v)}
+                              className={`flex items-center justify-between gap-2 w-full px-2 py-1.5 rounded-lg text-left transition-colors bg-transparent border-none cursor-pointer ${
+                                splitMenuOpen
+                                  ? 'bg-gray-100 dark:bg-white/[0.08] text-gray-900 dark:text-white'
+                                  : 'text-gray-700 dark:text-zinc-200 hover:bg-gray-100 dark:hover:bg-white/[0.06]'
+                              }`}
+                            >
+                              <span className="flex items-center gap-2">
+                                <Columns2 className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                                <span>Split</span>
+                              </span>
+                              <ChevronRight className="w-3 h-3 text-gray-400 shrink-0" />
+                            </button>
+
+                            {splitMenuOpen && (
+                              <div className="absolute right-full top-0 mr-1 w-48 p-1 rounded-xl bg-white dark:bg-[#14151a] border border-gray-200 dark:border-white/10 shadow-xl z-50 flex flex-col text-[12px]">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsChatSettingsOpen(false);
+                                    setSplitMenuOpen(false);
+                                    onSplit?.('right');
+                                  }}
+                                  className="flex items-center justify-between w-full px-2 py-1.5 rounded-lg text-left text-gray-700 dark:text-zinc-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                                >
+                                  <span>Split Right</span>
+                                  <span className="text-[10.5px] font-mono text-gray-400">Ctrl+D</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsChatSettingsOpen(false);
+                                    setSplitMenuOpen(false);
+                                    onSplit?.('down');
+                                  }}
+                                  className="flex items-center justify-between w-full px-2 py-1.5 rounded-lg text-left text-gray-700 dark:text-zinc-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                                >
+                                  <span>Split Down</span>
+                                  <span className="text-[10.5px] font-mono text-gray-400">Ctrl+Shift+D</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsChatSettingsOpen(false);
+                                    setSplitMenuOpen(false);
+                                    onSplit?.('none');
+                                    onNewChat();
+                                  }}
+                                  className="flex items-center justify-between w-full px-2 py-1.5 rounded-lg text-left text-gray-700 dark:text-zinc-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                                >
+                                  <span>Replace with New</span>
+                                </button>
+                                {splitMode !== 'none' && (
+                                  <>
+                                    <div className="h-px bg-gray-200/70 dark:bg-white/[0.06] my-1" />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setIsChatSettingsOpen(false);
+                                        setSplitMenuOpen(false);
+                                        onSplit?.('none');
+                                      }}
+                                      className="flex items-center justify-between w-full px-2 py-1.5 rounded-lg text-left text-rose-500 hover:bg-rose-500/10 bg-transparent border-none cursor-pointer"
+                                    >
+                                      <span>Close Split</span>
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsChatSettingsOpen(false);
+                              setSplitMenuOpen(false);
+                              const transcript = messages
+                                .map((m) => `[${m.role.toUpperCase()}]\n${m.content}`)
+                                .join('\n\n');
+                              navigator.clipboard?.writeText(transcript || '');
+                            }}
+                            className="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg text-left text-gray-700 dark:text-zinc-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                          >
+                            <Copy className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                            <span>Copy transcript</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsChatSettingsOpen(false);
+                              setSplitMenuOpen(false);
+                              onNavigateTab('settings');
+                            }}
+                            className="flex items-center gap-2 w-full px-2 py-1.5 rounded-lg text-left text-gray-700 dark:text-zinc-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                          >
+                            <Sliders className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                            <span>Settings</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Toggle Right Workspace Pane */}
+                    <button
+                      type="button"
+                      onClick={() => setIsRightPaneOpen((v) => !v)}
+                      title="Toggle workspace tools (Terminal, Browser, Files)"
+                      aria-label="Toggle workspace tools"
+                      className={`w-7 h-7 rounded-md border-none bg-transparent cursor-pointer flex items-center justify-center transition-colors ${
+                        isRightPaneOpen
+                          ? 'bg-gray-100 dark:bg-white/[0.08] text-gray-900 dark:text-white'
+                          : 'text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <PanelRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>,
+                  rightSlot
+                )}
+              </>
+            );
+          })()}
+
+          {/* Slim Split-Pane Header when rendered as secondary split pane */}
+          {isSplitPane && (
+            <div className="h-9 px-3 border-b border-gray-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2 shrink-0">
+              <select
+                value={activeConversation.id}
+                onChange={(e) => onSelectSplitConversation?.(e.target.value)}
+                className="bg-transparent border-none outline-none text-[12px] font-medium text-gray-800 dark:text-zinc-200 truncate max-w-[240px] cursor-pointer"
               >
-                <PanelRight className="w-4 h-4" />
-              </button>
+                {(conversations || [activeConversation]).map((c) => (
+                  <option key={c.id} value={c.id} className="bg-white dark:bg-[#14151a]">
+                    {c.title || 'New Chat'}
+                  </option>
+                ))}
+              </select>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={onNewChat}
+                  title="New chat in split pane"
+                  className="p-1 rounded-md text-gray-400 hover:text-gray-800 dark:hover:text-white bg-transparent border-none cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onCloseSplit}
+                  title="Close split"
+                  className="p-1 rounded-md text-gray-400 hover:text-gray-800 dark:hover:text-white bg-transparent border-none cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
-          </header>
+          )}
 
           {/* Main Content Column */}
-          <div className="flex flex-col flex-1 w-full max-w-3xl mx-auto justify-between relative z-10 min-h-0">
+          <div className={`flex flex-col flex-1 w-full mx-auto justify-between relative z-10 min-h-0 min-w-0 ${
+            config.conversationWidth === 'narrow'
+              ? 'max-w-2xl'
+              : config.conversationWidth === 'wide'
+              ? 'max-w-5xl'
+              : config.conversationWidth === 'fill'
+              ? 'max-w-full px-4'
+              : 'max-w-3xl'
+          }`}>
       {/* Messages / Hero View */}
       {messages.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center text-center px-4 pt-6 pb-4">
@@ -7600,9 +7827,9 @@ export const ChatTab = React.memo<ChatTabProps>(({
         />
       )}
     </div>
-      {/* Right Workspace Tools Split Pane (Squeezes ChatTab just like Canvas) */}
+      {/* Right Workspace Tools Split Pane (rendered at App shell level when onToggleRightPane is provided) */}
       <AnimatePresence>
-        {isRightPaneOpen && (
+        {isRightPaneOpen && !onToggleRightPane && (
           <ChatRightPane
             agentRoot={agentRoot}
             agentRootName={agentRootName}
@@ -7694,6 +7921,17 @@ export const ChatTab = React.memo<ChatTabProps>(({
                 <span className="text-[11px] font-mono font-medium text-gray-700 dark:text-gray-300 shrink-0">
                   {effectiveModelPull.percent || 0}%
                 </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.jarvisAPI?.cancelHfGgufDownload?.().catch(() => {});
+                    setLocalModelPull(null);
+                  }}
+                  className="px-2 py-0.5 rounded-md text-[10.5px] font-medium bg-gray-100 dark:bg-white/10 hover:bg-rose-500/15 text-gray-600 dark:text-zinc-300 hover:text-rose-500 border-none cursor-pointer transition-colors shrink-0"
+                  title="Cancel download"
+                >
+                  Cancel
+                </button>
               </div>
             )}
           </motion.div>

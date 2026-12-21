@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Sun, Moon, Minus, X, RefreshCw, RotateCcw, Check, Square } from 'lucide-react';
+import { Minus, X, RefreshCw, RotateCcw, Check, Square } from 'lucide-react';
 import WarmTooltip, { WarmTooltipGroup } from './WarmTooltip';
 
 interface HeaderProps {
   title: string;
+  isChatTab?: boolean;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   toggleThemeShortcut?: string;
@@ -29,9 +30,7 @@ function compareSemverLocal(v1: string, v2: string) {
 
 export const Header = React.memo<HeaderProps>(({
   title,
-  theme,
-  onToggleTheme,
-  toggleThemeShortcut,
+  isChatTab = false,
   onMinimize,
   onMaximize,
   isMaximized = false,
@@ -196,61 +195,40 @@ export const Header = React.memo<HeaderProps>(({
   };
 
   return (
-    <header className="h-[52px] px-5 flex items-center justify-between border-b border-[#e4e4eb] dark:border-[#1f1f22] bg-white dark:bg-[#070709] flex-shrink-0 select-none">
-      {/* Left: Window Drag Region & Current View Pill */}
-      <div className="flex items-center gap-2.5 flex-1 h-full select-none" style={{ WebkitAppRegion: 'drag' } as any}>
-        <div className="flex items-center gap-2" style={{ WebkitAppRegion: 'no-drag' } as any}>
-          <span className="text-xs font-bold text-gray-900 dark:text-gray-100">
-            {title}
-          </span>
-          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-[#1a1c24] text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-[#1f1f22] font-mono">
-            Beta
-          </span>
+    <header className="h-10 px-4 flex items-center justify-between bg-[#f3f4f8] dark:bg-[#0e0f14] flex-shrink-0 select-none relative z-40">
+      {/* Left: Window Drag Region & Unified Title / Chat Breadcrumb */}
+      <div className="flex items-center gap-2 flex-1 h-full min-w-0 select-none" style={{ WebkitAppRegion: 'drag' } as any}>
+        <div
+          id="grokki-titlebar-left"
+          className="flex items-center gap-1.5 min-w-0"
+          style={{ WebkitAppRegion: 'no-drag' } as any}
+        >
+          {!isChatTab && (
+            <span className="text-[12.5px] font-medium text-gray-800 dark:text-zinc-200 truncate">
+              {title}
+            </span>
+          )}
         </div>
       </div>
 
-      {/* Right: Actions & Window Controls */}
+      {/* Right: Chat Controls Portal + Update & Window Controls */}
       <WarmTooltipGroup delay={400} warmWindow={300} travel={320} lean={0}>
-        <div className="flex items-center gap-2" style={{ WebkitAppRegion: 'no-drag' } as any}>
+        <div className="flex items-center gap-0.5" style={{ WebkitAppRegion: 'no-drag' } as any}>
+          <div id="grokki-titlebar-right" className="flex items-center gap-0.5" />
+
           {/* Status Toast Banner */}
           {toastMsg && (
-            <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 px-1 animate-in fade-in duration-150">
+            <span className="text-[11px] font-medium text-gray-500 dark:text-zinc-400 px-2 animate-in fade-in duration-150">
               {toastMsg}
             </span>
           )}
 
-          {/* Light / Dark Mode Toggle */}
-          <WarmTooltip
-            content={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
-            shortcut={toggleThemeShortcut || 'Ctrl+Shift+L'}
-            side="bottom"
-            surfaceColor="#f5f5f5"
-            inkColor="#18181b"
-            size="md"
-            radius={8}
-            gap={8}
-            arrow
-            popDuration={160}
-            popScale={0.94}
-            popBlur={4}
-            showFuse={false}
-          >
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              aria-label={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
-              className="w-8 h-8 rounded-lg border border-gray-200 dark:border-[#1f1f22] bg-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#1a1c24] flex items-center justify-center transition-all cursor-pointer"
-            >
-              {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-            </button>
-          </WarmTooltip>
-
           {/* Check for Updates / Downloading / Restart & Install Button */}
           {updateState === 'downloading' ? (
-            <div className="h-8 px-2.5 rounded-lg border border-blue-500/40 bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center gap-1.5 shadow-xs select-none">
+            <div className="h-7 px-2 rounded-md text-blue-600 dark:text-blue-400 flex items-center gap-1.5 select-none">
               <RefreshCw className="w-3.5 h-3.5 flex-shrink-0 animate-spin text-blue-500" />
-              <span className="text-xs font-semibold whitespace-nowrap font-mono">
-                Downloading installer...
+              <span className="text-[11px] font-medium whitespace-nowrap font-mono">
+                Downloading...
               </span>
             </div>
           ) : updateState === 'ready' ? (
@@ -271,10 +249,10 @@ export const Header = React.memo<HeaderProps>(({
               <button
                 type="button"
                 onClick={handleCheckOrRestart}
-                className="h-8 px-2.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 transition-all cursor-pointer shadow-xs animate-in fade-in duration-200 select-none group"
+                className="h-7 px-2 rounded-md border-none bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 transition-colors cursor-pointer select-none group"
               >
                 <RotateCcw className="w-3.5 h-3.5 flex-shrink-0 animate-pulse text-emerald-500 group-hover:rotate-180 transition-transform duration-300" />
-                <span className="text-xs font-semibold whitespace-nowrap">
+                <span className="text-[11px] font-medium whitespace-nowrap">
                   Restart & Install
                 </span>
               </button>
@@ -299,22 +277,24 @@ export const Header = React.memo<HeaderProps>(({
                 onClick={handleCheckOrRestart}
                 aria-label="Check for updates"
                 disabled={updateState === 'checking'}
-                className={`w-8 h-8 rounded-lg border border-gray-200 dark:border-[#1f1f22] bg-transparent flex items-center justify-center transition-all cursor-pointer ${
+                className={`w-7 h-7 rounded-md border-none bg-transparent flex items-center justify-center transition-colors cursor-pointer ${
                   updateState === 'up-to-date'
-                    ? 'text-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-500/30'
-                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#1a1c24]'
+                    ? 'text-emerald-500'
+                    : 'text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/[0.06]'
                 }`}
               >
                 {updateState === 'up-to-date' ? (
-                  <Check className="w-4 h-4 text-emerald-500" />
+                  <Check className="w-3.5 h-3.5 text-emerald-500" />
                 ) : (
                   <RefreshCw
-                    className={`w-4 h-4 ${updateState === 'checking' ? 'animate-spin text-blue-500' : ''}`}
+                    className={`w-3.5 h-3.5 ${updateState === 'checking' ? 'animate-spin text-blue-500' : ''}`}
                   />
                 )}
               </button>
             </WarmTooltip>
           )}
+
+          <div className="w-px h-3.5 bg-gray-200 dark:bg-white/[0.08] mx-1" />
 
           {/* Minimize Button */}
           <WarmTooltip
@@ -335,9 +315,9 @@ export const Header = React.memo<HeaderProps>(({
               type="button"
               onClick={onMinimize}
               aria-label="Minimize Window"
-              className="w-8 h-8 rounded-lg border border-gray-200 dark:border-[#1f1f22] bg-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#1a1c24] flex items-center justify-center transition-all cursor-pointer"
+              className="w-8 h-7 rounded-md border-none bg-transparent text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
             >
-              <Minus className="w-4 h-4" />
+              <Minus className="w-3.5 h-3.5" />
             </button>
           </WarmTooltip>
 
@@ -360,11 +340,11 @@ export const Header = React.memo<HeaderProps>(({
               type="button"
               onClick={onMaximize}
               aria-label={isMaximized ? 'Restore Down' : 'Maximize Window'}
-              className="w-8 h-8 rounded-lg border border-gray-200 dark:border-[#1f1f22] bg-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#1a1c24] flex items-center justify-center transition-all cursor-pointer"
+              className="w-8 h-7 rounded-md border-none bg-transparent text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
             >
               {isMaximized ? (
                 <svg
-                  className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400"
+                  className="w-3 h-3 text-gray-500 dark:text-zinc-400"
                   viewBox="0 0 16 16"
                   fill="none"
                   stroke="currentColor"
@@ -374,7 +354,7 @@ export const Header = React.memo<HeaderProps>(({
                   <path d="M1.5 5.5v8a1 1 0 0 0 1 1h8" strokeLinecap="round" />
                 </svg>
               ) : (
-                <Square className="w-3.5 h-3.5" />
+                <Square className="w-3 h-3" />
               )}
             </button>
           </WarmTooltip>
@@ -398,9 +378,9 @@ export const Header = React.memo<HeaderProps>(({
               type="button"
               onClick={onClose}
               aria-label="Close Window"
-              className="w-8 h-8 rounded-lg border border-gray-200 dark:border-[#1f1f22] bg-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#1a1c24] flex items-center justify-center transition-all cursor-pointer"
+              className="w-8 h-7 rounded-md border-none bg-transparent text-gray-500 dark:text-zinc-400 hover:text-white hover:bg-rose-500/80 flex items-center justify-center transition-colors cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-3.5 h-3.5" />
             </button>
           </WarmTooltip>
         </div>

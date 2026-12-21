@@ -13,6 +13,7 @@ class GrokkiLocalEngine {
     this.serverProc = null;
     this.activeModelFile = null;
     this.activeContextSize = null;
+    this.lastStderr = '';
     this.port = DEFAULT_PORT;
     this.activeDownload = null;
   }
@@ -91,7 +92,7 @@ class GrokkiLocalEngine {
         const fullPath = path.join(dir, ent.name);
         if (ent.isDirectory()) {
           if (!skipDirs.has(ent.name)) walk(fullPath, depth + 1);
-        } else if (ent.name.toLowerCase().endsWith('.gguf') && !ent.name.toLowerCase().endsWith('.part')) {
+        } else if (ent.name.toLowerCase().endsWith('.gguf') && !ent.name.toLowerCase().endsWith('.part') && !/mmproj/i.test(ent.name)) {
           try {
             const stat = fs.statSync(fullPath);
             if (!stat.isFile() || stat.size <= 0) continue;
@@ -148,19 +149,104 @@ class GrokkiLocalEngine {
     return all.sort((a, b) => b.sizeBytes - a.sizeBytes);
   }
 
-  deleteModel(fileName) {
+  async deleteModel(fileName) {
     if (!fileName || fileName.includes('..') || fileName.includes('/') || fileName.includes('\\')) {
       return { success: false, error: 'Invalid model filename.' };
     }
-    const target = path.join(this.getModelsDir(), fileName);
+    let target = path.join(this.getModelsDir(), fileName);
     if (!fs.existsSync(target)) {
-      return { success: false, error: 'Model file not found.' };
+      const matched = this.listDownloadedModels().find((m) => m.fileName === fileName);
+      if (!matched || !fs.existsSync(matched.fullPath)) {
+        return { success: false, error: 'Model file not found.' };
+      }
+      target = matched.fullPath;
     }
-    if (this.activeModelFile === fileName && this.isRunning()) {
+    if ((this.activeModelFile === fileName || this.activeModelFile === target) && this.isRunning()) {
       this.stopModel();
+      await new Promise((r) => setTimeout(r, 300));
     }
-    fs.unlinkSync(target);
+    try {
+      fs.unlinkSync(target);
+    } catch (err) {
+      if (err && (err.code === 'EBUSY' || err.code === 'EPERM')) {
+        await new Promise((r) => setTimeout(r, 400));
+        fs.unlinkSync(target);
+      } else {
+        throw err;
+      }
+    }
     return { success: true };
+  }
+
+  getDownloadStatePath() {
+    return path.join(this.getModelsDir(), '.download_state.json');
+  }
+
+  saveDownloadState(state) {
+    try {
+      fs.writeFileSync(this.getDownloadStatePath(), JSON.stringify(state, null, 2), 'utf8');
+    } catch (_) {}
+  }
+
+  clearDownloadState() {
+    try {
+      const p = this.getDownloadStatePath();
+      if (fs.existsSync(p)) fs.unlinkSync(p);
+    } catch (_) {}
+  }
+
+  getIncompleteDownload() {
+    if (this.activeDownload) return null;
+    try {
+      const p = this.getDownloadStatePath();
+      if (!fs.existsSync(p)) return null;
+      const state = JSON.parse(fs.readFileSync(p, 'utf8'));
+      if (!state || !state.localFileName || !state.repoId || !state.filePath) return null;
+      const partPath = path.join(this.getModelsDir(), `${state.localFileName}.downloading`);
+      if (!fs.existsSync(partPath)) {
+        this.clearDownloadState();
+        return null;
+      }
+      const stat = fs.statSync(partPath);
+      const downloadedBytes = stat.size || 0;
+      const totalBytes = state.totalBytes || 0;
+      const percent = totalBytes > 0 ? Math.min(99, Math.round((downloadedBytes / totalBytes) * 100)) : 0;
+      return {
+        repoId: state.repoId,
+        filePath: state.filePath,
+        localFileName: state.localFileName,
+        downloadedBytes,
+        totalBytes,
+        percent,
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  cancelDownload() {
+    if (this.activeDownload) {
+      const { localFileName, controller, onProgress } = this.activeDownload;
+      this.activeDownload = null;
+      try {
+        controller.abort();
+      } catch (_) {}
+      const partPath = path.join(this.getModelsDir(), `${localFileName}.downloading`);
+      setTimeout(() => {
+        try { if (fs.existsSync(partPath)) fs.unlinkSync(partPath); } catch (_) {}
+      }, 150);
+      this.clearDownloadState();
+      onProgress?.({ type: 'model', fileName: localFileName, percent: 0, status: 'cancelled', cancelled: true });
+      return { success: true };
+    }
+    const inc = this.getIncompleteDownload();
+    if (inc) {
+      const partPath = path.join(this.getModelsDir(), `${inc.localFileName}.downloading`);
+      try { if (fs.existsSync(partPath)) fs.unlinkSync(partPath); } catch (_) {}
+      this.clearDownloadState();
+      return { success: true };
+    }
+    return { success: false };
   }
 
   async getStatus() {
@@ -172,6 +258,10 @@ class GrokkiLocalEngine {
       endpoint: `http://127.0.0.1:${this.port}/v1`,
       activeModel: this.isRunning() ? this.activeModelFile : null,
       models: this.listDownloadedModels(),
+      incompleteDownload: this.getIncompleteDownload(),
+      activeDownload: this.activeDownload
+        ? { repoId: this.activeDownload.repoId, filePath: this.activeDownload.filePath, localFileName: this.activeDownload.localFileName }
+        : null,
     };
   }
 
@@ -218,7 +308,7 @@ class GrokkiLocalEngine {
     if (!Array.isArray(items)) return [];
 
     const ggufs = items
-      .filter((it) => it.type === 'file' && typeof it.path === 'string' && it.path.toLowerCase().endsWith('.gguf'))
+      .filter((it) => it.type === 'file' && typeof it.path === 'string' && it.path.toLowerCase().endsWith('.gguf') && !/mmproj|imatrix/i.test(it.path))
       .map((it) => {
         const sizeBytes = it.size || it.lfs?.size || 0;
         const sizeGb = sizeBytes > 0 ? (sizeBytes / (1024 * 1024 * 1024)).toFixed(2) : null;
@@ -240,12 +330,55 @@ class GrokkiLocalEngine {
 
   downloadFileWithRedirects(url, destPath, onProgress, abortSignal) {
     return new Promise((resolve, reject) => {
+      const tempPath = `${destPath}.downloading`;
+      let existingBytes = 0;
+      try {
+        if (fs.existsSync(tempPath)) {
+          existingBytes = fs.statSync(tempPath).size || 0;
+        }
+      } catch (_) {
+        existingBytes = 0;
+      }
+
+      let activeReq = null;
+      let activeOut = null;
+      let settled = false;
+
+      const fail = (err) => {
+        if (settled) return;
+        settled = true;
+        reject(err);
+      };
+
+      if (abortSignal) {
+        if (abortSignal.aborted) {
+          try { if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath); } catch (_) {}
+          return fail(new Error('Download cancelled.'));
+        }
+        abortSignal.addEventListener(
+          'abort',
+          () => {
+            try { if (activeReq) activeReq.destroy(); } catch (_) {}
+            try { if (activeOut) activeOut.destroy(); } catch (_) {}
+            try { if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath); } catch (_) {}
+            fail(new Error('Download cancelled.'));
+          },
+          { once: true }
+        );
+      }
+
       const doRequest = (targetUrl, redirectCount = 0) => {
+        if (settled) return;
         if (redirectCount > 8) {
-          return reject(new Error('Too many redirects while downloading.'));
+          return fail(new Error('Too many redirects while downloading.'));
         }
         const client = targetUrl.startsWith('https:') ? https : http;
-        const req = client.get(targetUrl, { headers: { 'User-Agent': 'Grokki-Studio/1.52' } }, (res) => {
+        const headers = { 'User-Agent': 'Grokki-Studio/1.52' };
+        if (existingBytes > 0) {
+          headers.Range = `bytes=${existingBytes}-`;
+        }
+        const req = client.get(targetUrl, { headers }, (res) => {
+          activeReq = req;
           if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
             const nextUrl = res.headers.location.startsWith('http')
               ? res.headers.location
@@ -254,30 +387,29 @@ class GrokkiLocalEngine {
             return doRequest(nextUrl, redirectCount + 1);
           }
 
-          if (res.statusCode !== 200) {
+          if (res.statusCode === 416 && existingBytes > 0) {
+            // Range not satisfiable (e.g. file already complete or changed) — restart cleanly
             res.resume();
-            return reject(new Error(`Download failed with HTTP ${res.statusCode}`));
-          }
-
-          const totalBytes = parseInt(res.headers['content-length'] || '0', 10);
-          let downloadedBytes = 0;
-          const tempPath = `${destPath}.downloading`;
-          const out = fs.createWriteStream(tempPath);
-
-          const cleanup = () => {
-            try { out.close(); } catch (_) {}
+            existingBytes = 0;
             try { if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath); } catch (_) {}
-          };
-
-          if (abortSignal) {
-            abortSignal.addEventListener('abort', () => {
-              req.destroy();
-              cleanup();
-              reject(new Error('Download cancelled.'));
-            });
+            return doRequest(targetUrl, redirectCount + 1);
           }
+
+          if (res.statusCode !== 200 && res.statusCode !== 206) {
+            res.resume();
+            return fail(new Error(`Download failed with HTTP ${res.statusCode}`));
+          }
+
+          const isResumed = res.statusCode === 206 && existingBytes > 0;
+          const contentLen = parseInt(res.headers['content-length'] || '0', 10);
+          const totalBytes = isResumed ? existingBytes + contentLen : contentLen;
+          let downloadedBytes = isResumed ? existingBytes : 0;
+
+          const out = fs.createWriteStream(tempPath, { flags: isResumed ? 'a' : 'w' });
+          activeOut = out;
 
           res.on('data', (chunk) => {
+            if (settled) return;
             downloadedBytes += chunk.length;
             if (onProgress) {
               const percent = totalBytes > 0 ? Math.min(100, Math.round((downloadedBytes / totalBytes) * 100)) : 0;
@@ -287,23 +419,28 @@ class GrokkiLocalEngine {
 
           res.pipe(out);
           out.on('finish', () => {
+            if (settled) return;
             out.close(() => {
+              if (settled) return;
               try {
                 if (fs.existsSync(destPath)) fs.unlinkSync(destPath);
                 fs.renameSync(tempPath, destPath);
+                settled = true;
                 resolve(destPath);
               } catch (e) {
-                reject(e);
+                fail(e);
               }
             });
           });
           out.on('error', (err) => {
-            cleanup();
-            reject(err);
+            if (!settled) fail(err);
           });
         });
 
-        req.on('error', (err) => reject(err));
+        activeReq = req;
+        req.on('error', (err) => {
+          if (!settled) fail(err);
+        });
       };
 
       doRequest(url);
@@ -318,13 +455,19 @@ class GrokkiLocalEngine {
     const downloadUrl = `https://huggingface.co/${repoId}/resolve/main/${filePath.split('/').map(encodeURIComponent).join('/')}?download=true`;
 
     const controller = new AbortController();
-    this.activeDownload = { repoId, filePath, localFileName, controller };
+    this.activeDownload = { repoId, filePath, localFileName, controller, onProgress };
+    this.saveDownloadState({ repoId, filePath, localFileName, totalBytes: 0, status: 'downloading', updatedAt: Date.now() });
+    let recordedTotal = 0;
 
     try {
       await this.downloadFileWithRedirects(
         downloadUrl,
         destPath,
         (prog) => {
+          if (prog.totalBytes > 0 && recordedTotal === 0) {
+            recordedTotal = prog.totalBytes;
+            this.saveDownloadState({ repoId, filePath, localFileName, totalBytes: recordedTotal, status: 'downloading', updatedAt: Date.now() });
+          }
           onProgress?.({
             type: 'model',
             repoId,
@@ -335,7 +478,14 @@ class GrokkiLocalEngine {
         },
         controller.signal
       );
+      this.clearDownloadState();
       return { success: true, fileName: localFileName, fullPath: destPath };
+    } catch (err) {
+      if (controller.signal.aborted || err?.message === 'Download cancelled.') {
+        this.clearDownloadState();
+        return { success: false, cancelled: true, error: 'Download cancelled.' };
+      }
+      throw err;
     } finally {
       this.activeDownload = null;
     }
@@ -408,7 +558,12 @@ class GrokkiLocalEngine {
     const fetch = global.fetch || require('node-fetch');
     while (Date.now() - start < timeoutMs) {
       if (!this.isRunning()) {
-        throw new Error('llama-server exited unexpectedly.');
+        const errLines = (this.lastStderr || '')
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter((l) => /\berror\b|\bfailed\b|^E\s+/i.test(l));
+        const detail = errLines.length > 0 ? ` (${errLines[errLines.length - 1]})` : '';
+        throw new Error(`llama-server exited unexpectedly${detail}`);
       }
       try {
         const res = await fetch(`http://127.0.0.1:${this.port}/health`);
@@ -423,6 +578,9 @@ class GrokkiLocalEngine {
     const binPath = this.getServerBinaryPath();
     if (!binPath) {
       throw new Error('Grokki Local Runtime is not installed yet. Click "Install Runtime" first.');
+    }
+    if (/mmproj/i.test(fileName)) {
+      throw new Error('This is a CLIP/vision projector (mmproj) file, not a standalone LLM. Please delete it and download a main .gguf quantization (e.g. Q4_K_M).');
     }
     const directPath = path.join(this.getModelsDir(), fileName);
     const matched = fs.existsSync(directPath)
@@ -449,8 +607,11 @@ class GrokkiLocalEngine {
       '--port', String(this.port),
       '-c', ctxSize,
       '-ngl', gpuLayers,
+      '--parallel', '1',
+      '-fa', 'auto',
     ];
 
+    this.lastStderr = '';
     this.serverProc = spawn(binPath, args, {
       cwd: path.dirname(binPath),
       windowsHide: true,
@@ -458,6 +619,10 @@ class GrokkiLocalEngine {
     });
     this.activeModelFile = fileName;
     this.activeContextSize = ctxSize;
+
+    this.serverProc.stderr?.on('data', (chunk) => {
+      this.lastStderr = (this.lastStderr + chunk.toString()).slice(-4000);
+    });
 
     this.serverProc.on('exit', () => {
       this.serverProc = null;

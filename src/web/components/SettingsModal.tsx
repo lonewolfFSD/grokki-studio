@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Bell, Brain, FlaskConical, Folder, Keyboard, Search } from 'lucide-react';
+import { ArrowLeft, Bell, Brain, FlaskConical, Folder, Globe, Keyboard, Search, Shield } from 'lucide-react';
 import { SettingsIcon } from '@animateicons/react/lucide/settings-icon';
 import { PaletteIcon } from '@animateicons/react/lucide/palette-icon';
 import { SlidersHorizontalIcon } from '@animateicons/react/lucide/sliders-horizontal-icon';
@@ -24,6 +24,8 @@ export type SettingsSection =
   | 'ai'
   | 'voice'
   | 'projects'
+  | 'permissions'
+  | 'browser'
   | 'appearance'
   | 'notifications'
   | 'shortcuts'
@@ -67,6 +69,20 @@ const SECTIONS: SectionItem[] = [
     desc: 'Active & recent agent workspace folders',
     group: 'core',
     Icon: Folder,
+  },
+  {
+    id: 'permissions',
+    label: 'Permissions',
+    desc: 'Default agent autonomy, command & edit safety',
+    group: 'core',
+    Icon: Shield,
+  },
+  {
+    id: 'browser',
+    label: 'Browser',
+    desc: 'Live preview pane, web search & link behavior',
+    group: 'core',
+    Icon: Globe,
   },
   {
     id: 'settings',
@@ -302,6 +318,129 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
 
             {activeSection === 'projects' && <ProjectsTab />}
+
+            {activeSection === 'permissions' && (
+              <div className="flex flex-col gap-4 max-w-5xl mx-auto w-full pb-16">
+                <div className="bg-white dark:bg-[#0f0f13] border border-[#e4e4eb] dark:border-[#1f1f22] rounded-xl divide-y divide-gray-100 dark:divide-[#1e2029] shadow-xs">
+                  <div className="px-5 py-4 flex items-center justify-between gap-4">
+                    <div>
+                      <strong className="block text-xs font-semibold text-gray-900 dark:text-gray-100">
+                        Default Agent Permission Mode
+                      </strong>
+                      <span className="text-[11.5px] text-gray-500 dark:text-gray-400">
+                        Controls how Grokki Agent executes terminal commands and file edits.
+                      </span>
+                    </div>
+                    <div className="flex items-center p-0.5 rounded-lg bg-gray-100 dark:bg-[#171920] border border-gray-200 dark:border-[#232632] shrink-0">
+                      {(
+                        [
+                          { id: 'ask', label: 'Ask First' },
+                          { id: 'auto', label: 'Auto' },
+                          { id: 'turbo', label: 'Turbo' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => onChangeConfig({ agentDefaultPermission: opt.id })}
+                          className={`px-3 py-1 rounded-md text-xs font-medium border-none cursor-pointer transition-colors ${
+                            (config.agentDefaultPermission || 'auto') === opt.id
+                              ? 'bg-white dark:bg-[#262936] text-gray-900 dark:text-white shadow-2xs'
+                              : 'bg-transparent text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="px-5 py-4 flex items-center justify-between gap-4">
+                    <div>
+                      <strong className="block text-xs font-semibold text-gray-900 dark:text-gray-100">
+                        Auto-Verify After Code Edits
+                      </strong>
+                      <span className="text-[11.5px] text-gray-500 dark:text-gray-400">
+                        Automatically run syntax/build checks after modifying files in Agent Mode.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={config.agentAutoVerify !== false}
+                      onClick={() => onChangeConfig({ agentAutoVerify: config.agentAutoVerify === false })}
+                      className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer items-center rounded-full border-none p-0.5 transition-colors duration-200 ${
+                        config.agentAutoVerify !== false ? 'bg-blue-600 dark:bg-blue-500' : 'bg-gray-300 dark:bg-[#2a2d3a]'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                          config.agentAutoVerify !== false ? 'translate-x-4' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeSection === 'browser' && (
+              <div className="flex flex-col gap-4 max-w-5xl mx-auto w-full pb-16">
+                <div className="bg-white dark:bg-[#0f0f13] border border-[#e4e4eb] dark:border-[#1f1f22] rounded-xl divide-y divide-gray-100 dark:divide-[#1e2029] shadow-xs">
+                  <div className="px-5 py-4 flex items-center justify-between gap-4">
+                    <div>
+                      <strong className="block text-xs font-semibold text-gray-900 dark:text-gray-100">
+                        Auto-Open Live Preview Pane
+                      </strong>
+                      <span className="text-[11.5px] text-gray-500 dark:text-gray-400">
+                        Automatically open the integrated browser pane when a local dev server starts.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={config.browserAutoPreview !== false}
+                      onClick={() => onChangeConfig({ browserAutoPreview: config.browserAutoPreview === false })}
+                      className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer items-center rounded-full border-none p-0.5 transition-colors duration-200 ${
+                        config.browserAutoPreview !== false ? 'bg-blue-600 dark:bg-blue-500' : 'bg-gray-300 dark:bg-[#2a2d3a]'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                          config.browserAutoPreview !== false ? 'translate-x-4' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="px-5 py-4 flex items-center justify-between gap-4">
+                    <div>
+                      <strong className="block text-xs font-semibold text-gray-900 dark:text-gray-100">
+                        Open Links in External Browser
+                      </strong>
+                      <span className="text-[11.5px] text-gray-500 dark:text-gray-400">
+                        Open clicked URLs in your default OS browser instead of the embedded pane.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={!!config.browserOpenLinksExternally}
+                      onClick={() => onChangeConfig({ browserOpenLinksExternally: !config.browserOpenLinksExternally })}
+                      className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer items-center rounded-full border-none p-0.5 transition-colors duration-200 ${
+                        config.browserOpenLinksExternally ? 'bg-blue-600 dark:bg-blue-500' : 'bg-gray-300 dark:bg-[#2a2d3a]'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                          config.browserOpenLinksExternally ? 'translate-x-4' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {activeSection === 'notifications' && (
               <NotificationsTab
