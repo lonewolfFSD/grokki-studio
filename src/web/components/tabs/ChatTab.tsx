@@ -3308,56 +3308,90 @@ export const ChatTab = React.memo<ChatTabProps>(({
       }
 
       const analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.82;
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.65;
       analyserRef.current = analyser;
 
       const source = audioCtx.createMediaStreamSource(stream);
       source.connect(analyser);
 
-      const bufferLength = analyser.frequencyBinCount;
-      const freqData = new Uint8Array(bufferLength);
-      const numBars = 48;
-      const barWidth = 4;
-      const spacing = 4;
-      const smoothedHeights = new Float32Array(numBars).fill(4);
+      const timeData = new Uint8Array(analyser.fftSize);
+      const samples: number[] = [];
+      let lastSampleTime = 0;
+      let peakHold = 0;
+      const sampleIntervalMs = 55;
+      const stepPx = 4;
+      const barWidth = 1.5;
 
-      const drawBars = () => {
+      const drawBars = (now = performance.now()) => {
         animationFrameRef.current = requestAnimationFrame(drawBars);
 
         const canvas = canvasRef.current;
         if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        const targetW = Math.round(rect.width * dpr);
+        const targetH = Math.round(rect.height * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        analyser.getByteFrequencyData(freqData);
+        // Compute live RMS volume from time-domain waveform
+        analyser.getByteTimeDomainData(timeData);
+        let sumSq = 0;
+        for (let i = 0; i < timeData.length; i++) {
+          const norm = (timeData[i] - 128) / 128;
+          sumSq += norm * norm;
+        }
+        const rms = Math.sqrt(sumSq / timeData.length);
+        // Gentle boost so normal speaking voice reads crisply
+        const boosted = Math.min(1, Math.pow(rms * 4.5, 0.82));
+        if (boosted > peakHold) peakHold = boosted;
 
-        // Detect light vs dark theme: solid black bars on light mode, white on dark mode
-        const isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
-        const barColor = isDark ? '#f3f4f6' : '#111827';
+        const maxSamples = Math.max(12, Math.floor(rect.width / stepPx) + 1);
+        if (now - lastSampleTime >= sampleIntervalMs) {
+          samples.push(peakHold);
+          if (samples.length > maxSamples) {
+            samples.splice(0, samples.length - maxSamples);
+          }
+          peakHold = 0;
+          lastSampleTime = now;
+        }
 
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = barColor;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, rect.width, rect.height);
 
-        const totalWidth = numBars * barWidth + (numBars - 1) * spacing;
-        const startX = (canvas.width - totalWidth) / 2;
-        const centerY = canvas.height / 2;
+        const isDark =
+          document.documentElement.classList.contains('dark') ||
+          document.body.classList.contains('dark');
+        const centerY = rect.height / 2;
+        const maxBarH = Math.max(14, rect.height - 8);
 
-        for (let i = 0; i < numBars; i++) {
-          // Symmetric distribution for aesthetic vocal waveform curve
-          const normIdx = i < numBars / 2 ? i / (numBars / 2) : (numBars - 1 - i) / (numBars / 2);
-          const binIndex = Math.min(freqData.length - 1, Math.floor(normIdx * 34));
-          const val = freqData[binIndex] || 0;
-
-          // Target height between 4px (idle pill dot) and 34px (active speech)
-          const targetH = 4 + (val / 255) * 30;
-
-          // Smooth spring damping for ultra-fluid motion
-          smoothedHeights[i] = smoothedHeights[i] * 0.72 + targetH * 0.28;
-          const h = Math.max(4, Math.min(34, smoothedHeights[i]));
-
-          const x = startX + i * (barWidth + spacing);
+        // Render full ribbon from right to left so idle dots fill the entire width immediately
+        const count = Math.floor(rect.width / stepPx);
+        const startOffset = (rect.width - (count - 1) * stepPx) / 2;
+        for (let i = 0; i < count; i++) {
+          const sampleIdx = samples.length - count + i;
+          const amp = sampleIdx >= 0 ? samples[sampleIdx] : 0;
+          const isDot = amp < 0.06;
+          const h = isDot ? 2 : Math.max(3, Math.min(maxBarH, 2.5 + amp * (maxBarH - 2.5)));
+          const x = startOffset + i * stepPx - barWidth / 2;
           const y = centerY - h / 2;
+
+          ctx.fillStyle = isDark
+            ? isDot
+              ? 'rgba(255, 255, 255, 0.34)'
+              : 'rgba(255, 255, 255, 0.82)'
+            : isDot
+            ? 'rgba(24, 24, 27, 0.28)'
+            : 'rgba(24, 24, 27, 0.72)';
 
           ctx.beginPath();
           if (typeof ctx.roundRect === 'function') {
@@ -3367,6 +3401,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
           }
           ctx.fill();
         }
+        ctx.restore();
       };
 
       drawBars();
@@ -3393,7 +3428,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
             if (final.trim()) {
               setInputValue((prev) => (prev ? `${prev} ${final.trim()}` : final.trim()));
             }
-            setInterimTranscript(interim.trim() || final.trim());
+            setInterimTranscript(interim.trim());
           };
 
           recognition.onerror = (err: any) => {
@@ -4316,10 +4351,14 @@ export const ChatTab = React.memo<ChatTabProps>(({
   }, [activeConversation.id, onSetConvoThinking, onUpdateConvoMessages, onUpdateMessages, pendingPermission]);
 
   const handleSendMessage = async (textToSend?: string) => {
+    const liveSpokenText =
+      isRecording && interimTranscript
+        ? `${inputValue ? `${inputValue} ` : ''}${interimTranscript}`
+        : inputValue;
     if (isRecording) {
       stopVoiceRecording();
     }
-    let text = (textToSend || inputValue).trim();
+    let text = (textToSend || liveSpokenText).trim();
     if (!text && !attachedFile) return;
 
     if (agentMode && !agentRoot) {
@@ -5577,53 +5616,31 @@ export const ChatTab = React.memo<ChatTabProps>(({
     );
   };
 
-  const renderSynthesizerVisualizer = () => {
-    if (!isRecording) return null;
-
+  const renderLiveTranscriptArea = () => {
+    const combined = [inputValue.trim(), interimTranscript.trim()].filter(Boolean).join(' ');
     return (
-      <div className="w-full max-w-xl mx-auto mb-2 p-3 rounded-2xl bg-white/95 dark:bg-[#13141a]/95 backdrop-blur-md border border-gray-200 dark:border-[#202330] shadow-md shadow-black/5 transition-all animate-in fade-in slide-in-from-bottom-2 duration-200">
-        <div className="flex items-center justify-between gap-3 mb-2">
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
-            </span>
-            <span className="text-[11px] font-bold tracking-wider text-gray-900 dark:text-gray-100 uppercase font-mono">
-              REC {formatRecordingTime(recordingDuration)}
-            </span>
-            <span className="text-[11px] text-gray-400 dark:text-gray-500 font-mono">
-              • Listening
-            </span>
-          </div>
-
-          <span className="text-[10.5px] font-mono text-gray-400 dark:text-gray-500 select-none">
-            Click ■ to finish
-          </span>
-        </div>
-
-        {/* Smooth Vertical Bars Waveform */}
-        <div className="w-full h-11 rounded-xl bg-gray-50 dark:bg-[#0c0d12] border border-gray-200/60 dark:border-[#1e2029] flex items-center justify-center overflow-hidden px-2 relative">
-          <canvas
-            ref={canvasRef}
-            width={480}
-            height={44}
-            className="w-full h-full block"
-          />
-        </div>
-
-        {/* Interim Transcript Live Stream */}
-        <div className="mt-2 text-[10px] text-gray-700 dark:text-gray-300 italic truncate font-sans">
-          {interimTranscript ? (
-            <span>"{interimTranscript}"</span>
-          ) : (
-            <span className="text-gray-400 dark:text-gray-500 not-italic">
-              Speak into your microphone... speech-to-text is live.
-            </span>
-          )}
-        </div>
+      <div className="w-full min-h-[2.75rem] max-h-28 overflow-y-auto no-scrollbar px-1 py-0.5 text-[13.5px] leading-relaxed italic text-gray-600 dark:text-gray-300/85 select-text">
+        {combined ? (
+          <span>{combined}</span>
+        ) : (
+          <span className="text-gray-400 dark:text-gray-500">Listening...</span>
+        )}
       </div>
     );
   };
+
+  const renderInlineWaveform = () => (
+    <div
+      className="flex-1 min-w-0 h-7 mx-1.5 flex items-center overflow-hidden"
+      style={{
+        maskImage: 'linear-gradient(to right, transparent 0%, black 6%, black 94%, transparent 100%)',
+        WebkitMaskImage:
+          'linear-gradient(to right, transparent 0%, black 6%, black 94%, transparent 100%)',
+      }}
+    >
+      <canvas ref={canvasRef} className="w-full h-full block" />
+    </div>
+  );
 
   const hotkeys = getEffectiveHotkeys(config);
 
@@ -6576,7 +6593,6 @@ export const ChatTab = React.memo<ChatTabProps>(({
           <div className="w-full mx-auto relative z-30 transition-all duration-200">
             {renderSlashMenu()}
             {renderMentionMenu('bottom')}
-            {renderSynthesizerVisualizer()}
 
             {stagedMentions.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 mb-2 px-1">
@@ -6626,40 +6642,42 @@ export const ChatTab = React.memo<ChatTabProps>(({
               {/* Battle Stage Selector when Dual-Battle Mode is active (Only in Grokki Chat) */}
               {dualBattleEnabled && !agentMode && renderBattleStageBar('top')}
 
-              {/* Input Field on Top with Inline Plugin Brand Pill & Grokki Blue Highlighting */}
-              <div className="flex items-start gap-2 w-full h-10">
-                {renderInlineStagedPlugins()}
-                <div className="flex-1 min-w-0">
-                  <RichBrandInput
-                    inputRef={inputRef}
-                    value={inputValue}
-                    onChange={setInputValue}
-                    onKeyDown={handleKeyDown}
-                    placeholder={
-                      isRecording
-                        ? "Listening... speaking your prompt"
-                        : agentMode && !agentRoot
-                        ? "Select a project folder below before sending tasks..."
-                        : agentMode
-                        ? `Ask Grokki Agent to inspect, edit, or run commands in ${agentRootName}...`
-                        : stagedPlugins.length > 0
-                        ? `Ask ${stagedPlugins.map((p) => p.name).join(', ')}...`
-                        : attachedFile
-                        ? isVideoAttachment(attachedFile)
-                        ? `Send ${attachedFile.name} on WhatsApp or upload to Drive...`
-                        : `Ask Grokki about ${attachedFile.name}...`
-                        : dualBattleEnabled
-                        ? "Ask Grokki to compare both AI Brains side-by-side..."
-                        : "Type / for slash commands, or ask Grokki anything..."
-                    }
-                    autoFocus
-                  />
+              {/* Input Field on Top with Inline Plugin Brand Pill & Grokki Blue Highlighting (or Live Italic Dictation) */}
+              {isRecording ? (
+                <div className="w-full">{renderLiveTranscriptArea()}</div>
+              ) : (
+                <div className="flex items-start gap-2 w-full h-10">
+                  {renderInlineStagedPlugins()}
+                  <div className="flex-1 min-w-0">
+                    <RichBrandInput
+                      inputRef={inputRef}
+                      value={inputValue}
+                      onChange={setInputValue}
+                      onKeyDown={handleKeyDown}
+                      placeholder={
+                        agentMode && !agentRoot
+                          ? "Select a project folder below before sending tasks..."
+                          : agentMode
+                          ? `Ask Grokki Agent to inspect, edit, or run commands in ${agentRootName}...`
+                          : stagedPlugins.length > 0
+                          ? `Ask ${stagedPlugins.map((p) => p.name).join(', ')}...`
+                          : attachedFile
+                          ? isVideoAttachment(attachedFile)
+                          ? `Send ${attachedFile.name} on WhatsApp or upload to Drive...`
+                          : `Ask Grokki about ${attachedFile.name}...`
+                          : dualBattleEnabled
+                          ? "Ask Grokki to compare both AI Brains side-by-side..."
+                          : "Type / for slash commands, or ask Grokki anything..."
+                      }
+                      autoFocus
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Bottom Row Below Input: Plus & Model Selector on Left, Mic & Send on Right */}
               <div className="flex items-center justify-between gap-2 pt-0.5">
-                <div className="flex items-center gap-1.5 min-w-0">
+                <div className="flex items-center gap-1.5 flex-1 min-w-0">
                   {/* Attach Tool Button + WhatsApp-style Popover */}
                   <div ref={attachMenuRef} className="relative flex items-center">
                     {renderAttachMenu('top')}
@@ -6697,9 +6715,12 @@ export const ChatTab = React.memo<ChatTabProps>(({
                   {/* AI Brain Model Selector Dropdown below the input next to plus */}
                   {renderModelSelector('top', 'left')}
 
-                  {/* Deep Search Button & Dual-Battle Button (Hidden in Grokki Agent Mode) */}
-                  <AnimatePresence initial={false}>
-                    {!agentMode && (
+                  {/* Inline Scrolling Waveform while Dictating, else Deep Search & Dual-Battle */}
+                  {isRecording ? (
+                    renderInlineWaveform()
+                  ) : (
+                    <AnimatePresence initial={false}>
+                      {!agentMode && (
                       <motion.div
                         key="chat-mode-extras-hero"
                         initial={{ opacity: 0, width: 0, scale: 0.9 }}
@@ -6771,13 +6792,14 @@ export const ChatTab = React.memo<ChatTabProps>(({
                         </WarmTooltip>
                       </motion.div>
                     )}
-                  </AnimatePresence>
+                    </AnimatePresence>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
-                  {/* Voice-to-Text Button: Mic when idle, Square Stop when recording */}
+                  {/* Voice-to-Text Button: Mic when idle, clean rounded Square Stop when recording */}
                   <WarmTooltip
-                    content={isRecording ? 'Stop voice recording' : 'Voice to text'}
+                    content={isRecording ? 'Stop dictation' : 'Voice to text'}
                     shortcut={hotkeys.voiceRecord}
                     side="top"
                     surfaceColor="#f5f5f5"
@@ -6793,16 +6815,16 @@ export const ChatTab = React.memo<ChatTabProps>(({
                   >
                     <button
                       type="button"
-                      aria-label={isRecording ? 'Stop voice recording' : 'Voice to text'}
+                      aria-label={isRecording ? 'Stop dictation' : 'Voice to text'}
                       onClick={toggleVoiceRecording}
-                      className={`transition-all cursor-pointer border-none flex items-center justify-center rounded-full ${
+                      className={`transition-all cursor-pointer flex items-center justify-center ${
                         isRecording
-                          ? 'w-7 h-7 bg-red-500 hover:bg-red-600 text-white shadow-md shadow-red-500/30 animate-pulse flex-shrink-0'
-                          : 'p-1 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white bg-transparent'
+                          ? 'w-7 h-7 rounded-lg bg-gray-200/90 hover:bg-gray-300/90 dark:bg-white/[0.12] dark:hover:bg-white/[0.2] text-gray-800 dark:text-gray-100 border border-gray-300/70 dark:border-white/[0.08] flex-shrink-0'
+                          : 'p-1 rounded-full text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white bg-transparent border-none'
                       }`}
                     >
                       {isRecording ? (
-                        <Square className="w-3.5 h-3.5 fill-current" />
+                        <Square className="w-2.5 h-2.5 rounded-[2px] fill-current" />
                       ) : (
                         <Mic className="w-4 h-4" />
                       )}
@@ -7577,7 +7599,6 @@ export const ChatTab = React.memo<ChatTabProps>(({
 
             {renderSlashMenu('top')}
             {renderMentionMenu('top')}
-            {renderSynthesizerVisualizer()}
 
             {stagedMentions.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 mb-2 px-1">
@@ -7627,39 +7648,41 @@ export const ChatTab = React.memo<ChatTabProps>(({
               {/* Battle Stage Selector when Dual-Battle Mode is active (Only in Grokki Chat) */}
               {dualBattleEnabled && !agentMode && renderBattleStageBar('top')}
 
-              {/* Input Field on Top with Inline Plugin Brand Pill & Grokki Blue Highlighting */}
-              <div className="flex items-start gap-2 w-full h-8">
-                {renderInlineStagedPlugins()}
-                <div className="flex-1 min-w-0">
-                  <RichBrandInput
-                    inputRef={inputRef}
-                    value={inputValue}
-                    onChange={setInputValue}
-                    onKeyDown={handleKeyDown}
-                    placeholder={
-                      isRecording
-                        ? "Listening... speaking your prompt"
-                        : agentMode && !agentRoot
-                        ? "Select a project folder below before sending tasks..."
-                        : agentMode
-                        ? `Ask Grokki Agent to inspect, edit, or run commands in ${agentRootName}...`
-                        : stagedPlugins.length > 0
-                        ? `Ask ${stagedPlugins.map((p) => p.name).join(', ')}...`
-                        : attachedFile
-                        ? isVideoAttachment(attachedFile)
-                        ? `Send ${attachedFile.name} on WhatsApp or upload to Drive...`
-                        : `Ask Grokki about ${attachedFile.name}...`
-                        : dualBattleEnabled
-                        ? "Ask Grokki to compare both AI Brains side-by-side..."
-                        : "Type / for direct slash commands, or ask anything..."
-                    }
-                  />
+              {/* Input Field on Top with Inline Plugin Brand Pill & Grokki Blue Highlighting (or Live Italic Dictation) */}
+              {isRecording ? (
+                <div className="w-full">{renderLiveTranscriptArea()}</div>
+              ) : (
+                <div className="flex items-start gap-2 w-full h-8">
+                  {renderInlineStagedPlugins()}
+                  <div className="flex-1 min-w-0">
+                    <RichBrandInput
+                      inputRef={inputRef}
+                      value={inputValue}
+                      onChange={setInputValue}
+                      onKeyDown={handleKeyDown}
+                      placeholder={
+                        agentMode && !agentRoot
+                          ? "Select a project folder below before sending tasks..."
+                          : agentMode
+                          ? `Ask Grokki Agent to inspect, edit, or run commands in ${agentRootName}...`
+                          : stagedPlugins.length > 0
+                          ? `Ask ${stagedPlugins.map((p) => p.name).join(', ')}...`
+                          : attachedFile
+                          ? isVideoAttachment(attachedFile)
+                          ? `Send ${attachedFile.name} on WhatsApp or upload to Drive...`
+                          : `Ask Grokki about ${attachedFile.name}...`
+                          : dualBattleEnabled
+                          ? "Ask Grokki to compare both AI Brains side-by-side..."
+                          : "Type / for direct slash commands, or ask anything..."
+                      }
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Bottom Row Below Input: Plus & Model Selector on Left, Mic & Send on Right */}
               <div className="flex items-center justify-between gap-2 pt-0.5">
-                <div className="flex items-center gap-1.5 min-w-0">
+                <div className="flex items-center gap-1.5 flex-1 min-w-0">
                   {/* Attach Tool Button + WhatsApp-style Popover */}
                   <div ref={attachMenuRef} className="relative flex items-center">
                     {renderAttachMenu('top')}
@@ -7697,9 +7720,12 @@ export const ChatTab = React.memo<ChatTabProps>(({
                   {/* AI Brain Model Selector Dropdown below the input next to plus */}
                   {renderModelSelector('top', 'left')}
 
-                  {/* Deep Search Button & Dual-Battle Button (Hidden in Grokki Agent Mode) */}
-                  <AnimatePresence initial={false}>
-                    {!agentMode && (
+                  {/* Inline Scrolling Waveform while Dictating, else Deep Search & Dual-Battle */}
+                  {isRecording ? (
+                    renderInlineWaveform()
+                  ) : (
+                    <AnimatePresence initial={false}>
+                      {!agentMode && (
                       <motion.div
                         key="chat-mode-extras-hero"
                         initial={{ opacity: 0, width: 0, scale: 0.9 }}
@@ -7771,13 +7797,14 @@ export const ChatTab = React.memo<ChatTabProps>(({
                         </WarmTooltip>
                       </motion.div>
                     )}
-                  </AnimatePresence>
+                    </AnimatePresence>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
-                  {/* Voice-to-Text Button: Mic when idle, Square Stop when recording */}
+                  {/* Voice-to-Text Button: Mic when idle, clean rounded Square Stop when recording */}
                   <WarmTooltip
-                    content={isRecording ? 'Stop voice recording' : 'Voice to text'}
+                    content={isRecording ? 'Stop dictation' : 'Voice to text'}
                     shortcut={hotkeys.voiceRecord}
                     side="top"
                     surfaceColor="#f5f5f5"
@@ -7793,16 +7820,16 @@ export const ChatTab = React.memo<ChatTabProps>(({
                   >
                     <button
                       type="button"
-                      aria-label={isRecording ? 'Stop voice recording' : 'Voice to text'}
+                      aria-label={isRecording ? 'Stop dictation' : 'Voice to text'}
                       onClick={toggleVoiceRecording}
-                      className={`transition-all cursor-pointer border-none flex items-center justify-center rounded-full ${
+                      className={`transition-all cursor-pointer flex items-center justify-center ${
                         isRecording
-                          ? 'w-7 h-7 bg-red-500 hover:bg-red-600 text-white shadow-md shadow-red-500/30 animate-pulse flex-shrink-0'
-                          : 'p-1 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white bg-transparent'
+                          ? 'w-7 h-7 rounded-lg bg-gray-200/90 hover:bg-gray-300/90 dark:bg-white/[0.12] dark:hover:bg-white/[0.2] text-gray-800 dark:text-gray-100 border border-gray-300/70 dark:border-white/[0.08] flex-shrink-0'
+                          : 'p-1 rounded-full text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white bg-transparent border-none'
                       }`}
                     >
                       {isRecording ? (
-                        <Square className="w-3.5 h-3.5 fill-current" />
+                        <Square className="w-2.5 h-2.5 rounded-[2px] fill-current" />
                       ) : (
                         <Mic className="w-4 h-4" />
                       )}

@@ -3,31 +3,24 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Check,
   Folder,
-  Sun,
-  Moon,
-  Download,
+  Cpu,
   Cloud,
   ChevronDown,
   AtSign,
-  RefreshCw,
-  ExternalLink,
   Star,
-  CheckCircle2,
-  Volume2,
-  VolumeX,
+  ArrowRight,
+  ArrowLeft,
 } from 'lucide-react';
 import Threads from '../../effects/Threads';
 import { JarvisConfig } from '../types/jarvis';
 
 // Authentic Official Logos
 import grokkiLogo from '../assets/grokki_logo.png';
-import grokkiWordmark from '../assets/grokki_wordmark.png';
 import googleLogo from '../assets/logos/google.png';
 import githubLogo from '../assets/logos/github.png';
 import notionLogo from '../assets/logos/notion.png';
 import obsidianLogo from '../assets/logos/obsidian.png';
 import whatsappLogo from '../assets/logos/whatsapp.svg';
-import ollamaLogo from '../assets/logos/ollama.png';
 
 interface OnboardingModalProps {
   config: JarvisConfig;
@@ -84,44 +77,11 @@ const WORKSPACE_ACCOUNTS: WorkspaceAccount[] = [
   },
 ];
 
-interface LocalModelOption {
-  id: string;
-  name: string;
-  tag: string;
-  size: string;
-  desc: string;
+interface InstalledLocalModel {
+  fileName: string;
+  sizeLabel: string;
+  repoId?: string | null;
 }
-
-const LOCAL_MODELS: LocalModelOption[] = [
-  {
-    id: 'qwen-coder',
-    name: 'Qwen 2.5 Coder 7B',
-    tag: 'qwen2.5-coder:7b',
-    size: '4.7 GB',
-    desc: 'Code generation, editing, and terminal tool execution',
-  },
-  {
-    id: 'llama32',
-    name: 'Llama 3.2 3B',
-    tag: 'llama3.2:3b',
-    size: '2.0 GB',
-    desc: 'Fast, lightweight everyday assistant for low memory usage',
-  },
-  {
-    id: 'deepseek-r1',
-    name: 'DeepSeek R1 8B',
-    tag: 'deepseek-r1:8b',
-    size: '4.9 GB',
-    desc: 'Chain-of-thought reasoning, logic, and math tasks',
-  },
-  {
-    id: 'mistral',
-    name: 'Mistral 7B Instruct',
-    tag: 'mistral:7b',
-    size: '4.1 GB',
-    desc: 'General writing and instruction following',
-  },
-];
 
 // GitHub-Fetched Verified MCP Plugins
 interface GithubMcpPlugin {
@@ -450,13 +410,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
   // Step 3: AI Models (Cloud vs Local)
   const [modelMode, setModelMode] = useState<'cloud' | 'local'>(
-    config.provider === 'ollama' ? 'local' : 'cloud'
+    config.provider === 'grokki_local' ? 'local' : 'cloud'
   );
+  const [installedLocalModels, setInstalledLocalModels] = useState<InstalledLocalModel[]>([]);
   const [selectedLocalModel, setSelectedLocalModel] = useState<string>(
-    config.ollamaModel || 'qwen2.5-coder:7b'
+    config.grokkiLocalModel || ''
   );
-  const [downloadingTag, setDownloadingTag] = useState<string | null>(null);
-  const [downloadedTags, setDownloadedTags] = useState<Record<string, boolean>>({});
 
   // Step 4: GitHub MCP Plugins
   const [githubPlugins, setGithubPlugins] = useState<GithubMcpPlugin[]>(VERIFIED_GITHUB_PLUGINS);
@@ -471,115 +430,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   const localModelScroll = useScrollLimits(localModelListRef);
   const pluginScroll = useScrollLimits(pluginListRef);
 
-  // Rosie Neural Voice Guidance
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [isMuted, setIsMuted] = useState<boolean>(false);
-  const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
-
-  const speakRosie = useCallback(async (phrase: string) => {
-    if (isMuted || !phrase) return;
-
-    // Immediately stop previous speech so audio never clashes
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-      audioRef.current = null;
-    }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-
-    setIsSpeaking(true);
-
-    try {
-      if (window.jarvisAPI?.speakText) {
-        const res = await window.jarvisAPI.speakText(phrase, 'rosie', {
-          provider: 'grokki_voice',
-        });
-        if (res && res.success && res.base64Audio) {
-          const mime = res.mimeType || 'audio/mpeg';
-          const audio = new Audio(`data:${mime};base64,${res.base64Audio}`);
-          audioRef.current = audio;
-          audio.onended = () => {
-            setIsSpeaking(false);
-            audioRef.current = null;
-          };
-          audio.onerror = () => {
-            setIsSpeaking(false);
-            audioRef.current = null;
-          };
-          await audio.play();
-          return;
-        }
-      }
-
-      // Web Speech API fallback with natural female voice
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        const utterance = new SpeechSynthesisUtterance(phrase);
-        utterance.rate = 1.05;
-        utterance.pitch = 1.1;
-        const voices = window.speechSynthesis.getVoices();
-        const preferredVoice = voices.find((v) =>
-          (v.name.includes('Ava') || v.name.includes('Jenny') || v.name.includes('Natural') || v.name.includes('Zira')) &&
-          v.lang.startsWith('en')
-        ) || voices.find((v) => v.lang.startsWith('en'));
-        if (preferredVoice) utterance.voice = preferredVoice;
-        utterance.onend = () => setIsSpeaking(false);
-        utterance.onerror = () => setIsSpeaking(false);
-        window.speechSynthesis.speak(utterance);
-      } else {
-        setIsSpeaking(false);
-      }
-    } catch (err) {
-      console.warn('Rosie voice error:', err);
-      setIsSpeaking(false);
-    }
-  }, [isMuted]);
-
-  // Clean up audio on unmount
-  useEffect(() => {
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, []);
-
-  // Section introductions
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const currentNick = nickname.trim() || name.trim() || 'there';
-      switch (step) {
-        case 0:
-          speakRosie("Welcome to Grokki Studio! Let's get to know you. What should I call you?");
-          break;
-        case 1:
-          speakRosie(`Nice to meet you, ${currentNick}! Do you prefer a sleek dark mode or crisp light mode?`);
-          break;
-        case 2:
-          speakRosie("Let's connect your workspace accounts to sync docs, notes, and tasks. You can also skip ahead.");
-          break;
-        case 3:
-          speakRosie("Time for your AI engine! Would you like cloud intelligence, or offline local models with Ollama?");
-          break;
-        case 4:
-          speakRosie("Superpower Grokki with GitHub MCP plugins, or skip straight into the studio.");
-          break;
-        case 5:
-          speakRosie(`All set, ${currentNick}! Grokki Studio is customized and ready for action.`);
-          break;
-        default:
-          break;
-      }
-    }, 450);
-
-    return () => clearTimeout(timer);
-  }, [step]);
-
   // Re-check scroll limits when step changes or content updates
   useEffect(() => {
     if (step === 2) {
@@ -589,98 +439,39 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     } else if (step === 4) {
       setTimeout(() => pluginScroll.checkScroll(), 60);
     }
-  }, [step, modelMode, githubPlugins.length, Object.keys(workspaceStatuses).length]);
+  }, [step, modelMode, installedLocalModels.length, githubPlugins.length, Object.keys(workspaceStatuses).length]);
 
-  // Live check on installed local Ollama models
-  const checkInstalledOllamaModels = async () => {
+  // Live check on installed built-in local GGUF models
+  const checkInstalledLocalModels = async () => {
     try {
-      const endpoint = config.ollamaEndpoint || 'http://127.0.0.1:11434';
-      let installedModelNames: string[] = [];
-
-      // 1. Check via jarvisAPI.checkOllamaStatus
-      if (window.jarvisAPI?.checkOllamaStatus) {
-        try {
-          const res = await window.jarvisAPI.checkOllamaStatus(endpoint);
-          if (res && res.models && Array.isArray(res.models)) {
-            installedModelNames = res.models.map((m: any) =>
-              typeof m === 'string' ? m : m.name || ''
-            );
-          } else if (res && res.detailedModels && Array.isArray(res.detailedModels)) {
-            installedModelNames = res.detailedModels.map((m) => m.name);
+      if (window.jarvisAPI?.getGrokkiLocalStatus) {
+        const res = await window.jarvisAPI.getGrokkiLocalStatus();
+        if (res && Array.isArray(res.models)) {
+          const list: InstalledLocalModel[] = res.models.map((m) => ({
+            fileName: m.fileName,
+            sizeLabel: m.sizeLabel,
+            repoId: m.repoId,
+          }));
+          setInstalledLocalModels(list);
+          if (!selectedLocalModel && list.length > 0) {
+            setSelectedLocalModel(res.activeModel || list[0].fileName);
           }
-        } catch (e) {
-          console.warn('checkOllamaStatus error:', e);
         }
       }
-
-      // 2. Direct Ollama API call if running locally
-      if (installedModelNames.length === 0) {
-        try {
-          const cleanEndpoint = endpoint.replace(/\/+$/, '');
-          const resp = await fetch(`${cleanEndpoint}/api/tags`);
-          if (resp.ok) {
-            const data = await resp.json();
-            if (data && Array.isArray(data.models)) {
-              installedModelNames = data.models.map((m: any) => m.name || m.model || '');
-            }
-          }
-        } catch {}
-      }
-
-      // 3. Fallback to cachedProviderModels in config
-      if (installedModelNames.length === 0 && config.cachedProviderModels?.ollama) {
-        installedModelNames = config.cachedProviderModels.ollama;
-      }
-
-      if (installedModelNames.length > 0) {
-        const installedMap: Record<string, boolean> = {};
-        LOCAL_MODELS.forEach((m) => {
-          const mTag = m.tag.toLowerCase();
-          const mBase = mTag.split(':')[0];
-          const isFound = installedModelNames.some((installed) => {
-            const inTag = (installed || '').toLowerCase();
-            const inBase = inTag.split(':')[0];
-            return (
-              inTag === mTag ||
-              inTag === `${mBase}:latest` ||
-              inBase === mBase ||
-              inTag.startsWith(mBase)
-            );
-          });
-          if (isFound) {
-            installedMap[m.tag] = true;
-          }
-        });
-        setDownloadedTags((prev) => ({ ...prev, ...installedMap }));
-      }
     } catch (err) {
-      console.warn('Failed to query installed Ollama models:', err);
+      console.warn('Failed to query installed local models:', err);
     }
   };
 
   useEffect(() => {
-    checkInstalledOllamaModels();
+    checkInstalledLocalModels();
   }, []);
 
   useEffect(() => {
-    if (step === 3 || modelMode === 'local') {
-      checkInstalledOllamaModels();
+    if (step === 3 && modelMode === 'local') {
+      checkInstalledLocalModels();
     }
   }, [step, modelMode]);
-
-  useEffect(() => {
-    if (window.jarvisAPI?.onModelPullProgress) {
-      const cleanup = window.jarvisAPI.onModelPullProgress((data: any) => {
-        if (data && (data.status === 'success' || data.completed)) {
-          checkInstalledOllamaModels();
-          setDownloadingTag(null);
-        }
-      });
-      return () => {
-        if (typeof cleanup === 'function') cleanup();
-      };
-    }
-  }, []);
 
   // Query live workspace connection statuses
   const checkLiveWorkspaceStatuses = async () => {
@@ -758,8 +549,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
   // Account Connect Triggers
   const handleConnectAccount = async (id: WorkspaceAccount['id']) => {
-    const acc = WORKSPACE_ACCOUNTS.find((a) => a.id === id);
-    speakRosie(`Connecting ${acc?.name || id}.`);
     setConnectingAccount(id);
     try {
       if (id === 'google' && window.jarvisAPI?.connectGoogle) {
@@ -787,7 +576,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   // GitHub Plugin 1-Click Install
   const handleInstallPlugin = async (plugin: GithubMcpPlugin, e: React.MouseEvent) => {
     e.stopPropagation();
-    speakRosie(`Installing ${plugin.name} plugin.`);
     setInstallingPluginId(plugin.id);
     try {
       if (window.jarvisAPI?.addCustomPlugin) {
@@ -817,7 +605,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
   const handleSelectTheme = (nextTheme: 'dark' | 'light') => {
     setTheme(nextTheme);
-    speakRosie(nextTheme === 'dark' ? 'Dark mode activated.' : 'Light mode activated.');
     onChangeConfig({ dashboardTheme: nextTheme });
     const isDark = nextTheme === 'dark';
     document.documentElement.classList.toggle('dark', isDark);
@@ -829,25 +616,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     }
   };
 
-  const handleDownloadModel = async (tag: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const m = LOCAL_MODELS.find((item) => item.tag === tag);
-    speakRosie(`Downloading ${m?.name || tag} to your device.`);
-    setSelectedLocalModel(tag);
-    setDownloadingTag(tag);
-    try {
-      if (window.jarvisAPI?.pullOllamaModel) {
-        await window.jarvisAPI.pullOllamaModel({ modelTag: tag });
-      }
-      setDownloadedTags((prev) => ({ ...prev, [tag]: true }));
-      await checkInstalledOllamaModels();
-    } catch (err) {
-      console.warn('Model pull failed:', err);
-    } finally {
-      setDownloadingTag(null);
-    }
-  };
-
   const goNext = () => {
     if (step === 0 && !isProfileValid) {
       return;
@@ -856,7 +624,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     if (step === 0) {
       const finalName = name.trim() || 'User';
       const finalNick = nickname.trim() || finalName;
-      // speakRosie(`Got it, ${finalNick}! Moving to appearance.`);
       onChangeConfig({ userName: finalName, userNickname: finalNick });
       const accountKey = finalName.toLowerCase();
       try {
@@ -867,9 +634,14 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       }
     } else if (step === 3) {
       if (modelMode === 'local') {
-        onChangeConfig({ provider: 'ollama', ollamaModel: selectedLocalModel });
+        onChangeConfig({
+          provider: 'grokki_local',
+          ...(selectedLocalModel ? { grokkiLocalModel: selectedLocalModel } : {}),
+        });
       } else {
-        onChangeConfig({ provider: config.provider === 'ollama' ? 'gemini' : config.provider });
+        onChangeConfig({
+          provider: config.provider === 'grokki_local' ? 'gemini' : config.provider,
+        });
       }
     }
     setStep((s) => Math.min(s + 1, 5));
@@ -877,26 +649,30 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
   const goPrev = () => {
     setDirection(-1);
-    speakRosie('Going back.');
     setStep((s) => Math.max(s - 1, 0));
   };
 
   const handleSkip = () => {
     setDirection(1);
-    speakRosie('Skipping this step.');
     setStep((s) => Math.min(s + 1, 5));
   };
 
   const handleFinish = async () => {
     const finalName = name.trim() || 'User';
     const finalNick = nickname.trim() || finalName;
-    speakRosie(`Welcome aboard, ${finalNick}! Enjoy Grokki Studio.`);
     const patch: Partial<JarvisConfig> = {
       userName: finalName,
       userNickname: finalNick,
       dashboardTheme: theme,
-      provider: modelMode === 'local' ? 'ollama' : (config.provider === 'ollama' ? 'gemini' : config.provider),
-      ollamaModel: modelMode === 'local' ? selectedLocalModel : (config.ollamaModel || 'llama3.2'),
+      provider:
+        modelMode === 'local'
+          ? 'grokki_local'
+          : config.provider === 'grokki_local'
+          ? 'gemini'
+          : config.provider,
+      ...(modelMode === 'local' && selectedLocalModel
+        ? { grokkiLocalModel: selectedLocalModel }
+        : {}),
     };
 
     onChangeConfig(patch);
@@ -939,7 +715,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.35, ease: EASE }}
-      className="fixed inset-0 z-[120] w-screen h-screen bg-[#07080b] text-white flex flex-col justify-between overflow-hidden select-none font-sans"
+      style={{ fontFamily: 'var(--font-display)' }}
+      className="fixed inset-0 z-[120] w-screen h-screen bg-[#07080b] text-white flex flex-col justify-between overflow-hidden select-none"
     >
       
 
@@ -948,16 +725,16 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         <Threads
           color="#3b82f6"
           accentColor="#60a5fa"
-          amplitude={1.4}
+          amplitude={1.2}
           distance={0}
           enableMouseInteraction={true}
-          lineCount={75}
-          thickness={0.6}
-          softness={1.3}
-          speed={0.22}
+          lineCount={65}
+          thickness={0.55}
+          softness={1.4}
+          speed={0.18}
           waves={3}
           taper={0.85}
-          opacity={0.4}
+          opacity={0.36}
         />
       </div>
 
@@ -966,26 +743,24 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         className="absolute inset-0 pointer-events-none z-[1]"
         style={{
           background:
-            'radial-gradient(circle at 50% 50%, rgba(7,8,11,0.55) 0%, rgba(7,8,11,0.88) 75%, #07080b 100%)',
+            'radial-gradient(ellipse 70% 65% at 50% 50%, rgba(7,8,11,0.45) 0%, rgba(7,8,11,0.82) 72%, #07080b 100%)',
         }}
       />
 
       {/* Center Content Area */}
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-center w-full max-w-xl mx-auto px-6">
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center w-full max-w-[460px] mx-auto px-6">
         {/* Top Centered Brand Logo */}
-        <div className="flex items-center justify-center gap-2.5 mb-7">
+        <div className="relative flex items-center justify-center mb-6">
+          <div
+            aria-hidden="true"
+            className="absolute w-20 h-20 rounded-full bg-blue-500/20 blur-2xl pointer-events-none"
+          />
           <img
             src={grokkiLogo}
             alt="Grokki"
-            className="w-16 h-16 -mb-3 object-contain"
+            className="relative w-14 h-14 object-contain"
             draggable={false}
           />
-          {/* <img
-            src={grokkiWordmark}
-            alt="Grokki Studio"
-            className="h-5 w-auto object-contain"
-            draggable={false}
-          /> */}
         </div>
 
         {/* Dynamic Step Content */}
@@ -1002,20 +777,20 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 exit="exit"
                 className="flex flex-col items-center w-full"
               >
-                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white text-center">
+                <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-white text-center">
                   Welcome to Grokki Studio
                 </h1>
-                <p className="text-sm text-neutral-400 text-center mt-2 mb-8 max-w-md">
+                <p className="text-[13px] text-neutral-400 text-center mt-1.5 mb-7 max-w-sm">
                   Set your name, preferred nickname, and profile icon.
                 </p>
 
-                <div className="w-full flex flex-col gap-3">
+                <div className="w-full flex flex-col gap-2.5">
                   {/* Row 1: Icon Option Button + Full Name */}
                   <div
-                    className={`flex flex-col px-4 py-3 rounded-2xl bg-white/[0.03] border transition-colors ${
+                    className={`flex flex-col px-4 py-3 rounded-2xl bg-white/[0.03] backdrop-blur-md border transition-all ${
                       nameError
                         ? 'border-rose-500/60 focus-within:border-rose-400'
-                        : 'border-white/[0.1] focus-within:border-white/40'
+                        : 'border-white/[0.09] hover:border-white/[0.16] focus-within:border-white/45 focus-within:bg-white/[0.05]'
                     }`}
                   >
                     <div className="flex items-center gap-4">
@@ -1112,10 +887,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
                   {/* Row 2: Preferred Nickname */}
                   <div
-                    className={`flex flex-col px-4 py-3 rounded-2xl bg-white/[0.03] border transition-colors ${
+                    className={`flex flex-col px-4 py-3 rounded-2xl bg-white/[0.03] backdrop-blur-md border transition-all ${
                       nicknameError
                         ? 'border-rose-500/60 focus-within:border-rose-400'
-                        : 'border-white/[0.1] focus-within:border-white/40'
+                        : 'border-white/[0.09] hover:border-white/[0.16] focus-within:border-white/45 focus-within:bg-white/[0.05]'
                     }`}
                   >
                     <div className="flex items-center gap-4">
@@ -1169,71 +944,99 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 exit="exit"
                 className="flex flex-col items-center w-full"
               >
-                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white text-center">
+                <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-white text-center">
                   Choose your appearance
                 </h1>
-                <p className="text-sm text-neutral-400 text-center mt-2 mb-8 max-w-md">
+                <p className="text-[13px] text-neutral-400 text-center mt-1.5 mb-7 max-w-sm">
                   Select your preferred interface mode for Grokki Studio.
                 </p>
 
-                <div className="w-full flex flex-col gap-3">
-                  {/* Dark Mode Row */}
+                <div className="w-full grid grid-cols-2 gap-3">
+                  {/* Dark Mode Card */}
                   <button
                     type="button"
                     onClick={() => handleSelectTheme('dark')}
-                    className={`w-full flex items-center gap-4 px-4 py-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                    className={`group relative flex flex-col p-3.5 rounded-2xl border backdrop-blur-md text-left transition-all cursor-pointer ${
                       theme === 'dark'
-                        ? 'bg-white/[0.08] border-white'
-                        : 'bg-white/[0.02] border-white/[0.08] hover:bg-white/[0.05] hover:border-white/20'
+                        ? 'bg-white/[0.075] border-white/75 shadow-[0_0_0_1px_rgba(255,255,255,0.08)]'
+                        : 'bg-white/[0.025] border-white/[0.08] hover:bg-white/[0.05] hover:border-white/20'
                     }`}
                   >
-                    <div className="w-11 h-11 rounded-xl bg-white/[0.05] border border-white/[0.1] flex items-center justify-center shrink-0 text-white">
-                      <Moon className="w-5 h-5" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium text-white">Dark Mode</div>
-                      <div className="text-xs text-neutral-400 mt-0.5">
-                        Low-glare dark surface built for focused sessions
+                    {/* Mini dark UI preview */}
+                    <div className="w-full h-24 rounded-xl bg-[#0b0d12] border border-white/[0.08] p-2.5 flex flex-col justify-between overflow-hidden mb-3.5">
+                      <div className="flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-white/20" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-white/15" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-white/10" />
+                      </div>
+                      <div className="flex gap-2 items-end">
+                        <div className="w-7 h-12 rounded-md bg-white/[0.05] border border-white/[0.06]" />
+                        <div className="flex-1 flex flex-col gap-1.5">
+                          <div className="h-2 w-4/5 rounded-full bg-blue-400/50" />
+                          <div className="h-1.5 w-full rounded-full bg-white/15" />
+                          <div className="h-1.5 w-2/3 rounded-full bg-white/10" />
+                        </div>
                       </div>
                     </div>
-                    <div
-                      className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
-                        theme === 'dark'
-                          ? 'bg-white border-white text-black'
-                          : 'border-white/20'
-                      }`}
-                    >
-                      {theme === 'dark' && <Check className="w-3 h-3 stroke-[3]" />}
+
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-[13px] font-medium text-white truncate">Dark</div>
+                      <div
+                        className={`w-[18px] h-[18px] rounded-full border flex items-center justify-center shrink-0 transition-all ${
+                          theme === 'dark'
+                            ? 'bg-white border-white text-black'
+                            : 'border-white/25'
+                        }`}
+                      >
+                        {theme === 'dark' && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                      </div>
+                    </div>
+                    <div className="text-[11px] text-neutral-400 mt-1">
+                      Low-glare focused surface
                     </div>
                   </button>
 
-                  {/* Light Mode Row */}
+                  {/* Light Mode Card */}
                   <button
                     type="button"
                     onClick={() => handleSelectTheme('light')}
-                    className={`w-full flex items-center gap-4 px-4 py-4 rounded-2xl border text-left transition-all cursor-pointer ${
+                    className={`group relative flex flex-col p-3.5 rounded-2xl border backdrop-blur-md text-left transition-all cursor-pointer ${
                       theme === 'light'
-                        ? 'bg-white/[0.08] border-white'
-                        : 'bg-white/[0.02] border-white/[0.08] hover:bg-white/[0.05] hover:border-white/20'
+                        ? 'bg-white/[0.075] border-white/75 shadow-[0_0_0_1px_rgba(255,255,255,0.08)]'
+                        : 'bg-white/[0.025] border-white/[0.08] hover:bg-white/[0.05] hover:border-white/20'
                     }`}
                   >
-                    <div className="w-11 h-11 rounded-xl bg-white/[0.05] border border-white/[0.1] flex items-center justify-center shrink-0 text-white">
-                      <Sun className="w-5 h-5" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium text-white">Light Mode</div>
-                      <div className="text-xs text-neutral-400 mt-0.5">
-                        Clean high-contrast daylight interface
+                    {/* Mini light UI preview */}
+                    <div className="w-full h-24 rounded-xl bg-[#f5f6f8] border border-white/40 p-2.5 flex flex-col justify-between overflow-hidden mb-3.5">
+                      <div className="flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-black/15" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-black/10" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-black/10" />
+                      </div>
+                      <div className="flex gap-2 items-end">
+                        <div className="w-7 h-12 rounded-md bg-black/[0.05] border border-black/[0.06]" />
+                        <div className="flex-1 flex flex-col gap-1.5">
+                          <div className="h-2 w-4/5 rounded-full bg-blue-500/75" />
+                          <div className="h-1.5 w-full rounded-full bg-black/15" />
+                          <div className="h-1.5 w-2/3 rounded-full bg-black/10" />
+                        </div>
                       </div>
                     </div>
-                    <div
-                      className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
-                        theme === 'light'
-                          ? 'bg-white border-white text-black'
-                          : 'border-white/20'
-                      }`}
-                    >
-                      {theme === 'light' && <Check className="w-3 h-3 stroke-[3]" />}
+
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-[13px] font-medium text-white truncate">Light</div>
+                      <div
+                        className={`w-[18px] h-[18px] rounded-full border flex items-center justify-center shrink-0 transition-all ${
+                          theme === 'light'
+                            ? 'bg-white border-white text-black'
+                            : 'border-white/25'
+                        }`}
+                      >
+                        {theme === 'light' && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                      </div>
+                    </div>
+                    <div className="text-[11px] text-neutral-400 mt-1">
+                      Clean daylight contrast
                     </div>
                   </button>
                 </div>
@@ -1251,11 +1054,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 exit="exit"
                 className="flex flex-col items-center w-full"
               >
-                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white text-center">
+                <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-white text-center">
                   Add your workspace
                 </h1>
-                <p className="text-sm text-neutral-400 text-center mt-2 mb-7 max-w-md">
-                  Connect your workspace accounts to sync documents, schedule, and notes.
+                <p className="text-[13px] text-neutral-400 text-center mt-1.5 mb-7 max-w-sm">
+                  Connect accounts to sync documents, schedule, and notes.
                 </p>
 
                 <div className="w-full flex flex-col items-center">
@@ -1263,12 +1066,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     <ListEdgeBlur
                       position="top"
                       visible={workspaceScroll.canScrollUp}
-                      height="2.5rem"
+                      height="2.25rem"
                     />
 
                     <div
                       ref={workspaceListRef}
-                      className="w-full max-h-[268px] overflow-y-auto flex flex-col gap-2.5 pr-1 scroll-smooth"
+                      className="w-full max-h-[276px] overflow-y-auto no-scrollbar flex flex-col gap-2 scroll-smooth"
                     >
                       {WORKSPACE_ACCOUNTS.map((acc) => {
                       const isConnected = Boolean(workspaceStatuses[acc.id]);
@@ -1277,7 +1080,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       return (
                         <div
                           key={acc.id}
-                          className="w-full flex items-center gap-4 px-4 py-3 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition-all shrink-0"
+                          className="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl bg-white/[0.025] backdrop-blur-md border border-white/[0.08] hover:border-white/[0.18] hover:bg-white/[0.045] transition-all shrink-0"
                         >
                           <div className="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center p-2 shrink-0">
                             <img
@@ -1329,16 +1132,18 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     />
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      workspaceListRef.current?.scrollBy({ top: 90, behavior: 'smooth' })
-                    }
-                    className="mt-2 text-neutral-500 hover:text-white transition-colors cursor-pointer"
-                    aria-label="Scroll more workspace accounts"
-                  >
-                    <ChevronDown className="w-4 h-4" />
-                  </button>
+                  {workspaceScroll.canScrollDown && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        workspaceListRef.current?.scrollBy({ top: 90, behavior: 'smooth' })
+                      }
+                      className="mt-2 text-neutral-500 hover:text-white transition-colors cursor-pointer"
+                      aria-label="Scroll more workspace accounts"
+                    >
+                      <ChevronDown className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </motion.div>
             )}
@@ -1354,46 +1159,43 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 exit="exit"
                 className="flex flex-col items-center w-full"
               >
-                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white text-center">
+                <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-white text-center">
                   Choose your AI models
                 </h1>
-                <p className="text-sm text-neutral-400 text-center mt-2 mb-7 max-w-md">
-                  Use cloud-integrated providers or run local models offline on your device.
+                <p className="text-[13px] text-neutral-400 text-center mt-1.5 mb-7 max-w-sm">
+                  Use cloud providers or run local models offline on your device.
                 </p>
 
-                <div className="w-full flex flex-col gap-3">
+                <div className="w-full flex flex-col gap-2.5">
                   {/* Cloud Option */}
                   <button
                     type="button"
-                    onClick={() => {
-                      setModelMode('cloud');
-                      speakRosie('Cloud models selected. Fast and versatile.');
-                    }}
-                    className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                    onClick={() => setModelMode('cloud')}
+                    className={`w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl border backdrop-blur-md text-left transition-all cursor-pointer ${
                       modelMode === 'cloud'
-                        ? 'bg-white/[0.08] border-white'
-                        : 'bg-white/[0.02] border-white/[0.08] hover:bg-white/[0.05] hover:border-white/20'
+                        ? 'bg-white/[0.075] border-white/75 shadow-[0_0_0_1px_rgba(255,255,255,0.08)]'
+                        : 'bg-white/[0.025] border-white/[0.08] hover:bg-white/[0.05] hover:border-white/20'
                     }`}
                   >
-                    <div className="w-11 h-11 rounded-xl bg-white/[0.05] border border-white/[0.1] flex items-center justify-center shrink-0 text-white">
-                      <Cloud className="w-5 h-5" />
+                    <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/[0.1] flex items-center justify-center shrink-0 text-white">
+                      <Cloud className="w-4.5 h-4.5" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium text-white">
+                      <div className="text-[13px] font-medium text-white">
                         Cloud Integrated Models
                       </div>
-                      <div className="text-xs text-neutral-400 mt-0.5">
+                      <div className="text-[11px] text-neutral-400 mt-0.5">
                         Gemini, OpenAI, Claude, Groq, DeepSeek, and OpenRouter
                       </div>
                     </div>
                     <div
-                      className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
+                      className={`w-[18px] h-[18px] rounded-full border flex items-center justify-center shrink-0 transition-all ${
                         modelMode === 'cloud'
                           ? 'bg-white border-white text-black'
-                          : 'border-white/20'
+                          : 'border-white/25'
                       }`}
                     >
-                      {modelMode === 'cloud' && <Check className="w-3 h-3 stroke-[3]" />}
+                      {modelMode === 'cloud' && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                     </div>
                   </button>
 
@@ -1402,42 +1204,37 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     type="button"
                     onClick={() => {
                       setModelMode('local');
-                      checkInstalledOllamaModels();
-                      speakRosie('Local models selected. Offline and completely private.');
+                      checkInstalledLocalModels();
                     }}
-                    className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                    className={`w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl border backdrop-blur-md text-left transition-all cursor-pointer ${
                       modelMode === 'local'
-                        ? 'bg-white/[0.08] border-white'
-                        : 'bg-white/[0.02] border-white/[0.08] hover:bg-white/[0.05] hover:border-white/20'
+                        ? 'bg-white/[0.075] border-white/75 shadow-[0_0_0_1px_rgba(255,255,255,0.08)]'
+                        : 'bg-white/[0.025] border-white/[0.08] hover:bg-white/[0.05] hover:border-white/20'
                     }`}
                   >
-                    <div className="w-11 h-11 rounded-xl bg-white/[0.05] border border-white/[0.1] flex items-center justify-center shrink-0 p-2">
-                      <img
-                        src={ollamaLogo}
-                        alt="Ollama"
-                        className="w-full h-full object-contain invert dark:invert-0"
-                      />
+                    <div className="w-10 h-10 rounded-xl bg-white/[0.05] border border-white/[0.1] flex items-center justify-center shrink-0 text-white">
+                      <Cpu className="w-4.5 h-4.5" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium text-white">
-                        Local Models (Ollama)
+                      <div className="text-[13px] font-medium text-white">
+                        Local Models
                       </div>
-                      <div className="text-xs text-neutral-400 mt-0.5">
-                        Run open-weight models privately on your own hardware
+                      <div className="text-[11px] text-neutral-400 mt-0.5">
+                        Run GGUF models privately offline on your own hardware
                       </div>
                     </div>
                     <div
-                      className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
+                      className={`w-[18px] h-[18px] rounded-full border flex items-center justify-center shrink-0 transition-all ${
                         modelMode === 'local'
                           ? 'bg-white border-white text-black'
-                          : 'border-white/20'
+                          : 'border-white/25'
                       }`}
                     >
-                      {modelMode === 'local' && <Check className="w-3 h-3 stroke-[3]" />}
+                      {modelMode === 'local' && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                     </div>
                   </button>
 
-                  {/* Expandable Local Models to Download */}
+                  {/* Installed Local Models or Minimal Setup Hint */}
                   <AnimatePresence>
                     {modelMode === 'local' && (
                       <motion.div
@@ -1447,106 +1244,88 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                         transition={{ duration: 0.3, ease: EASE }}
                         className="overflow-hidden pt-1 flex flex-col items-center w-full"
                       >
-                        <div className="relative w-full overflow-hidden rounded-2xl">
-                          <ListEdgeBlur
-                            position="top"
-                            visible={localModelScroll.canScrollUp}
-                            height="2rem"
-                          />
+                        {installedLocalModels.length > 0 ? (
+                          <>
+                            <div className="relative w-full overflow-hidden rounded-2xl">
+                              <ListEdgeBlur
+                                position="top"
+                                visible={localModelScroll.canScrollUp}
+                                height="2rem"
+                              />
 
-                          <div
-                            ref={localModelListRef}
-                            className="w-full max-h-[190px] overflow-y-auto flex flex-col gap-2 pr-1 scroll-smooth"
-                          >
-                            {LOCAL_MODELS.map((m) => {
-                              const isSelected = selectedLocalModel === m.tag;
-                              const isDownloaded = downloadedTags[m.tag];
-                              const isPulling = downloadingTag === m.tag;
+                              <div
+                                ref={localModelListRef}
+                                className="w-full max-h-[190px] overflow-y-auto no-scrollbar flex flex-col gap-2 scroll-smooth"
+                              >
+                                {installedLocalModels.map((m) => {
+                                  const isSelected = selectedLocalModel === m.fileName;
+                                  const displayName = m.fileName.replace(/\.gguf$/i, '');
 
-                              return (
-                                <div
-                                  key={m.id}
-                                  onClick={() => {
-                                    setSelectedLocalModel(m.tag);
-                                    checkInstalledOllamaModels();
-                                  }}
-                                  className={`flex items-center gap-3.5 px-3.5 py-3 rounded-2xl border transition-all cursor-pointer ${
-                                    isSelected
-                                      ? 'bg-white/[0.07] border-white/60'
-                                      : 'bg-white/[0.02] border-white/[0.07] hover:border-white/20'
-                                  }`}
-                                >
-                                  <div className="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center p-2 shrink-0">
-                                    <img
-                                      src={ollamaLogo}
-                                      alt="Ollama"
-                                      className="w-full h-full object-contain"
-                                    />
-                                  </div>
+                                  return (
+                                    <button
+                                      key={m.fileName}
+                                      type="button"
+                                      onClick={() => setSelectedLocalModel(m.fileName)}
+                                      className={`w-full flex items-center gap-3.5 px-3.5 py-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                                        isSelected
+                                          ? 'bg-white/[0.07] border-white/60'
+                                          : 'bg-white/[0.02] border-white/[0.07] hover:border-white/20'
+                                      }`}
+                                    >
+                                      <div className="w-9 h-9 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center shrink-0 text-neutral-200">
+                                        <Cpu className="w-4 h-4" />
+                                      </div>
 
-                                  <div className="flex-1 min-w-0">
-                                    <div className="flex items-center gap-2">
-                                      <span className="text-xs font-medium text-white">
-                                        {m.name}
+                                      <div className="flex-1 min-w-0">
+                                        <div className="text-xs font-medium text-white truncate">
+                                          {displayName}
+                                        </div>
+                                        <div className="text-[11px] tabular-nums text-neutral-400 mt-0.5 truncate">
+                                          {m.sizeLabel}
+                                          {m.repoId ? ` • ${m.repoId}` : ''}
+                                        </div>
+                                      </div>
+
+                                      <span
+                                        className={`w-[18px] h-[18px] rounded-full border flex items-center justify-center shrink-0 transition-all ${
+                                          isSelected
+                                            ? 'bg-white border-white text-black'
+                                            : 'border-white/25'
+                                        }`}
+                                      >
+                                        {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                                       </span>
-                                      <span className="text-[11px] font-mono text-neutral-500">
-                                        {m.size}
-                                      </span>
-                                    </div>
-                                    <div className="text-[11px] text-neutral-400 truncate mt-0.5">
-                                      {m.desc}
-                                    </div>
-                                  </div>
+                                    </button>
+                                  );
+                                })}
+                              </div>
 
-                                  <button
-                                    type="button"
-                                    disabled={isPulling || isDownloaded}
-                                    onClick={(e) => handleDownloadModel(m.tag, e)}
-                                    className={`px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
-                                      isDownloaded
-                                        ? 'bg-white text-black'
-                                        : 'bg-white/[0.08] hover:bg-white hover:text-black text-white border border-white/10'
-                                    }`}
-                                  >
-                                    {isDownloaded ? (
-                                      <>
-                                        <Check className="w-3 h-3 stroke-[2.5]" />
-                                        <span>Installed</span>
-                                      </>
-                                    ) : isPulling ? (
-                                      <>
-                                        <RefreshCw className="w-3 h-3 animate-spin" />
-                                        <span>Pulling</span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Download className="w-3 h-3" />
-                                        <span>Download</span>
-                                      </>
-                                    )}
-                                  </button>
-                                </div>
-                              );
-                            })}
+                              <ListEdgeBlur
+                                position="bottom"
+                                visible={localModelScroll.canScrollDown}
+                                height="2.5rem"
+                              />
+                            </div>
+
+                            {localModelScroll.canScrollDown && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  localModelListRef.current?.scrollBy({ top: 80, behavior: 'smooth' })
+                                }
+                                className="mt-2 text-neutral-500 hover:text-white transition-colors cursor-pointer"
+                                aria-label="Scroll more models"
+                              >
+                                <ChevronDown className="w-4 h-4" />
+                              </button>
+                            )}
+                          </>
+                        ) : (
+                          <div className="w-full px-4 py-3.5 rounded-2xl bg-white/[0.025] border border-white/[0.08] text-xs text-neutral-400 text-center">
+                            No local models installed yet. You can download GGUF models anytime in{' '}
+                            <span className="text-neutral-200 font-medium">AI Brain → Local Models</span>.
                           </div>
-
-                          <ListEdgeBlur
-                            position="bottom"
-                            visible={localModelScroll.canScrollDown}
-                            height="2.5rem"
-                          />
-                        </div>
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              localModelListRef.current?.scrollBy({ top: 80, behavior: 'smooth' })
-                            }
-                            className="mt-2 text-neutral-500 hover:text-white transition-colors cursor-pointer"
-                            aria-label="Scroll more models"
-                          >
-                            <ChevronDown className="w-4 h-4" />
-                          </button>
+                        )}
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -1565,10 +1344,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 exit="exit"
                 className="flex flex-col items-center w-full"
               >
-                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white text-center">
+                <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-white text-center">
                   Integrate plugins
                 </h1>
-                <p className="text-sm text-neutral-400 text-center mt-2 mb-7 max-w-md">
+                <p className="text-[13px] text-neutral-400 text-center mt-1.5 mb-7 max-w-sm">
                   Browse and install Model Context Protocol (MCP) plugins from GitHub.
                 </p>
 
@@ -1577,12 +1356,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     <ListEdgeBlur
                       position="top"
                       visible={pluginScroll.canScrollUp}
-                      height="2.5rem"
+                      height="2.25rem"
                     />
 
                     <div
                       ref={pluginListRef}
-                      className="w-full max-h-[268px] overflow-y-auto flex flex-col gap-2.5 pr-1 scroll-smooth"
+                      className="w-full max-h-[276px] overflow-y-auto no-scrollbar flex flex-col gap-2 scroll-smooth"
                     >
                     {githubPlugins.map((p) => {
                       const isInstalled = Boolean(installedPlugins[p.id]);
@@ -1591,7 +1370,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       return (
                         <div
                           key={p.id}
-                          className="w-full flex items-center gap-4 px-4 py-3 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-white/20 transition-all shrink-0"
+                          className="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl bg-white/[0.025] backdrop-blur-md border border-white/[0.08] hover:border-white/[0.18] hover:bg-white/[0.045] transition-all shrink-0"
                         >
                           <img
                             src={p.imageUrl}
@@ -1604,7 +1383,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                               <span className="text-sm font-medium text-white truncate">
                                 {p.name}
                               </span>
-                              <span className="text-[11px] font-mono text-neutral-400 flex items-center gap-1">
+                              <span className="text-[11px] tabular-nums text-neutral-400 flex items-center gap-1">
                                 <Star className="w-3 h-3 text-neutral-400 fill-neutral-400" />
                                 {p.stars >= 1000 ? `${(p.stars / 1000).toFixed(0)}k` : p.stars}
                               </span>
@@ -1647,16 +1426,18 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     />
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      pluginListRef.current?.scrollBy({ top: 90, behavior: 'smooth' })
-                    }
-                    className="mt-2 text-neutral-500 hover:text-white transition-colors cursor-pointer"
-                    aria-label="Scroll more plugins"
-                  >
-                    <ChevronDown className="w-4 h-4" />
-                  </button>
+                  {pluginScroll.canScrollDown && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        pluginListRef.current?.scrollBy({ top: 90, behavior: 'smooth' })
+                      }
+                      className="mt-2 text-neutral-500 hover:text-white transition-colors cursor-pointer"
+                      aria-label="Scroll more plugins"
+                    >
+                      <ChevronDown className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </motion.div>
             )}
@@ -1672,15 +1453,15 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 exit="exit"
                 className="flex flex-col items-center w-full"
               >
-                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white text-center">
-                  Enjoy Grokki Studio
+                <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-white text-center">
+                  You&apos;re all set
                 </h1>
-                <p className="text-sm text-neutral-400 text-center mt-2 mb-8 max-w-md">
-                  Grokki Studio has been customized to your preferences.
+                <p className="text-[13px] text-neutral-400 text-center mt-1.5 mb-7 max-w-sm">
+                  Grokki Studio is personalized and ready to go.
                 </p>
 
-                <div className="w-full flex flex-col gap-3">
-                  <div className="flex items-center gap-4 px-4 py-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
+                <div className="w-full flex flex-col gap-2.5">
+                  <div className="flex items-center gap-3.5 px-4 py-3.5 rounded-2xl bg-white/[0.03] backdrop-blur-md border border-white/[0.09]">
                     <img
                       src={selectedAvatar}
                       alt="Profile"
@@ -1694,15 +1475,21 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       <div className="text-xs text-neutral-400 mt-0.5 capitalize">
                         {theme} mode •{' '}
                         {modelMode === 'local'
-                          ? `Local (${selectedLocalModel})`
+                          ? selectedLocalModel
+                            ? `Local (${selectedLocalModel.replace(/\.gguf$/i, '')})`
+                            : 'Local models'
                           : 'Cloud models'}
                       </div>
                     </div>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 shrink-0">
+                      <Check className="w-2.5 h-2.5 stroke-[2.5]" />
+                      Ready
+                    </span>
                   </div>
 
-                  <div className="flex items-center gap-4 px-4 py-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
-                    <div className="w-11 h-11 rounded-xl bg-white/[0.05] border border-white/[0.1] flex items-center justify-center shrink-0 text-white">
-                      <Folder className="w-5 h-5" />
+                  <div className="flex items-center gap-3.5 px-4 py-3.5 rounded-2xl bg-white/[0.03] backdrop-blur-md border border-white/[0.09]">
+                    <div className="w-11 h-11 rounded-xl bg-white/[0.05] border border-white/[0.09] flex items-center justify-center shrink-0 text-white">
+                      <Folder className="w-4.5 h-4.5" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium text-white">
@@ -1720,50 +1507,72 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         </div>
       </div>
 
-      {/* Bottom Edge Navigation Buttons */}
-      <div className="relative z-10 w-full pb-10 pt-4 flex items-center justify-center gap-3 px-6">
-        {step > 0 && (
-          <button
-            type="button"
-            onClick={goPrev}
-            className="h-10 px-5 rounded-xl text-xs font-medium text-neutral-300 bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.1] transition-colors cursor-pointer"
-          >
-            Previous
-          </button>
-        )}
+      {/* Bottom Edge Navigation & Minimal Progress Indicator */}
+      <div className="relative z-10 w-full pb-10 pt-4 flex flex-col items-center gap-4 px-6">
+        <div className="flex items-center gap-1.5" aria-label={`Step ${step + 1} of 6`}>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <motion.span
+              key={i}
+              layout
+              transition={{ duration: 0.28, ease: EASE }}
+              className={`h-1 rounded-full transition-colors ${
+                i === step
+                  ? 'w-6 bg-white'
+                  : i < step
+                  ? 'w-1.5 bg-white/45'
+                  : 'w-1.5 bg-white/15'
+              }`}
+            />
+          ))}
+        </div>
 
-        {(step === 2 || step === 3 || step === 4) && (
-          <button
-            type="button"
-            onClick={handleSkip}
-            className="h-10 px-5 rounded-xl text-xs font-medium text-neutral-400 bg-white/[0.02] hover:bg-white/[0.07] hover:text-white border border-white/[0.08] transition-colors cursor-pointer"
-          >
-            Skip
-          </button>
-        )}
+        <div className="flex items-center justify-center gap-2.5">
+          {step > 0 && (
+            <button
+              type="button"
+              onClick={goPrev}
+              className="h-9 px-4 rounded-full text-xs font-medium text-neutral-300 bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.1] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back</span>
+            </button>
+          )}
 
-        {step < 5 ? (
-          <button
-            type="button"
-            disabled={step === 0 && !isProfileValid}
-            onClick={goNext}
-            className={`h-10 px-6 rounded-xl text-xs font-semibold transition-all ${
-              step === 0 && !isProfileValid
-                ? 'bg-white/20 text-neutral-500 cursor-not-allowed opacity-40'
-                : 'bg-white text-black hover:bg-neutral-200 active:scale-[0.98] cursor-pointer'
-            }`}
-          >
-            Next
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={handleFinish}
-            className="h-10 px-7 rounded-xl text-xs font-semibold bg-white text-black hover:bg-neutral-200 active:scale-[0.98] transition-all cursor-pointer"
-          >
-            Continue
-          </button>
-        )}
+          {(step === 2 || step === 3 || step === 4) && (
+            <button
+              type="button"
+              onClick={handleSkip}
+              className="h-9 px-4 rounded-full text-xs font-medium text-neutral-400 bg-transparent hover:bg-white/[0.06] hover:text-white border border-transparent hover:border-white/[0.08] transition-colors cursor-pointer"
+            >
+              Skip
+            </button>
+          )}
+
+          {step < 5 ? (
+            <button
+              type="button"
+              disabled={step === 0 && !isProfileValid}
+              onClick={goNext}
+              className={`h-9 px-5 rounded-full text-xs font-semibold transition-all inline-flex items-center gap-1.5 ${
+                step === 0 && !isProfileValid
+                  ? 'bg-white/15 text-neutral-500 cursor-not-allowed opacity-50'
+                  : 'bg-white text-black hover:bg-neutral-200 active:scale-[0.98] cursor-pointer'
+              }`}
+            >
+              <span>Continue</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleFinish}
+              className="h-9 px-6 rounded-full text-xs font-semibold bg-white text-black hover:bg-neutral-200 active:scale-[0.98] transition-all cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <span>Get Started</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
       </div>
     </motion.div>
   );
