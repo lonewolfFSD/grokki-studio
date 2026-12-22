@@ -2965,17 +2965,165 @@ export const ChatTab = React.memo<ChatTabProps>(({
     return count;
   }, [messages, inputValue, stagedMentions]);
 
+  const [isContextPopoverOpen, setIsContextPopoverOpen] = useState(false);
+
   const activeContextLimit = useMemo(() => {
+    if (activeBrain === 'grokki_local' && config.grokkiLocalContextSize && config.grokkiLocalContextSize > 0) {
+      return config.grokkiLocalContextSize;
+    }
     if (dualBattleEnabled) {
       const limitA = getModelContextWindow(brainASelection);
       const limitB = getModelContextWindow(brainBSelection);
       return Math.min(limitA, limitB);
     }
     return getModelContextWindow(currentModelValue);
-  }, [dualBattleEnabled, brainASelection, brainBSelection, currentModelValue]);
+  }, [activeBrain, config.grokkiLocalContextSize, dualBattleEnabled, brainASelection, brainBSelection, currentModelValue]);
 
   const renderTokenUsageCircle = () => {
-    return null;
+    if (config.contextQuotaIndicator === false) return null;
+
+    const limit = Math.max(1024, activeContextLimit || 128000);
+    const instructionsTokens = agentMode ? Math.min(2400, Math.round(limit * 0.15)) : Math.min(750, Math.round(limit * 0.08));
+    const conversationTokens = usedTokens;
+    const totalUsed = Math.min(limit, instructionsTokens + conversationTokens);
+    const freeTokens = Math.max(0, limit - totalUsed);
+    const pct = Math.min(100, Math.round((totalUsed / limit) * 100));
+    const instPct = Math.min(100, (instructionsTokens / limit) * 100);
+    const convoPct = Math.min(100 - instPct, (conversationTokens / limit) * 100);
+
+    const formatTok = (n: number) => {
+      if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
+      if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
+      return String(n);
+    };
+
+    const r = 6;
+    const circ = 2 * Math.PI * r;
+    const dashOffset = circ - (circ * Math.max(pct, 2)) / 100;
+    const ringColor =
+      pct >= 90
+        ? 'stroke-rose-500'
+        : pct >= 75
+        ? 'stroke-amber-500'
+        : 'stroke-gray-800 dark:stroke-white';
+
+    return (
+      <div
+        className="relative flex items-center shrink-0"
+        onMouseEnter={() => setIsContextPopoverOpen(true)}
+        onMouseLeave={() => setIsContextPopoverOpen(false)}
+      >
+        <button
+          type="button"
+          onClick={() => setIsContextPopoverOpen((v) => !v)}
+          aria-label={`Context window: ${pct}% used`}
+          className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-gray-100 dark:hover:bg-white/[0.08] bg-transparent border-none cursor-pointer transition-colors"
+        >
+          <svg className="w-4 h-4 -rotate-90" viewBox="0 0 16 16">
+            <circle
+              cx="8"
+              cy="8"
+              r={r}
+              fill="none"
+              strokeWidth="2"
+              className="stroke-gray-300 dark:stroke-white/15"
+            />
+            <circle
+              cx="8"
+              cy="8"
+              r={r}
+              fill="none"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeDasharray={circ}
+              strokeDashoffset={dashOffset}
+              className={`${ringColor} transition-all duration-300`}
+            />
+          </svg>
+        </button>
+
+        {isContextPopoverOpen && (
+          <div className="absolute bottom-full right-0 mb-2 w-72 rounded-xl bg-white/95 dark:bg-[#16171d]/95 backdrop-blur-xl border border-gray-200 dark:border-white/[0.1] shadow-xl p-3.5 z-50 text-left animate-in fade-in duration-100">
+            <div className="text-[11px] font-medium text-gray-500 dark:text-zinc-400 mb-1.5">
+              Context Window
+            </div>
+
+            <div className="flex items-baseline justify-between gap-2 mb-2">
+              <span className="text-[13px] font-semibold text-gray-900 dark:text-white">
+                {pct}% used
+              </span>
+              <span className="text-[11.5px] font-mono tabular-nums text-gray-500 dark:text-zinc-400">
+                {formatTok(totalUsed)} of {formatTok(limit)} tokens
+              </span>
+            </div>
+
+            {/* Stacked Progress Bar */}
+            <div className="w-full h-1.5 rounded-full bg-gray-200 dark:bg-white/[0.08] overflow-hidden flex mb-3">
+              <div
+                style={{ width: `${Math.max(instPct, 2)}%` }}
+                className="h-full bg-gray-400 dark:bg-zinc-300 transition-all duration-300"
+              />
+              <div
+                style={{ width: `${convoPct}%` }}
+                className={`h-full transition-all duration-300 ${
+                  pct >= 90 ? 'bg-rose-500' : pct >= 75 ? 'bg-amber-500' : 'bg-gray-700 dark:bg-zinc-500'
+                }`}
+              />
+            </div>
+
+            {/* Breakdown */}
+            <div className="flex flex-col gap-1.5 text-[12px]">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-gray-700 dark:text-zinc-200">
+                  <span className="w-2 h-2 rounded-full bg-gray-400 dark:bg-zinc-300 shrink-0" />
+                  <span>Instructions and tools</span>
+                </span>
+                <span className="font-mono text-[11.5px] tabular-nums font-medium text-gray-900 dark:text-white">
+                  {formatTok(instructionsTokens)}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-gray-700 dark:text-zinc-200">
+                  <span className="w-2 h-2 rounded-full bg-gray-700 dark:bg-zinc-500 shrink-0" />
+                  <span>Conversation</span>
+                </span>
+                <span className="font-mono text-[11.5px] tabular-nums font-medium text-gray-900 dark:text-white">
+                  {formatTok(conversationTokens)}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-gray-500 dark:text-zinc-400">
+                  <span className="w-2 h-2 rounded-full border border-gray-400 dark:border-zinc-500 shrink-0" />
+                  <span>Free</span>
+                </span>
+                <span className="font-mono text-[11.5px] tabular-nums font-medium text-gray-700 dark:text-zinc-300">
+                  {formatTok(freeTokens)}
+                </span>
+              </div>
+            </div>
+
+            {/* Footer: Active Brain + Compact action */}
+            <div className="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-gray-200/80 dark:border-white/[0.07] text-[11px] text-gray-500 dark:text-zinc-400">
+              <span className="truncate">{currentBrainInfo.name}</span>
+              {messages.length > 2 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsContextPopoverOpen(false);
+                    handleSendMessage('/compact');
+                  }}
+                  className="text-[11px] font-medium text-gray-800 dark:text-zinc-200 hover:underline bg-transparent border-none p-0 cursor-pointer shrink-0"
+                >
+                  Compact
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
   };
 
   const isSlashMode = inputValue.startsWith('/') && !inputValue.includes(' ') && !slashDismissed;
@@ -3651,6 +3799,20 @@ export const ChatTab = React.memo<ChatTabProps>(({
     return liveStepsByConvo[activeConversation.id] || [];
   }, [liveStepsByConvo, activeConversation.id]);
 
+  const [liveThinkingByConvo, setLiveThinkingByConvo] = useState<Record<string, string>>({});
+  const currentLiveThinking = liveThinkingByConvo[activeConversation.id] || '';
+
+  useEffect(() => {
+    if (!isChatThinking) {
+      setLiveThinkingByConvo((prev) => {
+        if (!prev[activeConversation.id]) return prev;
+        const next = { ...prev };
+        delete next[activeConversation.id];
+        return next;
+      });
+    }
+  }, [isChatThinking, activeConversation.id]);
+
   useEffect(() => {
     const api = window.jarvisAPI || (window as any).jarvis;
     if (!api?.onAgentStep) return;
@@ -3662,6 +3824,17 @@ export const ChatTab = React.memo<ChatTabProps>(({
           delete next[targetId];
           return next;
         });
+        setLiveThinkingByConvo((prev) => {
+          if (!prev[targetId]) return prev;
+          const next = { ...prev };
+          delete next[targetId];
+          return next;
+        });
+        return;
+      }
+      if (step.name === 'live_thought') {
+        const txt = String(step.args?.text || '');
+        setLiveThinkingByConvo((prev) => (prev[targetId] === txt ? prev : { ...prev, [targetId]: txt }));
         return;
       }
       setLiveStepsByConvo((prev) => {
@@ -6799,6 +6972,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
+                  {renderTokenUsageCircle()}
                   {/* Voice-to-Text Button: Mic when idle, clean rounded Square Stop when recording */}
                   <WarmTooltip
                     content={isRecording ? 'Stop dictation' : 'Voice to text'}
@@ -7534,6 +7708,14 @@ export const ChatTab = React.memo<ChatTabProps>(({
                       />
                     </div>
                   )}
+                  {currentLiveThinking && (
+                    <div className="grokki-think-body mt-1 max-h-56 overflow-y-auto no-scrollbar">
+                      <div className="whitespace-pre-wrap break-words">
+                        {currentLiveThinking}
+                        <span className="inline-block w-1.5 h-3.5 ml-0.5 align-middle bg-gray-400 dark:bg-zinc-400 animate-pulse rounded-[1px]" />
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -7804,6 +7986,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
+                  {renderTokenUsageCircle()}
                   {/* Voice-to-Text Button: Mic when idle, clean rounded Square Stop when recording */}
                   <WarmTooltip
                     content={isRecording ? 'Stop dictation' : 'Voice to text'}

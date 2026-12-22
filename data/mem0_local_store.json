@@ -764,5 +764,33 @@
     "category": "fact",
     "mode": "chat",
     "created_at": 1797936433151
+  },
+  {
+    "id": "mem_1797941527125_ezh7",
+    "memory": "User is asking for a detailed explanation about black holes",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1797941527126
+  },
+  {
+    "id": "mem_1797942976304_r0wv",
+    "memory": "User prefers detailed and elaborated explanations",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1797942976304
+  },
+  {
+    "id": "mem_1797942976305_3ikb",
+    "memory": "User is interested in the process of cocaine production",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1797942976305
+  },
+  {
+    "id": "mem_1797942976305_vxy0",
+    "memory": "User may have a casual interest in drug chemistry",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1797942976305
   }
 ]

@@ -1007,9 +1007,9 @@ STRICT OPERATIONAL DIRECTIVES:
 
     const hasActionIntent = /\b(open|launch|start|run|close|quit|kill|click|press|type|find|locate|search|file|files|folder|folders|directory|read|see|view|cat|volume|sound|mute|unmute|brightness|screen|monitor|look\s+at\s+screen|see\s+on\s+screen|read\s+screen|what\s+do\s+you\s+see|what\s+is\s+on\s+my\s+screen|screenshot|screen\s*shot|snip|capture|record\s*screen|window|minimize|maximize|snap\s*window|shutdown|restart|reboot|sleep|lock\s*pc|wifi|bluetooth|clean\s*up|cleanup|organize|timer|alarm|lock\s*mode|island|whatsapp|send\s*(message|wa|text|file|email)|check\s*(email|emails|mail|inbox)|gmail|drive|calendar|agenda|schedule|meeting|viva|quiz|play\s*(music|song|youtube)|pause\s*music|spotify|\.py|\.js|\.txt|\.md|\.pdf|\.docx)\b/i.test(p);
 
-    // Ollama Local Models: Small local models MUST NEVER receive 40+ tool definitions on non-action queries!
+    // Local Models (Ollama & HuggingFace Local GGUF): Small local models MUST NEVER receive 40+ tool definitions on non-action queries!
     // Non-action queries (conversational, coding, reasoning, general knowledge) get 0 tools for instant (<1s) replies.
-    if (provider === 'ollama' && !hasActionIntent) {
+    if ((provider === 'ollama' || provider === 'grokki_local') && !hasActionIntent) {
       return undefined;
     }
 
@@ -1021,8 +1021,8 @@ STRICT OPERATIONAL DIRECTIVES:
       allTools = allTools.filter(t => !MUTATING_AGENT_TOOLS.has(t.name));
     }
 
-    // If provider is Groq (has strict 8000 TPM limit) or Ollama (local model), filter strictly to relevant tools
-    if (provider === 'groq' || provider === 'ollama') {
+    // If provider is Groq (has strict 8000 TPM limit) or a local model (Ollama / HuggingFace GGUF), filter strictly to relevant tools
+    if (provider === 'groq' || provider === 'ollama' || provider === 'grokki_local') {
       const isDesktop = /\b(open|launch|start|click|type|find|locate|window|software|app|desktop|notepad|spotify|chrome|calc|calculator|volume|brightness|close|minimize|maximize|snap|shutdown|restart|sleep|lock|pc|wifi|bluetooth|cleanup|clean\s+up|organize|timer|alarm|island)\b/i.test(p);
       const isScreen = /\b(screen|monitor|display|look\s+at\s+screen|see\s+on\s+screen|read\s+screen|what\s+do\s+you\s+see|what\s+is\s+on\s+my\s+screen|screenshot|screen\s*shot|snip|capture)\b/i.test(p);
       const isGoogle = /\b(google|drive|sheet|doc|gmail|email|mail|calendar|task|tasks|classroom|course|assignment|announcement)\b/i.test(p);
@@ -3457,8 +3457,8 @@ Deliver articulate, comprehensive, and engaging answers. When live web search gr
       historyToUse = rawHistory.slice(-6);
     }
 
-    // Ollama Local Model Optimization: keep prompt lean & concise to eliminate 30s prompt-eval delays (non-agent only)
-    if (!isAgent && !isCustomSystemPrompt && provider === 'ollama') {
+    // Local Model Optimization (Ollama & HuggingFace GGUF): keep prompt lean & concise to eliminate 30s+ prompt-eval delays (non-agent only)
+    if (!isAgent && !isCustomSystemPrompt && (provider === 'ollama' || provider === 'grokki_local')) {
       if (isConversationalPrompt) {
         systemContent = `You are Grokki, a fast, friendly AI assistant for Windows. Reply naturally in 1-2 conversational sentences. User: ${config.userNickname || config.userName || 'Friend'}.`;
         historyToUse = rawHistory.slice(-2);
@@ -3494,8 +3494,8 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
       if (isAgent && role === 'assistant' && (/Created\/updated\s+\d+\s+file\(s\)/i.test(content) || /\[Previously wrote requested files/i.test(content))) {
         continue;
       }
-      // Compact prior turns for Ollama to prevent massive prompt-eval latency
-      if (provider === 'ollama' && i < historyToUse.length - 1 && content.length > 350) {
+      // Compact prior turns for local models to prevent massive prompt-eval latency
+      if ((provider === 'ollama' || provider === 'grokki_local') && i < historyToUse.length - 1 && content.length > 350) {
         content = content.slice(0, 350) + '...';
       }
       // CRITICAL: Ensure the active current user prompt carries fullPrompt
@@ -3539,8 +3539,8 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
     let loadedMcpToolNames = [];
     if (hasActivePlugins) {
       try {
-        const isSmallLocal = provider === 'ollama' || provider === 'groq';
-        const mcpLimit = provider === 'ollama' ? 5 : (provider === 'groq' ? 10 : 40);
+        const isSmallLocal = provider === 'ollama' || provider === 'grokki_local' || provider === 'groq';
+        const mcpLimit = (provider === 'ollama' || provider === 'grokki_local') ? 5 : (provider === 'groq' ? 10 : 40);
         const mcpTools = mcpManager.getOpenAIToolDefinitions(prompt, context?.activePlugins || [], mcpLimit, isSmallLocal);
         if (mcpTools && mcpTools.length > 0) {
           tools = (tools || []).concat(mcpTools);
@@ -3555,7 +3555,7 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
         ? ` Exact available MCP tool names: ${loadedMcpToolNames.join(', ')}. You MUST ONLY call tool names from this exact list.`
         : '';
       const pluginRule = `\nCONNECTED PLUGINS ACTIVE (${pluginNames}): You have live connected MCP tools (prefixed with mcp__) for ${pluginNames}. ALWAYS call the appropriate mcp__ tool(s) to fetch real data or perform actions on ${pluginNames}. To check or list items (e.g. deployments, projects, emails), call the list_* or get_* tool first with {} if you do not have an ID yet. NEVER pass null for required string parameters, and NEVER refuse or tell the user to contact support.${exactListNote}`;
-      if (provider === 'ollama' && !isAgent) {
+      if ((provider === 'ollama' || provider === 'grokki_local') && !isAgent) {
         // Keep system prompt & history ultra-lean for local Ollama so prompt-eval finishes quickly
         messages[0].content = `You are Grokki. ${pluginRule.trim()}`;
         if (messages.length > 4) {
@@ -3627,10 +3627,35 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
                 : isAgent
                 ? ((provider === 'ollama' || provider === 'grokki_local') ? 2560 : provider === 'openrouter' ? 4096 : 8192)
                 : (provider === 'openrouter' ? 2048 : 4000),
-              onStreamDelta: isAgent ? ({ content: streamText, toolCalls: streamCalls }) => {
+              onStreamDelta: ({ content: streamText, reasoning: streamReasoning, toolCalls: streamCalls }) => {
                 const now = Date.now();
-                if (now - lastStreamEmit < 250) return;
+                if (now - lastStreamEmit < 120) return;
                 lastStreamEmit = now;
+
+                // Stream live thinking text (<think>...</think> or reasoning_content) for both Chat & Agent modes
+                let liveThought = '';
+                if (typeof streamReasoning === 'string' && streamReasoning.trim()) {
+                  liveThought = streamReasoning.trim();
+                } else if (typeof streamText === 'string' && /<think>/i.test(streamText)) {
+                  const closedMatch = streamText.match(/<think>([\s\S]*?)<\/think>/i);
+                  if (closedMatch) {
+                    liveThought = closedMatch[1].trim();
+                  } else {
+                    const startIdx = streamText.toLowerCase().indexOf('<think>') + 7;
+                    liveThought = streamText.slice(startIdx).trim();
+                  }
+                }
+                if (liveThought) {
+                  this.emitAgentStep(context, {
+                    id: 'live_thought',
+                    conversationId: convoId,
+                    status: 'running',
+                    name: 'live_thought',
+                    args: { text: liveThought },
+                  });
+                }
+
+                if (!isAgent) return;
 
                 let liveDetail = currentStep === 1 ? 'Planning project architecture & files...' : `Working on step ${currentStep}...`;
                 let liveKey = lastLiveKey;
@@ -3709,7 +3734,7 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
                   args: { step: currentStep, detail: liveDetail },
                   result: (streamText && !hasCodeOrJson) ? { message: streamText } : undefined,
                 });
-              } : null,
+              },
             });
             if (data && data.choices && data.choices.length > 0) {
               // Pin working fallback model to front for remaining steps in this run
@@ -4177,7 +4202,7 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
           let content = typeof item.result === 'string'
             ? item.result
             : (item.result?.message || item.result?.error || JSON.stringify(item.result));
-          const maxToolChars = (provider === 'ollama' || provider === 'groq') ? 3500 : 14000;
+          const maxToolChars = (provider === 'ollama' || provider === 'grokki_local' || provider === 'groq') ? 3500 : 14000;
           if (content && content.length > maxToolChars) {
             try {
               const parsed = JSON.parse(content);
@@ -4207,7 +4232,7 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
         }
 
         // On local Ollama in Chat mode, once MCP tool(s) succeed, format any plugin's structured JSON directly instead of waiting 60-180s for a slow local LLM rewrite
-        if (provider === 'ollama' && !isAgent && stepToolResults.some((s) => s.name.startsWith('mcp__') && s.result?.success !== false)) {
+        if ((provider === 'ollama' || provider === 'grokki_local') && !isAgent && stepToolResults.some((s) => s.name.startsWith('mcp__') && s.result?.success !== false)) {
           const findPrimaryArray = (obj, depth = 0) => {
             if (Array.isArray(obj)) return { key: 'items', arr: obj };
             if (!obj || typeof obj !== 'object' || depth > 3) return null;

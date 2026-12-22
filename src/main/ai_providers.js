@@ -179,6 +179,7 @@ async function callOpenAICompatible({
       const decoder = new TextDecoder('utf-8');
       let sseBuffer = '';
       let fullContent = '';
+      let fullReasoning = '';
       const toolCallsMap = new Map();
       let streamModel = payload.model;
 
@@ -201,6 +202,12 @@ async function callOpenAICompatible({
             if (typeof delta.content === 'string' && delta.content.length > 0) {
               fullContent += delta.content;
             }
+            const rDelta = typeof delta.reasoning_content === 'string'
+              ? delta.reasoning_content
+              : (typeof delta.reasoning === 'string' ? delta.reasoning : '');
+            if (rDelta.length > 0) {
+              fullReasoning += rDelta;
+            }
             if (Array.isArray(delta.tool_calls)) {
               for (const tc of delta.tool_calls) {
                 const idx = tc.index ?? 0;
@@ -217,11 +224,17 @@ async function callOpenAICompatible({
             }
             onStreamDelta({
               content: fullContent,
+              reasoning: fullReasoning,
               toolCalls: Array.from(toolCallsMap.values()),
             });
           } catch (_) {}
         }
       }
+
+      const combinedContent =
+        fullReasoning.trim() && !/<think>/i.test(fullContent)
+          ? `<think>\n${fullReasoning.trim()}\n</think>\n\n${fullContent}`
+          : fullContent;
 
       return {
         model: streamModel,
@@ -230,7 +243,7 @@ async function callOpenAICompatible({
             index: 0,
             message: {
               role: 'assistant',
-              content: fullContent,
+              content: combinedContent,
               ...(toolCallsMap.size > 0 ? { tool_calls: Array.from(toolCallsMap.values()) } : {}),
             },
           },
