@@ -261,7 +261,7 @@ ${skill.instructions}
   }, [skills, filterView]);
 
   return (
-    <div className="flex-1 w-full min-h-full bg-[#f7f7fa] dark:bg-[#070709] text-gray-900 dark:text-zinc-100 font-sans select-none px-8 py-10 overflow-y-auto">
+    <div className="flex-1 w-full min-h-full bg-[#fff] dark:bg-[#070709] text-gray-900 dark:text-zinc-100 font-sans select-none px-8 py-10 overflow-y-auto">
       {/* Floating Notification */}
       {feedbackNotice && (
         <div className="fixed top-6 right-8 z-50 px-3.5 py-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-medium shadow-xl flex items-center gap-2 animate-in fade-in duration-150">

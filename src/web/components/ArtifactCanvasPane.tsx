@@ -337,19 +337,25 @@ export const ArtifactCanvasPane: React.FC<ArtifactCanvasPaneProps> = ({
   };
 
   return (
-    <motion.div
-      initial={{ x: '100%', opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
-      exit={{ x: '100%', opacity: 0 }}
-      transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+    <motion.aside
+      initial={isFullscreen ? { opacity: 0 } : { width: 0, opacity: 0 }}
+      animate={isFullscreen ? { width: '100vw', opacity: 1 } : { width: canvasWidth, opacity: 1 }}
+      exit={isFullscreen ? { opacity: 0 } : { width: 0, opacity: 0 }}
+      transition={
+        isResizing || isFullscreen
+          ? { duration: 0 }
+          : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }
+      }
       style={
         isFullscreen
-          ? { width: '100vw', left: 0 }
-          : { width: `${canvasWidth}px` }
+          ? { position: 'fixed', inset: 0, width: '100vw', height: '100vh', zIndex: 9999 }
+          : undefined
       }
-      className={`fixed top-0 right-0 bottom-0 z-40 bg-white dark:bg-[#0d0f17] text-gray-900 dark:text-gray-100 border-l border-gray-200 dark:border-[#1c202c] shadow-2xl flex flex-col select-none ${
-        isResizing ? 'transition-none select-none' : 'transition-all duration-150'
-      } ${isFullscreen ? 'z-[60]' : ''}`}
+      className={`${
+        isFullscreen
+          ? 'bg-white dark:bg-[#0d0f17]'
+          : 'relative h-full flex-shrink-0 bg-[#f3f4f8] dark:bg-[#0e0f14]'
+      } text-gray-900 dark:text-gray-100 flex flex-col overflow-hidden select-none`}
     >
       {/* Left Edge Drag-to-Resize Handle */}
       {!isFullscreen && (
@@ -357,200 +363,184 @@ export const ArtifactCanvasPane: React.FC<ArtifactCanvasPaneProps> = ({
           onMouseDown={handleResizeStart}
           onDoubleClick={handleResetWidth}
           title="Drag to resize canvas (double-click to reset)"
-          className={`absolute top-0 -left-1.5 bottom-0 w-3 cursor-col-resize z-50 group flex items-center justify-center select-none transition-colors ${
-            isResizing ? 'bg-blue-500/30' : 'hover:bg-blue-500/20'
+          className={`absolute top-0 left-0 bottom-0 w-1.5 cursor-col-resize z-50 transition-colors ${
+            isResizing ? 'bg-blue-500/60' : 'hover:bg-blue-500/35 bg-transparent'
           }`}
-        >
-          {/* Subtle center drag notch */}
-          <div
-            className={`w-1 h-8 rounded-full transition-colors ${
-              isResizing ? 'bg-blue-400' : 'bg-gray-300/60 dark:bg-white/20 group-hover:bg-blue-400/80 dark:group-hover:bg-blue-400/80'
-            }`}
-          />
-        </div>
+        />
       )}
+      {isResizing && <div className="fixed inset-0 z-40 cursor-col-resize" />}
+
       {/* Top Header Bar */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-[#1c202c] bg-white/95 dark:bg-[#12141f]/90 backdrop-blur-md shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-lg bg-gray-100 dark:bg-white/[0.05] border border-gray-200 dark:border-white/[0.08] flex items-center justify-center shrink-0">
+      <div className="flex items-center justify-between px-3.5 h-11 border-b border-gray-200/70 dark:border-white/[0.06] shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center justify-center shrink-0">
             {renderArtifactIcon()}
           </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate tracking-tight font-mono">
-                {artifact.title || 'Canvas'}
-              </h2>
-              <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-gray-100 dark:bg-white/[0.08] text-gray-700 dark:text-gray-300 font-semibold tracking-wider border border-gray-200/60 dark:border-transparent">
-                {artifact.language}
-              </span>
-            </div>
-            <p className="text-[11px] text-gray-500 dark:text-gray-400 font-mono mt-0.5">
-              {codeLines.length} lines • {artifact.content.length.toLocaleString()} chars
-            </p>
+          <div className="flex items-baseline gap-2 min-w-0">
+            <h2 className="text-[12.5px] font-semibold text-gray-900 dark:text-gray-100 truncate tracking-tight">
+              {artifact.title || 'Canvas'}
+            </h2>
+            <span className="text-[11px] text-gray-400 dark:text-gray-500 font-mono shrink-0">
+              {codeLines.length}L
+            </span>
           </div>
         </div>
 
         {/* View Switcher Tabs (Preview vs Code) */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           {canPreview && (
-            <div className="flex items-center p-1 rounded-lg bg-gray-100 dark:bg-black/40 border border-gray-200 dark:border-white/[0.08]">
+            <div className="flex items-center p-0.5 rounded-lg bg-gray-200/60 dark:bg-white/[0.05] border border-gray-200/80 dark:border-white/[0.06]">
               <button
                 type="button"
                 onClick={() => setActiveTab('preview')}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer border-none ${
                   activeTab === 'preview'
-                    ? 'bg-white dark:bg-white/15 text-gray-900 dark:text-white shadow-xs font-semibold'
-                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                    ? 'bg-white dark:bg-white/12 text-gray-900 dark:text-white'
+                    : 'bg-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
                 }`}
               >
-                <Eye className="w-3.5 h-3.5" />
+                <Eye className="w-3 h-3" />
                 <span>Preview</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('code')}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer border-none ${
                   activeTab === 'code'
-                    ? 'bg-white dark:bg-white/15 text-gray-900 dark:text-white shadow-xs font-semibold'
-                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+                    ? 'bg-white dark:bg-white/12 text-gray-900 dark:text-white'
+                    : 'bg-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
                 }`}
               >
-                <Code2 className="w-3.5 h-3.5" />
+                <Code2 className="w-3 h-3" />
                 <span>Code</span>
               </button>
             </div>
           )}
 
           {/* Action Icons */}
-          <div className="flex items-center gap-1 ml-1 text-gray-500 dark:text-gray-400">
+          <div className="flex items-center gap-0.5 ml-1 text-gray-500 dark:text-gray-400">
             <button
               type="button"
               onClick={handleCopy}
               title="Copy Code"
-              className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-white/10 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer"
+              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-gray-200/70 dark:hover:bg-white/[0.08] hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer bg-transparent border-none"
             >
-              {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
 
             <button
               type="button"
               onClick={handleDownload}
               title="Download Artifact"
-              className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-white/10 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer"
+              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-gray-200/70 dark:hover:bg-white/[0.08] hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer bg-transparent border-none"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-3.5 h-3.5" />
             </button>
 
             <button
               type="button"
               onClick={() => setIsFullscreen((f) => !f)}
               title={isFullscreen ? 'Restore Window' : 'Fullscreen'}
-              className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-white/10 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer"
+              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-gray-200/70 dark:hover:bg-white/[0.08] hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer bg-transparent border-none"
             >
-              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             </button>
 
             <button
               type="button"
               onClick={onClose}
               title="Close Canvas"
-              className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-red-50 dark:hover:bg-white/10 hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer ml-1"
+              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-red-50 dark:hover:bg-white/[0.08] hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer bg-transparent border-none"
             >
-              <X className="w-4.5 h-4.5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
       </div>
 
       {/* Main Content Viewport */}
-      <div className="flex-1 min-h-0 relative overflow-hidden bg-gray-100/70 dark:bg-[#0a0b10] flex flex-col">
+      <div className="flex-1 min-h-0 relative overflow-hidden bg-white dark:bg-[#0d0f17] flex flex-col">
         {/* PREVIEW TAB */}
         {activeTab === 'preview' && (
           <div className="flex-1 flex flex-col h-full min-h-0 relative">
             {/* HTML / React Live Sandbox Preview */}
             {(artifactType === 'html' || artifactType === 'react') && (
               <div className="flex-1 flex flex-col h-full min-h-0">
-                {/* Browser Stage Chrome Bar */}
-                <div className="flex items-center justify-between px-4 py-2 bg-gray-50/95 dark:bg-[#12141e] border-b border-gray-200 dark:border-[#1c202c] shrink-0 text-xs">
-                  {/* Window traffic lights */}
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500/80" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
-                  </div>
-
-                  {/* Simulated URL pill */}
-                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-md bg-white dark:bg-black/40 border border-gray-200 dark:border-white/[0.08] text-[11px] font-mono text-gray-600 dark:text-gray-400 max-w-[280px] truncate shadow-2xs">
-                    <Lock className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span className="truncate">localhost:3000/{artifact.title || 'index.html'}</span>
-                  </div>
+                {/* Minimal Preview Toolbar */}
+                <div className="flex items-center justify-between px-3.5 py-1.5 bg-gray-50/60 dark:bg-[#10121a] border-b border-gray-200/70 dark:border-white/[0.06] shrink-0 text-xs">
+                  <span className="text-[11px] font-mono text-gray-400 dark:text-gray-500 truncate">
+                    {artifact.title || 'Preview'}
+                  </span>
 
                   {/* Viewport and Canvas controls */}
-                  <div className="flex items-center gap-2">
-                    {/* Viewport switcher */}
-                    <div className="flex items-center p-0.5 rounded-md bg-gray-200/70 dark:bg-black/40 border border-gray-300/60 dark:border-white/[0.08]">
+                  <div className="flex items-center gap-1.5">
+                    <div className="flex items-center p-0.5 rounded-md bg-gray-200/60 dark:bg-white/[0.05]">
                       <button
                         type="button"
                         onClick={() => setViewport('desktop')}
-                        className={`p-1 rounded cursor-pointer transition-colors ${
-                          viewport === 'desktop' ? 'bg-white dark:bg-white/15 text-sky-600 dark:text-sky-400 shadow-2xs' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+                        className={`p-1 rounded cursor-pointer transition-colors border-none ${
+                          viewport === 'desktop' ? 'bg-white dark:bg-white/15 text-gray-900 dark:text-white' : 'bg-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                         }`}
                         title="Desktop View (100%)"
                       >
-                        <Monitor className="w-3.5 h-3.5" />
+                        <Monitor className="w-3 h-3" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setViewport('tablet')}
-                        className={`p-1 rounded cursor-pointer transition-colors ${
-                          viewport === 'tablet' ? 'bg-white dark:bg-white/15 text-sky-600 dark:text-sky-400 shadow-2xs' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+                        className={`p-1 rounded cursor-pointer transition-colors border-none ${
+                          viewport === 'tablet' ? 'bg-white dark:bg-white/15 text-gray-900 dark:text-white' : 'bg-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                         }`}
                         title="Tablet View (768px)"
                       >
-                        <Tablet className="w-3.5 h-3.5" />
+                        <Tablet className="w-3 h-3" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setViewport('mobile')}
-                        className={`p-1 rounded cursor-pointer transition-colors ${
-                          viewport === 'mobile' ? 'bg-white dark:bg-white/15 text-sky-600 dark:text-sky-400 shadow-2xs' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+                        className={`p-1 rounded cursor-pointer transition-colors border-none ${
+                          viewport === 'mobile' ? 'bg-white dark:bg-white/15 text-gray-900 dark:text-white' : 'bg-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                         }`}
                         title="Mobile View (375px)"
                       >
-                        <Smartphone className="w-3.5 h-3.5" />
+                        <Smartphone className="w-3 h-3" />
                       </button>
                     </div>
 
-                    {/* Canvas theme toggle (Light / Dark paper) */}
                     <button
                       type="button"
                       onClick={() => setPreviewTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-                      className="p-1.5 rounded-md bg-white dark:bg-black/40 border border-gray-200 dark:border-white/[0.08] text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white cursor-pointer transition-colors shadow-2xs"
+                      className="p-1.5 rounded-md hover:bg-gray-200/70 dark:hover:bg-white/[0.08] text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white cursor-pointer transition-colors bg-transparent border-none"
                       title={`Switch to ${previewTheme === 'light' ? 'Dark' : 'Light'} Canvas`}
                     >
-                      {previewTheme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />}
+                      {previewTheme === 'light' ? <Moon className="w-3 h-3" /> : <Sun className="w-3 h-3 text-amber-500 dark:text-amber-400" />}
                     </button>
 
-                    {/* Reload preview */}
                     <button
                       type="button"
                       onClick={() => setPreviewKey((k) => k + 1)}
                       title="Reload Preview"
-                      className="p-1.5 rounded-md bg-white dark:bg-black/40 border border-gray-200 dark:border-white/[0.08] text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white cursor-pointer transition-colors shadow-2xs"
+                      className="p-1.5 rounded-md hover:bg-gray-200/70 dark:hover:bg-white/[0.08] text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white cursor-pointer transition-colors bg-transparent border-none"
                     >
-                      <RotateCw className="w-3.5 h-3.5" />
+                      <RotateCw className="w-3 h-3" />
                     </button>
                   </div>
                 </div>
 
                 {/* Sandboxed iframe workspace */}
-                <div className="flex-1 w-full h-full flex items-center justify-center p-4 overflow-auto bg-gray-100 dark:bg-[#0a0b10] bg-[radial-gradient(#0000000d_1px,transparent_1px)] dark:bg-[radial-gradient(#ffffff0a_1px,transparent_1px)] [background-size:16px_16px]">
+                <div className={`flex-1 w-full h-full flex items-center justify-center overflow-auto ${
+                  viewport === 'desktop' ? 'p-0' : 'p-4 bg-gray-100/70 dark:bg-[#090a0f]'
+                }`}>
                   <iframe
                     key={previewKey}
                     title={artifact.title}
                     srcDoc={srcDoc}
                     sandbox="allow-scripts allow-modals allow-forms"
-                    className={`h-full rounded-lg shadow-xl dark:shadow-2xl border border-gray-200 dark:border-white/[0.08] transition-all duration-200 ${
+                    className={`h-full transition-all duration-200 ${
+                      viewport === 'desktop'
+                        ? 'border-0 rounded-none'
+                        : 'rounded-lg border border-gray-200 dark:border-white/[0.08]'
+                    } ${
                       previewTheme === 'light' ? 'bg-white' : 'bg-[#0f1117]'
                     } ${viewportWidth}`}
                   />
@@ -561,40 +551,39 @@ export const ArtifactCanvasPane: React.FC<ArtifactCanvasPaneProps> = ({
             {/* SVG Live Vector Preview */}
             {artifactType === 'svg' && (
               <div className="flex-1 flex flex-col h-full min-h-0 relative">
-                {/* SVG Zoom Controls */}
-                <div className="absolute top-4 right-4 z-20 flex items-center gap-1.5 p-1 rounded-lg bg-white/95 dark:bg-[#141721]/90 backdrop-blur-md border border-gray-200 dark:border-white/10 shadow-md">
+                <div className="absolute top-3 right-3 z-20 flex items-center gap-1 p-1 rounded-lg bg-white/95 dark:bg-[#141721]/90 border border-gray-200 dark:border-white/10">
                   <button
                     type="button"
                     onClick={() => setSvgZoom((z) => Math.max(0.25, z - 0.25))}
-                    className="p-1 rounded text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white cursor-pointer"
+                    className="p-1 rounded text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white cursor-pointer bg-transparent border-none"
                     title="Zoom Out"
                   >
-                    <ZoomOut className="w-4 h-4" />
+                    <ZoomOut className="w-3.5 h-3.5" />
                   </button>
-                  <span className="text-[11px] font-mono font-semibold px-1 text-gray-700 dark:text-gray-300">
+                  <span className="text-[11px] font-mono font-medium px-1 text-gray-700 dark:text-gray-300">
                     {Math.round(svgZoom * 100)}%
                   </span>
                   <button
                     type="button"
                     onClick={() => setSvgZoom((z) => Math.min(3, z + 0.25))}
-                    className="p-1 rounded text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white cursor-pointer"
+                    className="p-1 rounded text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white cursor-pointer bg-transparent border-none"
                     title="Zoom In"
                   >
-                    <ZoomIn className="w-4 h-4" />
+                    <ZoomIn className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setSvgZoom(1)}
-                    className="text-[10px] font-semibold px-2 py-0.5 rounded bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-white/15 cursor-pointer"
+                    className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-white/15 cursor-pointer border-none"
                   >
                     Reset
                   </button>
                 </div>
 
-                <div className="flex-1 flex items-center justify-center p-8 overflow-auto bg-gray-100 dark:bg-[#0a0b10] bg-[radial-gradient(#0000000d_1px,transparent_1px)] dark:bg-[radial-gradient(#ffffff0a_1px,transparent_1px)] [background-size:16px_16px]">
+                <div className="flex-1 flex items-center justify-center p-6 overflow-auto bg-gray-50/60 dark:bg-[#0a0b10]">
                   <div
                     style={{ transform: `scale(${svgZoom})`, transformOrigin: 'center center' }}
-                    className="transition-transform duration-150 max-w-full max-h-full flex items-center justify-center shadow-xl rounded-xl p-6 bg-white dark:bg-[#13151f] border border-gray-200 dark:border-white/10 text-gray-900 dark:text-gray-100"
+                    className="transition-transform duration-150 max-w-full max-h-full flex items-center justify-center rounded-xl p-6 bg-white dark:bg-[#13151f] border border-gray-200 dark:border-white/10 text-gray-900 dark:text-gray-100"
                     dangerouslySetInnerHTML={{ __html: artifact.content }}
                   />
                 </div>
@@ -603,9 +592,9 @@ export const ArtifactCanvasPane: React.FC<ArtifactCanvasPaneProps> = ({
 
             {/* Markdown Document Preview */}
             {artifactType === 'markdown' && (
-              <div className="flex-1 p-8 overflow-y-auto bg-gray-100 dark:bg-[#0a0b10] bg-[radial-gradient(#0000000d_1px,transparent_1px)] dark:bg-[radial-gradient(#ffffff0a_1px,transparent_1px)] [background-size:16px_16px]">
+              <div className="flex-1 p-6 overflow-y-auto bg-white dark:bg-[#0d0f17]">
                 <div
-                  className="max-w-3xl mx-auto p-8 rounded-xl bg-white dark:bg-[#13151f] border border-gray-200 dark:border-[#1e2230] shadow-md prose dark:prose-invert prose-sm text-gray-800 dark:text-gray-200"
+                  className="max-w-3xl mx-auto prose dark:prose-invert prose-sm text-gray-800 dark:text-gray-200"
                   dangerouslySetInnerHTML={{ __html: marked.parse(artifact.content) as string }}
                 />
               </div>
@@ -633,9 +622,9 @@ export const ArtifactCanvasPane: React.FC<ArtifactCanvasPaneProps> = ({
             </div>
 
             {/* Code Editor Body with Line Numbers & Rich Syntax Highlighting */}
-            <div className="flex-1 overflow-auto bg-[#0a0b10] p-4 flex">
+            <div className="flex-1 overflow-auto bg-white dark:bg-[#0a0b10] p-4 flex">
               {/* Line Numbers Column */}
-              <div className="select-none pr-4 text-right text-gray-500 font-mono text-xs border-r border-[#1c202c] shrink-0">
+              <div className="select-none pr-4 text-right text-gray-400 dark:text-gray-500 font-mono text-xs border-r border-gray-200 dark:border-[#1c202c] shrink-0">
                 {codeLines.map((_, i) => (
                   <div key={i} className="leading-5">
                     {i + 1}
@@ -645,7 +634,7 @@ export const ArtifactCanvasPane: React.FC<ArtifactCanvasPaneProps> = ({
 
               {/* Code Text Content with Rich Prism Syntax Highlighting */}
               <pre
-                className={`flex-1 pl-4 m-0 font-mono text-xs text-gray-100 leading-5 outline-none grokki-code-pre ${
+                className={`flex-1 pl-4 m-0 font-mono text-xs text-gray-800 dark:text-gray-100 leading-5 outline-none grokki-code-pre ${
                   wrapCode ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
                 }`}
               >
@@ -655,7 +644,7 @@ export const ArtifactCanvasPane: React.FC<ArtifactCanvasPaneProps> = ({
           </div>
         )}
       </div>
-    </motion.div>
+    </motion.aside>
   );
 };
 

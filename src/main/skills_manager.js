@@ -347,6 +347,92 @@ class SkillsManager {
 
     return `\n[ACTIVE AGENT SKILLS LOADED INTO CONTEXT FOR THIS TASK]:\n${playbooks}\n`;
   }
+
+  /**
+   * Hermes-style self-improvement: distills successful multi-step agent runs
+   * (and any error -> recovery patterns) into reusable SKILL.md playbooks.
+   */
+  autoLearnFromTask({ prompt = '', executed = [], finalReply = '', workspaceRoot = '' } = {}) {
+    try {
+      if (!prompt || !Array.isArray(executed) || executed.length < 3) return null;
+      const mutatingOrCmd = executed.filter(
+        (e) =>
+          e &&
+          e.status === 'completed' &&
+          ['write_file', 'edit_file', 'run_command'].includes(e.name)
+      );
+      if (mutatingOrCmd.length === 0) return null;
+
+      const cleanPrompt = String(prompt).replace(/\s+/g, ' ').trim();
+      if (cleanPrompt.length < 12 || cleanPrompt.startsWith('/')) return null;
+
+      // Build deterministic slug from core keywords (max 48 chars)
+      const stop = new Set(['please', 'create', 'build', 'make', 'write', 'with', 'this', 'that', 'from', 'into', 'your', 'just', 'help']);
+      const words = cleanPrompt
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length >= 3 && !stop.has(w))
+        .slice(0, 5);
+      if (words.length < 2) return null;
+
+      const id = `auto-${words.join('-')}`.slice(0, 52);
+      const title = words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+
+      const stepLines = [];
+      const seenSteps = new Set();
+      for (const step of executed) {
+        if (!step || !step.name || step.name === 'agent_thinking') continue;
+        const target = step.args?.path || step.args?.command || '';
+        const shortTarget = String(target).replace(/\s+/g, ' ').trim().slice(0, 80);
+        const line = `- **${step.name}**${shortTarget ? ` (\`${shortTarget}\`)` : ''}: ${step.status === 'failed' ? `FAILED — ${String(step.result?.error || step.result?.message || 'error').slice(0, 120)}` : 'succeeded'}`;
+        if (!seenSteps.has(line)) {
+          seenSteps.add(line);
+          stepLines.push(line);
+        }
+        if (stepLines.length >= 12) break;
+      }
+
+      const failures = executed.filter((e) => e && (e.status === 'failed' || e.result?.success === false));
+      const recoveryNote = failures.length > 0
+        ? `\n### Pitfalls & Fixes Learned\n${failures.slice(0, 3).map((f) => `- Avoid/handle failure in \`${f.name}\`: ${String(f.result?.error || f.result?.message || 'check inputs before retrying').slice(0, 160)}`).join('\n')}\n`
+        : '';
+
+      const instructions = [
+        `### Learned Workflow for: "${cleanPrompt.slice(0, 140)}"`,
+        workspaceRoot ? `Workspace pattern: \`${path.basename(workspaceRoot)}\`` : '',
+        '',
+        '### Verified Steps',
+        ...stepLines,
+        recoveryNote,
+        '### Execution Rule',
+        '- Follow these verified steps incrementally (one tool call per step, brief thinking) and verify build/output before finishing.',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      // Cap auto-learned skills to 25 most recent to keep prompt index lean
+      const autoSkills = Array.from(this.customSkills.values()).filter((s) => String(s.id).startsWith('auto-'));
+      if (autoSkills.length >= 25 && !this.customSkills.has(id)) {
+        this.deleteSkill(autoSkills[0].id);
+      }
+
+      const res = this.saveSkill({
+        id,
+        name: id,
+        title: `${title} (Learned)`,
+        description: `Auto-learned workflow for ${words.join(' ')}: ${cleanPrompt.slice(0, 110)}`,
+        category: 'auto-learned',
+        author: 'Grokki Self-Learner',
+        version: '1.0.0',
+        instructions,
+      });
+
+      return res?.success ? res.skill : null;
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 module.exports = new SkillsManager();

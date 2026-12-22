@@ -46,6 +46,24 @@ const DARK_THEME_OPTIONS: GlideSelectOption[] = Object.entries(DARK_THEME_PRESET
   label: p.label,
 }));
 
+const LIGHT_THEME_PRESETS: Record<string, { label: string; bg: string; fg: string; accent: string }> = {
+  'default-light': { label: 'Default Light', bg: '#FFFFFF', fg: '#111827', accent: '#2F71E3' },
+  'catppuccin-latte': { label: 'Catppuccin Latte', bg: '#EFF1F5', fg: '#4C4F69', accent: '#1E66F5' },
+  everforest: { label: 'Everforest', bg: '#F8F0DC', fg: '#5C6A72', accent: '#4E7525' },
+  'github-light': { label: 'GitHub Light', bg: '#FFFFFF', fg: '#24292F', accent: '#0969DA' },
+  'gruvbox-light': { label: 'Gruvbox Light', bg: '#FBF1C7', fg: '#3C3836', accent: '#AF3A03' },
+  'nord-light': { label: 'Nord Light', bg: '#ECEFF4', fg: '#2E3440', accent: '#5E81AC' },
+  'one-light': { label: 'One Light', bg: '#FAFAFA', fg: '#383A42', accent: '#4078F2' },
+  'rose-pine-dawn': { label: 'Rosé Pine Dawn', bg: '#FAF4ED', fg: '#575279', accent: '#907AA9' },
+  'solarized-light': { label: 'Solarized Light', bg: '#FDF6E3', fg: '#657B83', accent: '#268BD2' },
+  'tokyo-day': { label: 'Tokyo Night Day', bg: '#E1E2E7', fg: '#3760BF', accent: '#2E7DE9' },
+};
+
+const LIGHT_THEME_OPTIONS: GlideSelectOption[] = Object.entries(LIGHT_THEME_PRESETS).map(([value, p]) => ({
+  value,
+  label: p.label,
+}));
+
 interface AppearanceTabProps {
   config: JarvisConfig;
   onChangeConfig: (patch: Partial<JarvisConfig>) => void;
@@ -261,64 +279,124 @@ export const AppearanceTab = React.memo<AppearanceTabProps>(({ config, onChangeC
         </div>
       </section>
 
-      {/* Dark Theme */}
-      <section className="flex flex-col gap-2">
-        <span className="text-xs font-semibold text-gray-800 dark:text-zinc-200 px-1">Dark Theme</span>
-        <div className="bg-white dark:bg-[#0f0f13] border border-[#e4e4eb] dark:border-[#1f1f22] rounded-xl divide-y divide-gray-100 dark:divide-[#1e2029] shadow-xs">
-          <div className="px-5 py-3.5 flex items-center justify-between gap-4">
-            <strong className="text-xs font-semibold text-gray-900 dark:text-gray-100">Preset</strong>
-            <GlideSelect
-              options={DARK_THEME_OPTIONS}
-              value={config.darkThemePreset || 'default-dark'}
-              onChange={(val) => {
-                const preset = DARK_THEME_PRESETS[val];
-                if (preset) {
-                  onChangeConfig({
-                    dashboardTheme: 'dark',
-                    darkThemePreset: val,
-                    darkBgColor: preset.bg,
-                    darkFgColor: preset.fg,
-                    darkAccentColor: preset.accent,
-                  });
-                }
-              }}
-              size="sm"
-              radius={8}
-              menuWidth={180}
-              align="right"
-              placement="bottom"
-              {...selectThemeColors}
-              className="[&>button]:border [&>button]:border-gray-200 [&>button]:dark:border-[#1e2029] text-xs"
-            />
-          </div>
+      {/* Theme Presets (Dark Theme in dark mode, Light Theme in light mode) */}
+      {isDark ? (
+        <section className="flex flex-col gap-2">
+          <span className="text-xs font-semibold text-gray-800 dark:text-zinc-200 px-1">Dark Theme</span>
+          <div className="bg-white dark:bg-[#0f0f13] border border-[#e4e4eb] dark:border-[#1f1f22] rounded-xl divide-y divide-gray-100 dark:divide-[#1e2029] shadow-xs">
+            <div className="px-5 py-3.5 flex items-center justify-between gap-4">
+              <strong className="text-xs font-semibold text-gray-900 dark:text-gray-100">Preset</strong>
+              <GlideSelect
+                options={DARK_THEME_OPTIONS}
+                value={config.darkThemePreset || 'default-dark'}
+                onChange={(val) => {
+                  const preset = DARK_THEME_PRESETS[val];
+                  if (preset) {
+                    onChangeConfig({
+                      dashboardTheme: 'dark',
+                      darkThemePreset: val,
+                      darkBgColor: preset.bg,
+                      darkFgColor: preset.fg,
+                      darkAccentColor: preset.accent,
+                    });
+                  }
+                }}
+                size="sm"
+                radius={8}
+                menuWidth={180}
+                align="right"
+                placement="bottom"
+                {...selectThemeColors}
+                className="[&>button]:border [&>button]:border-gray-200 [&>button]:dark:border-[#1e2029] text-xs"
+              />
+            </div>
 
-          {(
-            [
-              { label: 'Background', field: 'darkBgColor', fallback: '#070708' },
-              { label: 'Foreground', field: 'darkFgColor', fallback: '#FFFFFF' },
-              { label: 'Accent', field: 'darkAccentColor', fallback: '#2F71E3' },
-            ] as const
-          ).map((row) => {
-            const val = ((config as any)[row.field] || row.fallback) as string;
-            return (
-              <div key={row.field} className="px-5 py-3 flex items-center justify-between gap-4">
-                <strong className="text-xs font-semibold text-gray-900 dark:text-gray-100">{row.label}</strong>
-                <label className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-gray-100 dark:bg-[#171920] border border-gray-200 dark:border-[#232632] cursor-pointer">
-                  <input
-                    type="color"
-                    value={val}
-                    onChange={(e) => onChangeConfig({ [row.field]: e.target.value.toUpperCase(), dashboardTheme: 'dark' } as any)}
-                    className="w-4 h-4 rounded-sm border-none bg-transparent p-0 cursor-pointer"
-                  />
-                  <span className="text-[11px] font-mono text-gray-700 dark:text-zinc-200">
-                    {val.toUpperCase()}
-                  </span>
-                </label>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+            {(
+              [
+                { label: 'Background', field: 'darkBgColor', fallback: '#070708' },
+                { label: 'Foreground', field: 'darkFgColor', fallback: '#FFFFFF' },
+                { label: 'Accent', field: 'darkAccentColor', fallback: '#2F71E3' },
+              ] as const
+            ).map((row) => {
+              const val = ((config as any)[row.field] || row.fallback) as string;
+              return (
+                <div key={row.field} className="px-5 py-3 flex items-center justify-between gap-4">
+                  <strong className="text-xs font-semibold text-gray-900 dark:text-gray-100">{row.label}</strong>
+                  <label className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-gray-100 dark:bg-[#171920] border border-gray-200 dark:border-[#232632] cursor-pointer">
+                    <input
+                      type="color"
+                      value={val}
+                      onChange={(e) => onChangeConfig({ [row.field]: e.target.value.toUpperCase(), dashboardTheme: 'dark' } as any)}
+                      className="w-4 h-4 rounded-sm border-none bg-transparent p-0 cursor-pointer"
+                    />
+                    <span className="text-[11px] font-mono text-gray-700 dark:text-zinc-200">
+                      {val.toUpperCase()}
+                    </span>
+                  </label>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : (
+        <section className="flex flex-col gap-2">
+          <span className="text-xs font-semibold text-gray-800 dark:text-zinc-200 px-1">Light Theme</span>
+          <div className="bg-white dark:bg-[#0f0f13] border border-[#e4e4eb] dark:border-[#1f1f22] rounded-xl divide-y divide-gray-100 dark:divide-[#1e2029] shadow-xs">
+            <div className="px-5 py-3.5 flex items-center justify-between gap-4">
+              <strong className="text-xs font-semibold text-gray-900 dark:text-gray-100">Preset</strong>
+              <GlideSelect
+                options={LIGHT_THEME_OPTIONS}
+                value={config.lightThemePreset || 'default-light'}
+                onChange={(val) => {
+                  const preset = LIGHT_THEME_PRESETS[val];
+                  if (preset) {
+                    onChangeConfig({
+                      dashboardTheme: 'light',
+                      lightThemePreset: val,
+                      lightBgColor: preset.bg,
+                      lightFgColor: preset.fg,
+                      lightAccentColor: preset.accent,
+                    });
+                  }
+                }}
+                size="sm"
+                radius={8}
+                menuWidth={180}
+                align="right"
+                placement="bottom"
+                {...selectThemeColors}
+                className="[&>button]:border [&>button]:border-gray-200 [&>button]:dark:border-[#1e2029] text-xs"
+              />
+            </div>
+
+            {(
+              [
+                { label: 'Background', field: 'lightBgColor', fallback: '#FFFFFF' },
+                { label: 'Foreground', field: 'lightFgColor', fallback: '#111827' },
+                { label: 'Accent', field: 'lightAccentColor', fallback: '#2F71E3' },
+              ] as const
+            ).map((row) => {
+              const val = ((config as any)[row.field] || row.fallback) as string;
+              return (
+                <div key={row.field} className="px-5 py-3 flex items-center justify-between gap-4">
+                  <strong className="text-xs font-semibold text-gray-900 dark:text-gray-100">{row.label}</strong>
+                  <label className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-gray-100 dark:bg-[#171920] border border-gray-200 dark:border-[#232632] cursor-pointer">
+                    <input
+                      type="color"
+                      value={val}
+                      onChange={(e) => onChangeConfig({ [row.field]: e.target.value.toUpperCase(), dashboardTheme: 'light' } as any)}
+                      className="w-4 h-4 rounded-sm border-none bg-transparent p-0 cursor-pointer"
+                    />
+                    <span className="text-[11px] font-mono text-gray-700 dark:text-zinc-200">
+                      {val.toUpperCase()}
+                    </span>
+                  </label>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Canvas & Motion Effects */}
       <section className="flex flex-col gap-2">

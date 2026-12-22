@@ -186,7 +186,7 @@ export const ConversationTimeline: React.FC<ConversationTimelineProps> = ({
           <button
             type="button"
             onClick={handleScrollUp}
-            className="text-gray-400 hover:text-gray-200 transition-colors p-0.5 mb-1 cursor-pointer bg-transparent border-0 flex items-center justify-center opacity-70 hover:opacity-100"
+            className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors p-0.5 mb-1 cursor-pointer bg-transparent border-0 flex items-center justify-center opacity-70 hover:opacity-100"
             title="Scroll up to earlier turn"
             aria-label="Previous turn"
           >
@@ -225,16 +225,16 @@ export const ConversationTimeline: React.FC<ConversationTimelineProps> = ({
                 onMouseEnter={(e) => handleDotMouseEnter(m, e)}
                 className={`rounded-full transition-all duration-200 cursor-pointer ${
                   isCurrent
-                    ? 'w-[5px] h-[16px] bg-[#dcdce0]'
+                    ? 'w-[5px] h-[16px] bg-gray-800 dark:bg-[#dcdce0]'
                     : isHovered
                     ? distance <= 14
-                      ? 'w-[3.5px] h-[12px] bg-white/80'
-                      : 'w-[3.5px] h-[7px] bg-white/80'
+                      ? 'w-[3.5px] h-[12px] bg-gray-600 dark:bg-white/80'
+                      : 'w-[3.5px] h-[7px] bg-gray-600 dark:bg-white/80'
                     : distance <= 12
-                    ? 'w-[3px] h-[10px] bg-white/25 hover:bg-white/55'
+                    ? 'w-[3px] h-[10px] bg-gray-300 hover:bg-gray-500 dark:bg-white/25 dark:hover:bg-white/55'
                     : distance <= 16
-                    ? 'w-[3px] h-[6px] bg-white/25 hover:bg-white/55'
-                    : 'w-[3px] h-[4px] bg-white/25 hover:bg-white/55'
+                    ? 'w-[3px] h-[6px] bg-gray-300 hover:bg-gray-500 dark:bg-white/25 dark:hover:bg-white/55'
+                    : 'w-[3px] h-[4px] bg-gray-300 hover:bg-gray-500 dark:bg-white/25 dark:hover:bg-white/55'
                 }`}
               />
             );
@@ -246,7 +246,7 @@ export const ConversationTimeline: React.FC<ConversationTimelineProps> = ({
           <button
             type="button"
             onClick={handleScrollDown}
-            className="text-gray-400 hover:text-gray-200 transition-colors p-0.5 mt-1 cursor-pointer bg-transparent border-0 flex items-center justify-center opacity-70 hover:opacity-100"
+            className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors p-0.5 mt-1 cursor-pointer bg-transparent border-0 flex items-center justify-center opacity-70 hover:opacity-100"
             title="Scroll down to later turn"
             aria-label="Next turn"
           >
@@ -264,20 +264,20 @@ export const ConversationTimeline: React.FC<ConversationTimelineProps> = ({
             top: `${hoveredDotY}px`,
             transform: 'translateY(-50%)',
           }}
-          className="absolute right-7 w-[290px] rounded-xl bg-[#161618] text-gray-200 border border-white/[0.09] p-3 flex flex-col gap-2 cursor-pointer transition-all animate-in fade-in duration-100"
+          className="absolute right-7 w-[290px] rounded-xl bg-white/95 dark:bg-[#161618] backdrop-blur-md text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-white/[0.09] shadow-lg shadow-black/5 dark:shadow-black/30 p-3 flex flex-col gap-2 cursor-pointer transition-all animate-in fade-in duration-100"
         >
           {/* User Prompt Portion */}
           <div className="flex flex-col gap-1">
-            <div className="flex items-center justify-between text-[11px] text-gray-400">
-              <span className="font-semibold text-gray-300">You</span>
+            <div className="flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400">
+              <span className="font-semibold text-gray-800 dark:text-gray-300">You</span>
               <span className="font-mono text-[10px] tabular-nums">
                 {hoveredMoment.userMsg.timestamp || 'Turn ' + hoveredMoment.turnIndex}
               </span>
             </div>
 
-            <div className="text-[12px] text-gray-200 line-clamp-2 leading-relaxed">
+            <div className="text-[12px] text-gray-800 dark:text-gray-200 line-clamp-2 leading-relaxed">
               {isImageAttachment(hoveredMoment.userMsg.attachedFile) && (
-                <span className="inline-flex items-center gap-1 text-blue-400 mr-1.5 text-[11px]">
+                <span className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 mr-1.5 text-[11px]">
                   <ImageIcon size={11} />
                   <span>[Image]</span>
                 </span>
@@ -289,20 +289,20 @@ export const ConversationTimeline: React.FC<ConversationTimelineProps> = ({
           {/* Grokki Reply Portion */}
           {hoveredMoment.assistantMsg && (
             <>
-              <div className="h-[1px] bg-white/[0.07] w-full" />
+              <div className="h-[1px] bg-gray-200/80 dark:bg-white/[0.07] w-full" />
 
               <div className="flex flex-col gap-1">
-                <div className="flex items-center justify-between text-[11px] text-gray-400">
+                <div className="flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400">
                   <div className="flex items-center gap-1.5">
                     <img src={grokkiIcon} alt="Grokki" className="w-3 h-3 rounded-full" />
-                    <span className="font-semibold text-gray-300">Grokki</span>
+                    <span className="font-semibold text-gray-800 dark:text-gray-300">Grokki</span>
                   </div>
                   <span className="font-mono text-[10px] tabular-nums">
                     {hoveredMoment.assistantMsg.timestamp || ''}
                   </span>
                 </div>
 
-                <div className="text-[12px] text-gray-300 line-clamp-3 leading-relaxed">
+                <div className="text-[12px] text-gray-700 dark:text-gray-300 line-clamp-3 leading-relaxed">
                   {cleanSnippet(hoveredMoment.assistantMsg.content) || '...'}
                 </div>
               </div>
@@ -310,9 +310,9 @@ export const ConversationTimeline: React.FC<ConversationTimelineProps> = ({
           )}
 
           {/* Footer jump indicator */}
-          <div className="flex items-center justify-between pt-1 border-t border-white/[0.05] text-[10px] text-gray-400 select-none">
+          <div className="flex items-center justify-between pt-1 border-t border-gray-200/80 dark:border-white/[0.05] text-[10px] text-gray-500 dark:text-gray-400 select-none">
             <span>Turn {hoveredMoment.turnIndex} of {moments.length}</span>
-            <span className="flex items-center gap-1 text-gray-300">
+            <span className="flex items-center gap-1 text-gray-700 dark:text-gray-300">
               <span>Jump to chat</span>
               <CornerDownLeft size={10} />
             </span>

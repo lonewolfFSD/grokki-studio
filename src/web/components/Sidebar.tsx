@@ -713,10 +713,52 @@ export const Sidebar = React.memo<SidebarProps>(({
     [thinkingConvoIds]
   );
 
+  const formatConvoRelativeTime = useCallback((convo: Conversation): string => {
+    const ts =
+      convo.updatedAt ||
+      (typeof convo.createdAt === 'number' && convo.createdAt > 0 ? convo.createdAt : 0) ||
+      (convo.id.startsWith('c_') ? parseInt(convo.id.split('_')[1], 36) : 0) ||
+      0;
+    if (!ts) return '';
+    const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diffSec < 60) return 'now';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin}m`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h`;
+    const diffDay = Math.floor(diffHr / 24);
+    if (diffDay < 30) return `${diffDay}d`;
+    const diffMo = Math.floor(diffDay / 30);
+    if (diffMo < 12) return `${diffMo}mo`;
+    return `${Math.floor(diffMo / 12)}y`;
+  }, []);
+
   const dateBranchedItems: BranchedMenuItem[] = useMemo(() => {
     if (!sortedConversations || sortedConversations.length === 0) {
       return [];
     }
+
+    const toBranchedChild = (convo: Conversation) => ({
+      value: convo.id,
+      label: renderConvoLabel(convo),
+      icon: convo.isLocked ? (
+        unlockedConvoIds?.has(convo.id) ? (
+          <HugeiconsIcon icon={LockOpenIcon} size={12} strokeWidth={1.8} className="text-gray-500 dark:text-gray-400 flex-shrink-0" />
+        ) : (
+          <HugeiconsIcon icon={LockIcon} size={12} strokeWidth={1.8} className="text-gray-700 dark:text-white flex-shrink-0" />
+        )
+      ) : convo.isPinned ? (
+        <HugeiconsIcon
+          icon={PinIcon}
+          size={12}
+          strokeWidth={1.8}
+          className="text-gray-700 dark:text-white flex-shrink-0"
+        />
+      ) : undefined,
+      meta: formatConvoRelativeTime(convo),
+      onDoubleClick: (e: React.MouseEvent) => handleStartRename(e, convo),
+      actions: renderConvoActions(convo),
+    });
 
     // In Grokki Agent mode: Group conversations by their Project Root Name
     if (appMode === 'agent') {
@@ -755,26 +797,7 @@ export const Sidebar = React.memo<SidebarProps>(({
         icon: <HugeiconsIcon icon={Folder01Icon} size={14} strokeWidth={1.8} className="text-sky-400 dark:text-sky-300 flex-shrink-0" />,
         headerClassName:
           'group flex items-center justify-between w-full px-2.5 py-1 text-[11px] font-semibold text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors select-none cursor-pointer',
-        children: group.convos.map((convo) => ({
-          value: convo.id,
-          label: renderConvoLabel(convo),
-          icon: convo.isLocked ? (
-            unlockedConvoIds?.has(convo.id) ? (
-              <HugeiconsIcon icon={LockOpenIcon} size={12} strokeWidth={1.8} className="text-gray-500 dark:text-gray-400 flex-shrink-0" />
-            ) : (
-              <HugeiconsIcon icon={LockIcon} size={12} strokeWidth={1.8} className="text-gray-700 dark:text-white flex-shrink-0" />
-            )
-          ) : convo.isPinned ? (
-            <HugeiconsIcon
-              icon={PinIcon}
-              size={12}
-              strokeWidth={1.8}
-              className="text-gray-700 dark:text-white flex-shrink-0"
-            />
-          ) : undefined,
-          onDoubleClick: (e: React.MouseEvent) => handleStartRename(e, convo),
-          actions: renderConvoActions(convo),
-        })),
+        children: group.convos.map(toBranchedChild),
       }));
     }
 
@@ -788,26 +811,7 @@ export const Sidebar = React.memo<SidebarProps>(({
         {
           label: 'Chats',
           headerClassName: 'group flex items-center justify-between w-full px-2.5 py-1 text-[11px] font-semibold text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors select-none cursor-pointer',
-          children: sortedConversations.map((convo) => ({
-            value: convo.id,
-            label: renderConvoLabel(convo),
-            icon: convo.isLocked ? (
-              unlockedConvoIds?.has(convo.id) ? (
-                <HugeiconsIcon icon={LockOpenIcon} size={12} strokeWidth={1.8} className="text-gray-500 dark:text-gray-400 flex-shrink-0" />
-              ) : (
-                <HugeiconsIcon icon={LockIcon} size={12} strokeWidth={1.8} className="text-gray-700 dark:text-white flex-shrink-0" />
-              )
-            ) : convo.isPinned ? (
-              <HugeiconsIcon
-                icon={PinIcon}
-                size={12}
-                strokeWidth={1.8}
-                className="text-gray-700 dark:text-white flex-shrink-0"
-              />
-            ) : undefined,
-            onDoubleClick: (e: React.MouseEvent) => handleStartRename(e, convo),
-            actions: renderConvoActions(convo),
-          })),
+          children: sortedConversations.map(toBranchedChild),
         },
       ];
     }
@@ -848,28 +852,9 @@ export const Sidebar = React.memo<SidebarProps>(({
     return sortedGroups.map((group) => ({
       label: group.label,
       headerClassName: 'group flex items-center justify-between w-full px-2.5 py-1 text-[11px] font-semibold text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors select-none cursor-pointer',
-      children: group.convos.map((convo) => ({
-        value: convo.id,
-        label: renderConvoLabel(convo),
-        icon: convo.isLocked ? (
-          unlockedConvoIds?.has(convo.id) ? (
-            <HugeiconsIcon icon={LockOpenIcon} size={12} strokeWidth={1.8} className="text-gray-500 dark:text-gray-400 flex-shrink-0" />
-          ) : (
-            <HugeiconsIcon icon={LockIcon} size={12} strokeWidth={1.8} className="text-gray-700 dark:text-white flex-shrink-0" />
-          )
-        ) : convo.isPinned ? (
-          <HugeiconsIcon
-            icon={PinIcon}
-            size={12}
-            strokeWidth={1.8}
-            className="text-gray-700 dark:text-white flex-shrink-0"
-          />
-        ) : undefined,
-        onDoubleClick: (e: React.MouseEvent) => handleStartRename(e, convo),
-        actions: renderConvoActions(convo),
-      })),
+      children: group.convos.map(toBranchedChild),
     }));
-  }, [sortedConversations, groupBy, renderConvoActions, unlockedConvoIds, renderConvoLabel, appMode]);
+  }, [sortedConversations, groupBy, renderConvoActions, unlockedConvoIds, renderConvoLabel, appMode, formatConvoRelativeTime]);
 
   const defaultOpenIndices = useMemo(
     () => dateBranchedItems.map((_, i) => i),

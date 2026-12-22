@@ -114,10 +114,7 @@ class CodingAgentHarness {
       if (foundInRoot) return path.normalize(foundInRoot);
     }
 
-    // 5. Global user workspace and disk fallback lookup
-    const globalFound = this.findGlobally(cleanPath);
-    if (globalFound) return path.normalize(globalFound);
-
+    // Never fall back to scanning other drives/folders outside the active workspace root
     return direct;
   }
 

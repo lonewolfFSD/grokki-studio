@@ -747,7 +747,7 @@ export const RichBrandInput: React.FC<RichBrandInputProps> = ({
       {!value && placeholder && (
         <div
           aria-hidden="true"
-          className="absolute inset-x-1 inset-y-0 flex items-center justify-start text-left pointer-events-none select-none text-[13px] md:text-[13px] text-gray-400 font-sans truncate"
+          className="absolute inset-x-1 inset-y-0 flex items-center justify-start text-left pointer-events-none select-none text-[13.5px] text-gray-400 font-sans truncate"
           style={{ textAlign: 'left' }}
         >
           {placeholder}
@@ -765,7 +765,7 @@ export const RichBrandInput: React.FC<RichBrandInputProps> = ({
         onMouseDown={handleMouseDownInternal}
         onKeyDown={handleKeyDownInternal}
         style={{ textAlign: 'left' }}
-        className={`w-full text-left bg-transparent border-none outline-none text-[14.5px] md:text-[15px] leading-relaxed text-gray-900 dark:text-gray-100 font-sans px-1 pt-0.5 pb-0.5 whitespace-pre-wrap break-all max-h-28 overflow-y-auto ${
+        className={`w-full text-left bg-transparent border-none outline-none text-[13.5px] leading-relaxed text-gray-900 dark:text-gray-100 font-sans px-1 pt-0.5 pb-0.5 whitespace-pre-wrap break-all max-h-28 overflow-y-auto ${
           isCtrlHeld ? '[&_[data-brand-url]]:cursor-pointer [&_[data-brand-url]:hover]:underline' : ''
         } ${className}`}
       />

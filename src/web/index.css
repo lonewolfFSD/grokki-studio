@@ -416,7 +416,13 @@ code .grokki-word-fade {
   margin: 0.75rem 0;
   border-radius: 0.75rem;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background-color: #f8fafc;
+  box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.08);
+}
+
+.dark .grokki-code-window {
+  border-color: rgba(255, 255, 255, 0.1);
   background-color: rgba(13, 15, 23, 0.7);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -428,11 +434,16 @@ code .grokki-word-fade {
   align-items: center;
   justify-content: space-between;
   padding: 0.45rem 0.85rem;
+  background-color: #f1f5f9;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  user-select: none;
+}
+
+.dark .grokki-code-header {
   background-color: rgba(21, 24, 36, 0.65);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  user-select: none;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
 }
 
 .grokki-code-header-left {
@@ -462,8 +473,12 @@ code .grokki-word-fade {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #cbd5e1;
+  color: #475569;
   line-height: 1;
+}
+
+.dark .grokki-code-lang {
+  color: #cbd5e1;
 }
 
 .grokki-code-header-actions {
@@ -478,9 +493,9 @@ code .grokki-word-fade {
   gap: 0.35rem;
   padding: 0.22rem 0.55rem;
   border-radius: 0.4rem;
-  border: 1px solid rgba(56, 189, 248, 0.3);
-  background-color: rgba(56, 189, 248, 0.08);
-  color: #38bdf8;
+  border: 1px solid rgba(2, 132, 199, 0.28);
+  background-color: rgba(2, 132, 199, 0.08);
+  color: #0284c7;
   font-family: var(--font-sans);
   font-size: 0.7rem;
   font-weight: 600;
@@ -489,6 +504,18 @@ code .grokki-word-fade {
 }
 
 .grokki-canvas-open-btn:hover {
+  background-color: rgba(2, 132, 199, 0.16);
+  color: #0369a1;
+  border-color: rgba(2, 132, 199, 0.45);
+}
+
+.dark .grokki-canvas-open-btn {
+  border-color: rgba(56, 189, 248, 0.3);
+  background-color: rgba(56, 189, 248, 0.08);
+  color: #38bdf8;
+}
+
+.dark .grokki-canvas-open-btn:hover {
   background-color: rgba(56, 189, 248, 0.2);
   color: #7dd3fc;
   border-color: rgba(56, 189, 248, 0.55);
@@ -500,9 +527,9 @@ code .grokki-word-fade {
   gap: 0.35rem;
   padding: 0.22rem 0.55rem;
   border-radius: 0.4rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background-color: rgba(255, 255, 255, 0.04);
-  color: #cbd5e1;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background-color: #ffffff;
+  color: #334155;
   font-family: var(--font-sans);
   font-size: 0.7rem;
   font-weight: 500;
@@ -511,12 +538,30 @@ code .grokki-word-fade {
 }
 
 .grokki-code-copy-btn:hover {
+  background-color: #e2e8f0;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.2);
+}
+
+.dark .grokki-code-copy-btn {
+  border-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+}
+
+.dark .grokki-code-copy-btn:hover {
   background-color: rgba(255, 255, 255, 0.1);
   color: #ffffff;
   border-color: rgba(255, 255, 255, 0.2);
 }
 
 .grokki-code-copy-btn.copied {
+  color: #16a34a;
+  border-color: rgba(22, 163, 74, 0.35);
+  background-color: rgba(22, 163, 74, 0.1);
+}
+
+.dark .grokki-code-copy-btn.copied {
   color: #4ade80;
   border-color: rgba(74, 222, 128, 0.35);
   background-color: rgba(74, 222, 128, 0.1);
@@ -529,8 +574,12 @@ code .grokki-word-fade {
   font-family: var(--font-mono);
   font-size: 0.78rem;
   line-height: 1.6;
-  color: #e2e8f0;
+  color: #1e293b;
   background: transparent;
+}
+
+.dark .grokki-code-pre {
+  color: #e2e8f0;
 }
 
 .grokki-code-pre code {
@@ -541,51 +590,85 @@ code .grokki-word-fade {
   color: inherit;
 }
 
-/* Professional Developer Syntax Highlighting (VS Code Dark Plus / One Dark) */
+/* Professional Developer Syntax Highlighting (Light Mode + VS Code Dark Plus) */
 .token.comment, .token.prolog, .token.doctype, .token.cdata {
-  color: #6a9955 !important;
+  color: #6b7280 !important;
   font-style: italic;
 }
 .token.punctuation {
-  color: #94a3b8 !important;
+  color: #64748b !important;
 }
 .token.namespace {
   opacity: 0.7;
 }
 .token.tag {
-  color: #f43f5e !important;
+  color: #cf222e !important;
   font-weight: 500;
 }
 .token.property, .token.boolean, .token.number, .token.constant, .token.symbol {
-  color: #f59e0b !important;
+  color: #953800 !important;
 }
 .token.selector, .token.string, .token.char, .token.builtin {
-  color: #4ade80 !important;
+  color: #116329 !important;
 }
 .token.attr-name {
-  color: #38bdf8 !important;
+  color: #0550ae !important;
 }
 .token.attr-value {
-  color: #a3e635 !important;
+  color: #0a3069 !important;
 }
 .token.operator, .token.entity, .token.url, .language-css .token.string, .style .token.string {
-  color: #38bdf8 !important;
+  color: #0550ae !important;
 }
 .token.atrule, .token.keyword {
-  color: #c084fc !important;
+  color: #8250df !important;
   font-weight: 600;
 }
 .token.function, .token.class-name {
-  color: #60a5fa !important;
+  color: #0550ae !important;
 }
 .token.regex, .token.important, .token.variable {
-  color: #fb923c !important;
+  color: #bc4c00 !important;
 }
 .token.important, .token.bold {
   font-weight: bold;
 }
 .token.italic {
   font-style: italic;
+}
+
+.dark .token.comment, .dark .token.prolog, .dark .token.doctype, .dark .token.cdata {
+  color: #6a9955 !important;
+}
+.dark .token.punctuation {
+  color: #94a3b8 !important;
+}
+.dark .token.tag {
+  color: #f43f5e !important;
+}
+.dark .token.property, .dark .token.boolean, .dark .token.number, .dark .token.constant, .dark .token.symbol {
+  color: #f59e0b !important;
+}
+.dark .token.selector, .dark .token.string, .dark .token.char, .dark .token.builtin {
+  color: #4ade80 !important;
+}
+.dark .token.attr-name {
+  color: #38bdf8 !important;
+}
+.dark .token.attr-value {
+  color: #a3e635 !important;
+}
+.dark .token.operator, .dark .token.entity, .dark .token.url, .dark .language-css .token.string, .dark .style .token.string {
+  color: #38bdf8 !important;
+}
+.dark .token.atrule, .dark .token.keyword {
+  color: #c084fc !important;
+}
+.dark .token.function, .dark .token.class-name {
+  color: #60a5fa !important;
+}
+.dark .token.regex, .dark .token.important, .dark .token.variable {
+  color: #fb923c !important;
 }
 
 /* Perplexity-Style Citation Pills */
@@ -944,71 +1027,106 @@ html.lenis, html.lenis body { height: auto; }
   border-radius: 1rem;
 }
 
-/* DeepSeek Reasoning & Thinking Process Accordion */
+/* DeepSeek-style Minimal Collapsible Reasoning Block */
 .grokki-think-accordion {
-  margin: 0.75rem 0 1rem 0;
-  border-radius: 0.5rem;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  background: rgba(148, 163, 184, 0.04);
-  overflow: hidden;
+  margin: 0.25rem 0 0.85rem 0;
+  border: none;
+  background: transparent;
 }
 
 .dark .grokki-think-accordion {
-  border-color: rgba(71, 85, 105, 0.4);
-  background: rgba(15, 23, 42, 0.3);
+  border: none;
+  background: transparent;
 }
 
 .grokki-think-summary {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #475569;
+  gap: 0.4rem;
+  padding: 0.2rem 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #64748b;
   cursor: pointer;
   user-select: none;
   list-style: none;
+  transition: color 0.15s ease;
+}
+
+.grokki-think-summary:hover {
+  color: #0f172a;
 }
 
 .dark .grokki-think-summary {
-  color: #94a3b8;
+  color: #a1a1aa;
+}
+
+.dark .grokki-think-summary:hover {
+  color: #f4f4f5;
 }
 
 .grokki-think-summary::-webkit-details-marker {
   display: none;
 }
 
-.grokki-think-badge {
-  margin-left: auto;
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 0.15rem 0.4rem;
-  border-radius: 0.25rem;
-  background: rgba(148, 163, 184, 0.15);
-  color: #475569;
-  border: 1px solid rgba(148, 163, 184, 0.25);
+.grokki-think-chevron {
+  opacity: 0.7;
+  transition: transform 0.18s ease;
 }
 
-.dark .grokki-think-badge {
-  background: rgba(71, 85, 105, 0.3);
-  color: #cbd5e1;
-  border-color: rgba(71, 85, 105, 0.5);
+.grokki-think-accordion[open] .grokki-think-chevron {
+  transform: rotate(180deg);
 }
 
 .grokki-think-body {
-  padding: 0.75rem 0.85rem;
-  border-top: 1px solid rgba(148, 163, 184, 0.15);
-  font-size: 0.78rem;
-  line-height: 1.6;
-  color: #334155;
+  position: relative;
+  margin: 0.35rem 0 0.2rem 0.15rem;
+  padding: 0 0 0.05rem 1.05rem;
+  font-size: 0.8rem;
+  line-height: 1.65;
+  color: #64748b;
+}
+
+.grokki-think-body::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.48rem;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #94a3b8;
+  z-index: 1;
+}
+
+.grokki-think-body::after {
+  content: '';
+  position: absolute;
+  left: 2.25px;
+  top: 0.65rem;
+  bottom: 0.25rem;
+  width: 1.5px;
+  background: rgba(148, 163, 184, 0.3);
 }
 
 .dark .grokki-think-body {
-  color: #cbd5e1;
-  border-top-color: rgba(71, 85, 105, 0.25);
+  color: #9ca3af;
+}
+
+.dark .grokki-think-body::before {
+  background: #71717a;
+}
+
+.dark .grokki-think-body::after {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.grokki-think-body p:first-child {
+  margin-top: 0;
+}
+
+.grokki-think-body p:last-child {
+  margin-bottom: 0;
 }
 
 /* Prism Diff Token Highlighting */

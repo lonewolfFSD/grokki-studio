@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { Sidebar, TabId } from './components/Sidebar';
 import { ChatRightPane } from './components/ChatRightPane';
+import { ArtifactCanvasPane, Artifact } from './components/ArtifactCanvasPane';
 import { Header } from './components/Header';
 import { UnsavedToast } from './components/UnsavedToast';
 import { SkillWritingToast, SkillWritingState } from './components/SkillWritingToast';
@@ -225,6 +226,20 @@ export const App: React.FC = () => {
 
   const [activeWorkspaceRoot, setActiveWorkspaceRoot] = useState<string>('');
   const [activeWorkspaceName, setActiveWorkspaceName] = useState<string>('');
+  const [activeArtifact, setActiveArtifact] = useState<Artifact | null>(null);
+  const [canvasWidth, setCanvasWidth] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('grokki_canvas_width');
+      if (saved) {
+        const parsed = parseInt(saved, 10);
+        if (parsed >= 380 && parsed <= (typeof window !== 'undefined' ? window.innerWidth - 100 : 2000)) {
+          return parsed;
+        }
+      }
+    } catch (_) {}
+    return typeof window !== 'undefined' ? Math.min(960, Math.max(520, Math.round(window.innerWidth * 0.48))) : 600;
+  });
+  const [isCanvasResizing, setIsCanvasResizing] = useState(false);
 
   useEffect(() => {
     if (window.jarvisAPI?.getWorkspaceRoot) {
@@ -437,9 +452,9 @@ export const App: React.FC = () => {
     document.body.style.fontFamily = chosenFont;
 
     const isDark = config.dashboardTheme === 'dark';
-    const bg = (config.darkBgColor || '#070708').trim();
-    const fg = (config.darkFgColor || '#FFFFFF').trim();
-    const accent = (config.darkAccentColor || '#2F71E3').trim();
+    const bg = (isDark ? (config.darkBgColor || '#070708') : (config.lightBgColor || '#FFFFFF')).trim();
+    const fg = (isDark ? (config.darkFgColor || '#FFFFFF') : (config.lightFgColor || '#111827')).trim();
+    const accent = (isDark ? (config.darkAccentColor || '#2F71E3') : (config.lightAccentColor || '#2F71E3')).trim();
     const strongContrast = config.uiContrast === 'strong';
 
     let styleEl = document.getElementById('grokki-appearance-overrides') as HTMLStyleElement | null;
@@ -464,12 +479,34 @@ export const App: React.FC = () => {
       `
       : '';
 
+    const customLightCss = !isDark && bg && bg.toLowerCase() !== '#ffffff'
+      ? `
+        html.light body,
+        html.light .bg-white,
+        html.light .bg-\\[\\#f8f9fc\\] {
+          background-color: ${bg} !important;
+        }
+        html.light .bg-gray-50,
+        html.light .bg-gray-100 {
+          background-color: color-mix(in srgb, ${bg} 92%, #000000 8%) !important;
+        }
+      `
+      : '';
+
     const customFgCss = isDark && fg && fg.toLowerCase() !== '#ffffff'
       ? `
         html.dark body,
         html.dark .dark\\:text-gray-100,
         html.dark .dark\\:text-zinc-100,
         html.dark .dark\\:text-white {
+          color: ${fg} !important;
+        }
+      `
+      : !isDark && fg && fg.toLowerCase() !== '#111827'
+      ? `
+        html.light body,
+        html.light .text-gray-900,
+        html.light .text-gray-800 {
           color: ${fg} !important;
         }
       `
@@ -501,6 +538,7 @@ export const App: React.FC = () => {
     styleEl.textContent = `
       body, .font-sans { font-family: ${chosenFont} !important; }
       ${customDarkCss}
+      ${customLightCss}
       ${customFgCss}
       ${customAccentCss}
       ${contrastCss}
@@ -514,6 +552,10 @@ export const App: React.FC = () => {
     config.darkBgColor,
     config.darkFgColor,
     config.darkAccentColor,
+    config.lightThemePreset,
+    config.lightBgColor,
+    config.lightFgColor,
+    config.lightAccentColor,
   ]);
 
   // Global capture listener: open any <a> link in the user's external system browser
@@ -1337,7 +1379,7 @@ export const App: React.FC = () => {
         {/* Tab Panels + Right Sidebar Row (Real layout sibling, curved both sides, zero overlay) */}
         <div className="flex-1 min-h-0 flex flex-row overflow-hidden">
         <main id="grokki-main-scroll" className={`flex-1 min-w-0 min-h-0 rounded-tl-2xl ${
-          isRightPaneOpen && activeTab === 'chat' ? 'rounded-tr-2xl border-r' : ''
+          (isRightPaneOpen || Boolean(activeArtifact)) && activeTab === 'chat' ? 'rounded-tr-2xl border-r' : ''
         } border-t border-l border-gray-200/80 dark:border-white/[0.08] bg-white dark:bg-[#070709] ${
           activeTab === 'chat' || activeTab === 'images' || activeTab === 'office'
             ? 'h-full flex flex-col relative overflow-hidden p-0'
@@ -1387,6 +1429,8 @@ export const App: React.FC = () => {
                 onSplit={setSplitMode}
                 isRightPaneOpen={isRightPaneOpen}
                 onToggleRightPane={(open) => setIsRightPaneOpen((prev) => (open !== undefined ? open : !prev))}
+                activeArtifact={activeArtifact}
+                onOpenArtifact={setActiveArtifact}
               />
             )}
             </div>
@@ -1583,6 +1627,20 @@ export const App: React.FC = () => {
               onWidthChange={setRightPaneWidth}
               isResizing={isRightPaneResizing}
               onResizingChange={setIsRightPaneResizing}
+            />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {activeArtifact && activeTab === 'chat' && (
+            <ArtifactCanvasPane
+              artifact={activeArtifact}
+              onClose={() => setActiveArtifact(null)}
+              isDark={theme === 'dark'}
+              width={canvasWidth}
+              onWidthChange={setCanvasWidth}
+              isResizing={isCanvasResizing}
+              onResizingChange={setIsCanvasResizing}
             />
           )}
         </AnimatePresence>

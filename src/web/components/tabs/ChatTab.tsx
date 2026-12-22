@@ -279,6 +279,8 @@ interface ChatTabProps {
   onSelectSplitConversation?: (id: string) => void;
   isRightPaneOpen?: boolean;
   onToggleRightPane?: (open?: boolean) => void;
+  activeArtifact?: Artifact | null;
+  onOpenArtifact?: (artifact: Artifact | null) => void;
 }
 
 interface SlashCommand {
@@ -670,7 +672,7 @@ function formatRichMarkdownHtml(rawContent: string, grounding?: GroundingMetadat
     const rawThought = thinkMatch[1].trim();
     if (rawThought) {
       const parsedThought = marked.parse(rawThought, { breaks: true, gfm: true }) as string;
-      thinkHtml = `<details class="grokki-think-accordion"><summary class="grokki-think-summary"><svg class="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a8 8 0 0 0-8 8c0 3 2 5.5 5 7v3h6v-3c3-1.5 5-4 5-7a8 8 0 0 0-8-8z"></path><path d="M9 22h6"></path></svg><span>DeepSeek Reasoning &amp; Thought Process</span><span class="grokki-think-badge">Thinking</span></summary><div class="grokki-think-body">${parsedThought}</div></details>`;
+      thinkHtml = `<details class="grokki-think-accordion"><summary class="grokki-think-summary"><span>Thought process</span><svg class="grokki-think-chevron w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></summary><div class="grokki-think-body">${parsedThought}</div></details>`;
     }
     contentToRender = rawContent.replace(/<think>[\s\S]*?<\/think>/i, '').trim();
   }
@@ -1595,27 +1597,29 @@ const AgentStepRow: React.FC<{
     const isEditingLive = /^Editing\s+/i.test(detail);
     const labelText = isEditingLive ? 'Editing' : (isRunning ? 'Thinking' : 'Thought');
     const restDetail = isEditingLive ? detail.replace(/^Editing\s+/i, '') : detail;
-    const thoughtText = result?.message;
+    const thoughtText = typeof result?.message === 'string'
+      ? result.message.replace(/<\/?think>/gi, '').trim()
+      : result?.message;
     return (
       <div className="flex flex-col py-0.5 font-sans">
         <div
           className={`flex items-center flex-wrap gap-1.5 text-[13px] leading-relaxed select-none ${thoughtText ? 'cursor-pointer group' : ''}`}
           onClick={thoughtText ? onToggleExpand : undefined}
         >
-          <span className={isRunning ? 'text-sky-400 font-medium' : 'text-neutral-400 dark:text-neutral-400'}>
+          <span className={isRunning ? 'text-sky-600 dark:text-sky-400 font-medium' : 'text-gray-500 dark:text-neutral-400'}>
             {labelText}
           </span>
-          <span className={`${isEditingLive ? 'font-mono' : ''} text-[12px] break-all ${isRunning ? 'grokki-shine-text' : (isEditingLive ? 'text-neutral-100' : 'text-neutral-300 dark:text-neutral-300')}`}>
+          <span className={`${isEditingLive ? 'font-mono' : ''} text-[12px] break-all ${isRunning ? 'grokki-shine-text' : (isEditingLive ? 'text-gray-900 dark:text-neutral-100' : 'text-gray-600 dark:text-neutral-300')}`}>
             {restDetail}
           </span>
           {thoughtText && (
-            <span className={`text-neutral-500 group-hover:text-neutral-300 font-mono text-[12px] transition-transform ${isExpanded ? 'rotate-90' : ''}`}>
+            <span className={`text-gray-400 dark:text-neutral-500 group-hover:text-gray-700 dark:group-hover:text-neutral-300 font-mono text-[12px] transition-transform ${isExpanded ? 'rotate-90' : ''}`}>
               &gt;
             </span>
           )}
         </div>
         {isExpanded && thoughtText && (
-          <div className="mt-1 mb-2 p-2.5 rounded bg-black/40 backdrop-blur-md border border-white/10 font-mono text-[11.5px] text-neutral-300 overflow-x-auto">
+          <div className="grokki-think-body mt-1 mb-2">
             <div className="whitespace-pre-wrap break-words">{thoughtText}</div>
           </div>
         )}
@@ -1793,6 +1797,8 @@ export const ChatTab = React.memo<ChatTabProps>(({
   onSelectSplitConversation,
   isRightPaneOpen: externalRightPaneOpen,
   onToggleRightPane,
+  activeArtifact: externalActiveArtifact,
+  onOpenArtifact,
 }) => {
   const messages = activeConversation.messages;
   const [inputValue, setInputValue] = useState('');
@@ -2144,7 +2150,9 @@ export const ChatTab = React.memo<ChatTabProps>(({
     setEditingMessageId(null);
     setEditingContent('');
   }, [activeConversation.id]);
-  const [activeArtifact, setActiveArtifact] = useState<Artifact | null>(null);
+  const [internalActiveArtifact, setInternalActiveArtifact] = useState<Artifact | null>(null);
+  const activeArtifact = onOpenArtifact ? (externalActiveArtifact ?? null) : internalActiveArtifact;
+  const setActiveArtifact = onOpenArtifact || setInternalActiveArtifact;
   const [canvasWidth, setCanvasWidth] = useState<number>(() => {
     try {
       const saved = localStorage.getItem('grokki_canvas_width');
@@ -2552,6 +2560,27 @@ export const ChatTab = React.memo<ChatTabProps>(({
     }
   }, [activeBrain, config.ollamaEndpoint, config.omnirouteEndpoint, config.omnirouteApiKey]);
 
+  // Always sync installed local GGUF models on mount so Chat dropdown shows them immediately
+  useEffect(() => {
+    let cancelled = false;
+    window.jarvisAPI?.getGrokkiLocalStatus?.()
+      .then((res) => {
+        if (cancelled || !res?.models) return;
+        const names = res.models.map((m: any) => m.fileName).filter(Boolean);
+        const prev = config.cachedProviderModels?.grokki_local || [];
+        if (names.length !== prev.length || names.some((n: string, i: number) => n !== prev[i])) {
+          onChangeConfig?.({
+            cachedProviderModels: {
+              ...(config.cachedProviderModels || {}),
+              grokki_local: names,
+            },
+          });
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
   const handleSelectModel = useCallback((selectedVal: string) => {
     if (selectedVal === '__switch_brain__' || selectedVal === 'no_models') {
       onNavigateTab('ai');
@@ -2564,7 +2593,14 @@ export const ChatTab = React.memo<ChatTabProps>(({
     if (window.jarvisAPI?.saveConfig) {
       window.jarvisAPI.saveConfig(patch);
     }
-  }, [currentBrainInfo.modelField, onChangeConfig, onNavigateTab]);
+    if (activeBrain === 'grokki_local' && selectedVal && window.jarvisAPI?.startGrokkiLocalModel) {
+      window.jarvisAPI
+        .startGrokkiLocalModel(selectedVal, {
+          contextSize: config.grokkiLocalContextSize ?? 8192,
+        })
+        .catch(() => {});
+    }
+  }, [activeBrain, currentBrainInfo.modelField, config.grokkiLocalContextSize, onChangeConfig, onNavigateTab]);
 
   const modelOptions: GlideSelectOption[] = useMemo(() => {
     const BrainLogo = currentBrainInfo.Logo;
@@ -2609,6 +2645,60 @@ export const ChatTab = React.memo<ChatTabProps>(({
           <span className="flex items-center gap-1.5 text-sky-400 font-semibold text-[11px]">
             <Sliders className="w-3.5 h-3.5 shrink-0 text-sky-400" />
             <span>+ Install more in AI Models...</span>
+          </span>
+        ),
+        tag: 'Settings',
+      });
+      return opts;
+    }
+
+    if (activeBrain === 'grokki_local') {
+      const localInstalled = Array.from(
+        new Set(
+          [
+            ...(config.cachedProviderModels?.grokki_local || []),
+            ...(config.grokkiLocalModel ? [config.grokkiLocalModel] : []),
+          ].filter(Boolean)
+        )
+      );
+      if (localInstalled.length === 0) {
+        return [
+          {
+            value: 'no_models',
+            label: (
+              <span className="flex items-center gap-1.5 text-amber-400 font-semibold text-[11px]">
+                <Sliders className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                <span>No local models installed (Download in Providers)</span>
+              </span>
+            ),
+            tag: 'Install',
+          },
+        ];
+      }
+
+      localInstalled.forEach((m) => {
+        const modelId = typeof m === 'string' ? m : (m as any).value || (m as any).id;
+        if (!modelId || map.has(modelId)) return;
+        const shortName = modelId.includes('__') ? modelId.split('__').pop() || modelId : modelId;
+        map.set(modelId, {
+          value: modelId,
+          label: (
+            <span className="flex items-center gap-1.5 truncate max-w-[260px] text-[11px]">
+              <HuggingFaceLogo className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{shortName}</span>
+            </span>
+          ),
+          tag: 'Local',
+        });
+      });
+
+      const opts: GlideSelectOption[] = Array.from(map.values());
+      opts.push({
+        value: '__switch_brain__',
+        label: (
+          <span className="flex items-center gap-1.5 text-sky-400 font-semibold text-[11px]">
+            <Sliders className="w-3.5 h-3.5 shrink-0 text-sky-400" />
+            <span>Configure AI Brains...</span>
           </span>
         ),
         tag: 'Settings',
@@ -2698,7 +2788,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
     });
 
     return opts;
-  }, [activeBrain, config.cachedProviderModels, currentBrainInfo.Logo, currentModelValue]);
+  }, [activeBrain, config.cachedProviderModels, config.grokkiLocalModel, currentBrainInfo.Logo, currentModelValue]);
 
   const renderModelSelector = (placement: 'top' | 'bottom' = 'top', align: 'left' | 'right' = 'left') => {
     const isDark =
@@ -5307,32 +5397,40 @@ export const ChatTab = React.memo<ChatTabProps>(({
 
   const suggestions = [
     {
-      title: 'Windows Health & Diagnostics',
-      desc: 'Check CPU load, NVIDIA GPU temp, and system memory.',
+      title: 'System Health',
+      desc: 'CPU, GPU temp & memory',
       prompt: '/status',
       icon: Activity,
-      badge: '/status',
     },
     {
-      title: 'System Storage & Cleanup',
-      desc: 'Clear temporary cache and check drive free space.',
+      title: 'Storage Cleanup',
+      desc: 'Clear cache & check disk space',
       prompt: '/clean',
       icon: Trash2,
-      badge: '/clean',
     },
     {
-      title: 'Google Calendar & Agenda',
-      desc: "Retrieve today's schedule and pending deadlines.",
+      title: "Today's Agenda",
+      desc: 'Calendar events & deadlines',
       prompt: 'What meetings and events do I have on Google Calendar today?',
       icon: Calendar,
-      badge: 'Agenda',
     },
     {
-      title: 'Clean Fullscreen Screenshot',
-      desc: 'Capture screen directly to Desktop and Clipboard.',
+      title: 'Screenshot',
+      desc: 'Capture screen to clipboard',
       prompt: '/screenshot',
       icon: Camera,
-      badge: '/screenshot',
+    },
+    {
+      title: 'Tech Briefing',
+      desc: "Summarize today's top news",
+      prompt: "Give me a concise briefing of today's top tech news.",
+      icon: Globe,
+    },
+    {
+      title: 'Code Assistant',
+      desc: 'Debug, refactor, or explain',
+      prompt: 'Help me debug or refactor a piece of code. Ask me to share it.',
+      icon: Code2,
     },
   ];
 
@@ -5443,46 +5541,34 @@ export const ChatTab = React.memo<ChatTabProps>(({
 
     return (
       <div
-        className={`absolute left-0 right-0 p-1.5 bg-white/95 dark:bg-[#12131a]/95 backdrop-blur-xl border border-gray-200 dark:border-[#202330] rounded-2xl z-50 max-h-72 overflow-y-auto flex flex-col gap-0.5 animate-in fade-in duration-150 ${positionClasses}`}
+        className={`absolute left-0 right-0 p-1 bg-white/95 dark:bg-[#12131a]/95 backdrop-blur-xl border border-gray-200 dark:border-[#202330] rounded-xl z-50 max-h-60 overflow-y-auto flex flex-col gap-0.5 animate-in fade-in duration-150 ${positionClasses}`}
       >
-        <div className="flex items-center justify-between px-2.5 py-1.5 text-[10.5px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider border-b border-gray-100 dark:border-[#1e2029]">
-          <span className='text-[10px]'>Direct Actions & Slash Commands</span>
-          <span className="font-mono text-[9px] lowercase bg-gray-100 dark:bg-[#1a1c24] px-1.5 py-0.5 rounded text-gray-500">
-            ↑↓ navigate • enter select
+        <div className="flex items-center justify-between px-2 py-1 text-[10px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider border-b border-gray-100 dark:border-[#1e2029]">
+          <span>Slash Commands</span>
+          <span className="font-mono text-[9px] lowercase text-gray-400 dark:text-gray-500">
+            ↑↓ navigate · enter select
           </span>
         </div>
-        <div className="flex flex-col gap-0.5 pt-1">
+        <div className="flex flex-col gap-0.5 pt-0.5">
           {filteredSlashCommands.map((cmd, idx) => {
-            const Icon = cmd.icon;
             const isSelected = idx === slashIndex;
             return (
               <div
                 key={cmd.name}
                 onClick={() => handleSelectSlashCommand(cmd)}
                 onMouseEnter={() => setSlashIndex(idx)}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-left cursor-pointer transition-all ${
+                className={`flex items-baseline gap-2.5 px-2.5 py-1.5 rounded-lg text-left cursor-pointer transition-colors ${
                   isSelected
-                    ? 'bg-gray-100 dark:bg-[#1f212d] text-gray-900 dark:text-white shadow-xs'
+                    ? 'bg-gray-100 dark:bg-[#1f212d] text-gray-900 dark:text-white'
                     : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-[#161822]'
                 }`}
               >
-                <div
-                  className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                    isSelected
-                      ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900'
-                      : 'bg-gray-100 dark:bg-[#1a1c24] text-gray-500'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                </div>
-                <div className="flex items-baseline gap-2 min-w-0 flex-1">
-                  <span className="font-mono font-bold text-xs text-gray-900 dark:text-white flex-shrink-0">
-                    /{cmd.name}
-                  </span>
-                  <span className="text-[11.5px] text-gray-500 dark:text-gray-400 truncate">
-                    {cmd.desc}
-                  </span>
-                </div>
+                <span className="font-mono font-semibold text-[11.5px] text-gray-900 dark:text-white flex-shrink-0">
+                  /{cmd.name}
+                </span>
+                <span className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                  {cmd.desc}
+                </span>
               </div>
             );
           })}
@@ -5838,20 +5924,20 @@ export const ChatTab = React.memo<ChatTabProps>(({
 
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 dark:bg-black/75 backdrop-blur-xs p-4 animate-in fade-in duration-150"
         onClick={() => setRevertModalTarget(null)}
       >
         <div
-          className="relative w-full max-w-[480px] bg-[#131317] border border-white/10 rounded-2xl shadow-2xl p-6 text-neutral-200"
+          className="relative w-full max-w-[480px] bg-white dark:bg-[#131317] border border-gray-200 dark:border-white/10 rounded-2xl shadow-2xl p-6 text-gray-800 dark:text-neutral-200"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
           <div className="flex items-center justify-between pb-1">
-            <h3 className="text-[17px] font-semibold text-white tracking-tight">Confirm Undo</h3>
+            <h3 className="text-[17px] font-semibold text-gray-900 dark:text-white tracking-tight">Confirm Undo</h3>
             <button
               type="button"
               onClick={() => setRevertModalTarget(null)}
-              className="text-neutral-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer bg-transparent border-none"
+              className="text-gray-400 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white p-1 rounded-lg transition-colors cursor-pointer bg-transparent border-none"
               aria-label="Close"
             >
               <X className="w-4 h-4" />
@@ -5859,7 +5945,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
           </div>
 
           {/* Subtitle */}
-          <p className="text-[13px] text-neutral-400 mt-2 mb-4 leading-normal">
+          <p className="text-[13px] text-gray-500 dark:text-neutral-400 mt-2 mb-4 leading-normal">
             Confirming this undo action will make the following changes:
           </p>
 
@@ -5872,13 +5958,14 @@ export const ChatTab = React.memo<ChatTabProps>(({
               <div
                 className={`w-4 h-4 rounded-[4px] flex items-center justify-center transition-colors ${
                   revertFileChangesChecked
-                    ? 'bg-[#2f71e3] text-white'
-                    : 'border border-neutral-600 bg-neutral-800/80 group-hover:border-neutral-500'
+                    ? 'bg-blue-600 text-white'
+                    : 'border border-gray-300 dark:border-neutral-600 bg-gray-100 dark:bg-neutral-800/80 group-hover:border-gray-400 dark:group-hover:border-neutral-500'
                 }`}
+                style={revertFileChangesChecked ? { backgroundColor: 'var(--grokki-accent, #2f71e3)' } : undefined}
               >
                 {revertFileChangesChecked && <Check className="w-3 h-3 stroke-[3]" />}
               </div>
-              <span className="text-[13.5px] font-medium text-neutral-200">Revert file changes</span>
+              <span className="text-[13.5px] font-medium text-gray-800 dark:text-neutral-200">Revert file changes</span>
             </label>
           ) : null}
 
@@ -5887,12 +5974,12 @@ export const ChatTab = React.memo<ChatTabProps>(({
             <div className="flex flex-col gap-1 max-h-[220px] overflow-y-auto pr-1 my-2 custom-scrollbar">
               {revertFiles.map((file) => (
                 <div key={file.path} className="flex flex-col">
-                  <div className="flex items-center justify-between py-1 px-1 rounded-lg hover:bg-white/[0.03] transition-colors group">
+                  <div className="flex items-center justify-between py-1 px-1 rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.03] transition-colors group">
                     <div className="flex items-center gap-2 min-w-0 flex-1">
                       <span className="shrink-0 flex items-center justify-start w-5">
                         {getFileBadge(file.path)}
                       </span>
-                      <span className="text-[13px] text-neutral-200 font-mono truncate" title={file.path}>
+                      <span className="text-[13px] text-gray-800 dark:text-neutral-200 font-mono truncate" title={file.path}>
                         {file.fileName}
                       </span>
                       {file.isNew ? (
@@ -5902,10 +5989,10 @@ export const ChatTab = React.memo<ChatTabProps>(({
                       ) : (
                         <span className="font-mono text-[12px] flex items-center gap-1.5 ml-2">
                           {file.addedLines > 0 && (
-                            <span className="text-[#22c55e]">+{file.addedLines}</span>
+                            <span className="text-emerald-600 dark:text-[#22c55e]">+{file.addedLines}</span>
                           )}
                           {file.removedLines > 0 && (
-                            <span className="text-[#ef4444]">-{file.removedLines}</span>
+                            <span className="text-rose-600 dark:text-[#ef4444]">-{file.removedLines}</span>
                           )}
                         </span>
                       )}
@@ -5915,7 +6002,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
                       <button
                         type="button"
                         onClick={() => setViewingDiffFile(viewingDiffFile === file.path ? null : file.path)}
-                        className="px-3 py-1 text-[11.5px] font-medium rounded-lg bg-[#252528] hover:bg-[#303035] text-neutral-200 hover:text-white border border-white/5 transition-colors cursor-pointer shrink-0 ml-auto"
+                        className="px-3 py-1 text-[11.5px] font-medium rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-[#252528] dark:hover:bg-[#303035] text-gray-700 hover:text-gray-900 dark:text-neutral-200 dark:hover:text-white border border-gray-200 dark:border-white/5 transition-colors cursor-pointer shrink-0 ml-auto"
                       >
                         {viewingDiffFile === file.path ? 'Hide Diff' : 'View Diff'}
                       </button>
@@ -5923,24 +6010,24 @@ export const ChatTab = React.memo<ChatTabProps>(({
                   </div>
 
                   {viewingDiffFile === file.path && (
-                    <div className="my-1.5 p-2.5 rounded-lg bg-[#0d0f17] border border-white/10 font-mono text-[11px] max-h-[160px] overflow-y-auto leading-relaxed custom-scrollbar select-text">
+                    <div className="my-1.5 p-2.5 rounded-lg bg-gray-50 dark:bg-[#0d0f17] border border-gray-200 dark:border-white/10 font-mono text-[11px] max-h-[160px] overflow-y-auto leading-relaxed custom-scrollbar select-text">
                       {file.diff ? (
                         file.diff.split('\n').map((line, lIdx) => (
                           <div
                             key={lIdx}
                             className={
                               line.startsWith('+') && !line.startsWith('+++')
-                                ? 'text-[#22c55e] bg-emerald-950/20 px-1 rounded-xs'
+                                ? 'text-emerald-700 dark:text-[#22c55e] bg-emerald-500/10 dark:bg-emerald-950/20 px-1 rounded-xs'
                                 : line.startsWith('-') && !line.startsWith('---')
-                                ? 'text-[#ef4444] bg-rose-950/20 px-1 rounded-xs'
-                                : 'text-neutral-400 px-1'
+                                ? 'text-rose-700 dark:text-[#ef4444] bg-rose-500/10 dark:bg-rose-950/20 px-1 rounded-xs'
+                                : 'text-gray-600 dark:text-neutral-400 px-1'
                             }
                           >
                             {line}
                           </div>
                         ))
                       ) : (
-                        <div className="text-neutral-500 italic px-1">No diff preview available for this file.</div>
+                        <div className="text-gray-400 dark:text-neutral-500 italic px-1">No diff preview available for this file.</div>
                       )}
                     </div>
                   )}
@@ -5948,7 +6035,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
               ))}
             </div>
           ) : (
-            <div className="py-3 px-3 rounded-lg bg-neutral-900/50 border border-white/5 text-[13px] text-neutral-400">
+            <div className="py-3 px-3 rounded-lg bg-gray-50 dark:bg-neutral-900/50 border border-gray-200 dark:border-white/5 text-[13px] text-gray-600 dark:text-neutral-400">
               No files were modified by the assistant after this message. Reverting will roll the conversation back to this point and restore your draft in the input.
             </div>
           )}
@@ -5958,14 +6045,15 @@ export const ChatTab = React.memo<ChatTabProps>(({
             <button
               type="button"
               onClick={() => setRevertModalTarget(null)}
-              className="px-4 py-2 text-[13.5px] font-medium text-neutral-400 hover:text-white transition-colors cursor-pointer bg-transparent border-none"
+              className="px-4 py-2 text-[13.5px] font-medium text-gray-500 hover:text-gray-900 dark:text-neutral-400 dark:hover:text-white transition-colors cursor-pointer bg-transparent border-none"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleConfirmRevert}
-              className="px-5 py-2.5 text-[13.5px] font-medium text-white bg-[#2f71e3] hover:bg-[#2563eb] rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shadow-sm border-none"
+              style={{ backgroundColor: 'var(--grokki-accent, #2f71e3)' }}
+              className="px-5 py-2.5 text-[13.5px] font-medium text-white hover:opacity-90 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shadow-sm border-none"
             >
               <span>Confirm</span>
               <CornerDownLeft className="w-3.5 h-3.5" />
@@ -5978,15 +6066,13 @@ export const ChatTab = React.memo<ChatTabProps>(({
 
   return (
     <WarmTooltipGroup delay={400} warmWindow={300} travel={320} lean={false}>
+    <div className="flex h-full w-full min-w-0 overflow-hidden">
     <div
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      style={{
-        paddingRight: activeArtifact ? `${canvasWidth}px` : undefined,
-      }}
-      className={`relative flex flex-col h-full w-full justify-between pb-3 px-6 pt-0 ${
+      className={`relative flex flex-col flex-1 min-w-0 h-full justify-between pb-3 px-6 pt-0 ${
         isCanvasResizing || isRightPaneResizing ? 'transition-none select-none' : 'transition-all duration-200'
       }`}
     >
@@ -6811,16 +6897,13 @@ export const ChatTab = React.memo<ChatTabProps>(({
                 transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
                 className="w-full mt-6 text-left relative z-10 overflow-hidden"
               >
-                <div className="flex items-center justify-between mb-2 px-1">
+                <div className="flex items-center mb-2 px-1">
                   <span className="text-[10px] font-semibold text-gray-400 dark:text-gray-500 tracking-wider uppercase">
-                    Suggestions & Commands
-                  </span>
-                  <span className="text-[9.5px] font-mono text-gray-400 dark:text-gray-600">
-                    Click to execute
+                    Suggestions
                   </span>
                 </div>
 
-                <div className="w-full rounded-xl border border-gray-200/80 dark:border-white/[0.08] bg-white/70 dark:bg-[#0e0f14]/85 backdrop-blur-md overflow-hidden divide-y divide-gray-100 dark:divide-white/[0.04] shadow-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {suggestions.map((item, idx) => {
                     const IconComponent = item.icon;
                     return (
@@ -6828,26 +6911,16 @@ export const ChatTab = React.memo<ChatTabProps>(({
                         key={idx}
                         type="button"
                         onClick={() => handleSendMessage(item.prompt)}
-                        className="w-full flex items-center justify-between px-3.5 py-2.5 text-left transition-colors duration-150 hover:bg-gray-100/80 dark:hover:bg-white/[0.04] group cursor-pointer border-none bg-transparent"
+                        className="flex items-center gap-2.5 px-3 py-3 rounded-lg border border-gray-200/80 dark:border-white/[0.08] bg-white/70 dark:bg-[#0e0f14]/85 backdrop-blur-md text-left transition-all duration-150 hover:bg-gray-100/80 dark:hover:bg-white/[0.05] hover:border-gray-300 dark:hover:border-white/15 group cursor-pointer shadow-xs min-w-0"
                       >
-                        <div className="flex items-center gap-3 min-w-0 pr-2">
-                          <div className="w-7 h-7 rounded-md bg-gray-100/90 dark:bg-white/[0.04] border border-gray-200/80 dark:border-white/[0.06] flex items-center justify-center text-gray-500 dark:text-gray-400 group-hover:text-gray-950 dark:group-hover:text-white group-hover:border-gray-300 dark:group-hover:border-white/20 transition-all shrink-0">
-                            <IconComponent className="w-3.5 h-3.5 stroke-[2.2]" />
+                        <IconComponent className="w-[19px] h-[19px] mx-0.5 text-gray-500 dark:text-gray-400 group-hover:text-gray-950 dark:group-hover:text-white transition-colors shrink-0 stroke-[2]" />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[11.5px] font-medium text-gray-800 dark:text-gray-200 group-hover:text-gray-950 dark:group-hover:text-white tracking-[-0.01em] truncate transition-colors">
+                            {item.title}
                           </div>
-                          <div className="min-w-0">
-                            <div className="text-[12.5px] font-medium text-gray-800 dark:text-gray-200 group-hover:text-gray-950 dark:group-hover:text-white tracking-[-0.01em] truncate transition-colors">
-                              {item.title}
-                            </div>
-                            <div className="text-[11px] text-gray-400 dark:text-gray-500 group-hover:text-gray-500 dark:group-hover:text-gray-400 truncate transition-colors">
-                              {item.desc}
-                            </div>
+                          <div className="text-[10.5px] text-gray-400 dark:text-gray-500 group-hover:text-gray-500 dark:group-hover:text-gray-400 truncate transition-colors">
+                            {item.desc}
                           </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="font-mono text-[9px] text-gray-400 dark:text-gray-500 group-hover:text-gray-700 dark:group-hover:text-gray-300 px-1.5 py-0.5 rounded border border-gray-200/70 dark:border-white/[0.06] bg-gray-50/80 dark:bg-white/[0.02] group-hover:border-gray-300 dark:group-hover:border-white/15 transition-colors">
-                            {item.badge}
-                          </span>
                         </div>
                       </button>
                     );
@@ -7843,9 +7916,9 @@ export const ChatTab = React.memo<ChatTabProps>(({
         )}
       </AnimatePresence>
 
-      {/* Interactive Artifacts / Canvas Split Pane */}
+      {/* Interactive Artifacts / Canvas Split Pane (rendered at App shell level when onOpenArtifact is provided) */}
       <AnimatePresence>
-        {activeArtifact && (
+        {activeArtifact && !onOpenArtifact && (
           <ArtifactCanvasPane
             artifact={activeArtifact}
             onClose={() => setActiveArtifact(null)}
@@ -7857,6 +7930,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
           />
         )}
       </AnimatePresence>
+    </div>
 
       {/* Big Scale Image Zoom Lightbox Modal */}
       <ImageLightboxModal

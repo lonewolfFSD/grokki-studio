@@ -1444,9 +1444,7 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
         : (config.grokkiLocalContextSize !== undefined ? config.grokkiLocalContextSize : 8192);
       const res = await window.jarvisAPI.startGrokkiLocalModel(fileName, { contextSize: ctxSize });
       if (res?.success) {
-        if (cfg.grokkiLocalModel !== fileName) {
-          setField('grokkiLocalModel', fileName);
-        }
+        onChangeConfig({ provider: 'grokki_local', grokkiLocalModel: fileName });
         await refreshGrokkiLocalStatus();
       } else {
         setGrokkiLocalError(res?.error || 'Failed to start local model.');
@@ -2823,9 +2821,6 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
             (val) => {
               if (providerId === 'grokki_local') {
                 onChangeConfig({ provider: 'grokki_local', grokkiLocalModel: val });
-                if (val && grokkiLocalStatus.runtimeInstalled) {
-                  handleStartLocalModel(val);
-                }
               } else {
                 setField(detail.modelField, val);
               }
@@ -3124,10 +3119,7 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
                   <div
                     key={m.fileName}
                     onClick={() => {
-                      setField('grokkiLocalModel', m.fileName);
-                      if (grokkiLocalStatus.runtimeInstalled && !isLoaded) {
-                        handleStartLocalModel(m.fileName);
-                      }
+                      onChangeConfig({ provider: 'grokki_local', grokkiLocalModel: m.fileName });
                     }}
                     className={`flex items-center justify-between gap-3 px-4 py-3 cursor-pointer transition-colors ${
                       isSelected ? 'bg-gray-50 dark:bg-[#161822]' : 'hover:bg-gray-50 dark:hover:bg-[#161822]'
@@ -3981,7 +3973,17 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
                 <button type="button" onClick={() => setCategory('free')} className={categoryTabClass('free')}>
                   <span>Free Providers</span>
                 </button>
-                <button type="button" onClick={() => setCategory('local')} className={categoryTabClass('local')}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategory('local');
+                    const targetModel = cfg.grokkiLocalModel || grokkiLocalStatus.activeModel || grokkiLocalStatus.models[0]?.fileName || '';
+                    if (targetModel && config.provider !== 'grokki_local') {
+                      onChangeConfig({ provider: 'grokki_local', grokkiLocalModel: targetModel });
+                    }
+                  }}
+                  className={categoryTabClass('local')}
+                >
                   <span>Local Providers</span>
                 </button>
               </div>

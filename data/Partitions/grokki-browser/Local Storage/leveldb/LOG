@@ -1,3 +1,4 @@
-2026/11/18-08:33:32.033 2320 Reusing MANIFEST E:\Assistant AI\data\Partitions\grokki-browser\Local Storage\leveldb/MANIFEST-000001
-2026/11/18-08:33:32.053 2320 Recovering log #7
-2026/11/18-08:33:32.054 2320 Reusing old log E:\Assistant AI\data\Partitions\grokki-browser\Local Storage\leveldb/000007.log 
+2026/12/22-11:26:40.702 5acc Reusing MANIFEST E:\Assistant AI\data\Partitions\grokki-browser\Local Storage\leveldb/MANIFEST-000001
+2026/12/22-11:26:40.712 5acc Recovering log #10
+2026/12/22-11:26:40.713 5acc Reusing old log E:\Assistant AI\data\Partitions\grokki-browser\Local Storage\leveldb/000010.log 
+2026/12/22-11:26:40.714 5acc Delete type=2 #11

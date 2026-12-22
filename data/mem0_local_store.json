@@ -694,5 +694,54 @@
     "category": "agent",
     "mode": "agent",
     "created_at": 1794937663004
+  },
+  {
+    "id": "mem_1797914629642_4zr5",
+    "memory": "User is in Guwahati",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1797914629642
+  },
+  {
+    "id": "mem_1797914629642_p3zj",
+    "memory": "User is looking for an AI assistant",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1797914629642
+  },
+  {
+    "id": "mem_1797914629642_2r6c",
+    "memory": "User prefers friendly and approachable tone",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1797914629642
+  },
+  {
+    "id": "mem_1797921887662_n0fr",
+    "memory": "Workspace is currently empty",
+    "category": "agent",
+    "mode": "agent",
+    "created_at": 1797921887662
+  },
+  {
+    "id": "mem_1797924446248_vpj1",
+    "memory": "User needs a dental clinic website",
+    "category": "agent",
+    "mode": "agent",
+    "created_at": 1797924446248
+  },
+  {
+    "id": "mem_1797924446248_bn36",
+    "memory": "User requires professional and modern design",
+    "category": "agent",
+    "mode": "agent",
+    "created_at": 1797924446248
+  },
+  {
+    "id": "mem_1797924446248_weu7",
+    "memory": "User wants multiple pages (home, about, services, contact)",
+    "category": "agent",
+    "mode": "agent",
+    "created_at": 1797924446248
   }
 ]

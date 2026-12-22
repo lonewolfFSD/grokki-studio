@@ -16,6 +16,7 @@ export interface BranchedMenuChild {
   value: string;
   label: ReactNode;
   icon?: ReactNode | IconSvgElement;
+  meta?: ReactNode;
   actions?: ReactNode;
   onDoubleClick?: (e: React.MouseEvent) => void;
 }
@@ -155,12 +156,31 @@ const BranchedKidRow: React.FC<{
         ) : null}
         <span className="truncate whitespace-nowrap">{kid.label}</span>
       </div>
-      {kid.actions ? (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="flex items-center gap-0.5 opacity-0 group-hover/kid:opacity-100 has-[[data-menu-open=true]]:opacity-100 transition-opacity flex-shrink-0"
-        >
-          {kid.actions}
+      {(kid.meta || kid.actions) ? (
+        <div className="flex items-center flex-shrink-0">
+          {kid.meta ? (
+            <span
+              className={`text-[12px] font-semibold tabular-nums text-gray-400 dark:text-zinc-500 whitespace-nowrap select-none pr-1 ${
+                kid.actions
+                  ? 'group-hover/kid:hidden group-has-[[data-menu-open=true]]/kid:hidden'
+                  : ''
+              }`}
+            >
+              {kid.meta}
+            </span>
+          ) : null}
+          {kid.actions ? (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`flex items-center gap-0.5 flex-shrink-0 ${
+                kid.meta
+                  ? 'hidden group-hover/kid:flex has-[[data-menu-open=true]]:flex'
+                  : 'opacity-0 group-hover/kid:opacity-100 has-[[data-menu-open=true]]:opacity-100 transition-opacity'
+              }`}
+            >
+              {kid.actions}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

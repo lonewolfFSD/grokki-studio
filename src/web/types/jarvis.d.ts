@@ -134,6 +134,10 @@ export interface JarvisConfig {
   darkBgColor?: string;
   darkFgColor?: string;
   darkAccentColor?: string;
+  lightThemePreset?: string;
+  lightBgColor?: string;
+  lightFgColor?: string;
+  lightAccentColor?: string;
   conversationWidth?: 'narrow' | 'default' | 'wide' | 'fill';
   contextQuotaIndicator?: boolean;
   screenReaderMode?: boolean;

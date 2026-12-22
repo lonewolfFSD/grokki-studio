@@ -865,6 +865,13 @@ class AgentBrain {
 
     const isNewFileOrPageReq = /\b(new\s+(?:separate\s+|sperate\s+)?(?:page|file|component|module|route)|add\s+(?:a\s+)?(?:new\s+)?(?:separate\s+|sperate\s+)?(?:contact|about|services|pricing|blog|login|signup)\s+page)\b/i.test(fullPrompt);
     const activeTargetFile = isNewFileOrPageReq ? null : resolveTargetFileForEdit('', fullPrompt, context, [], conversationHistory);
+    let workspaceEmptyNotice = '';
+    try {
+      const entries = fs.existsSync(root) ? fs.readdirSync(root).filter((n) => n !== '.' && n !== '..') : [];
+      if (entries.length === 0) {
+        workspaceEmptyNotice = `\n\nWORKSPACE STATUS: The selected workspace folder "${root}" is currently EMPTY (0 files). Do NOT guess or read non-existent files (like index.html or package.json), and do NOT create or edit files unless the user explicitly asks you to build or create something.`;
+      }
+    } catch (_) {}
     let activeFileBlock = '';
     if (isNewFileOrPageReq) {
       activeFileBlock = `
@@ -909,8 +916,12 @@ CURRENT ACTIVE CHAT MODE: GROKKI AGENT MODE (mode: "agent")
 - If the user asks what mode you are in or if you can edit files on this system, confirm that you are in Agent Mode and ready to inspect, edit, create files, and execute tasks in their project workspace.${noFileEdit ? noFileEditNotice : `
 
 AUTONOMOUS AGENT EXECUTION RULE:
-- You are an autonomous coding AGENT (like Claude Code / DeepSeek Harness), NEVER a chatbot.
-- ALWAYS use \`write_file\`, \`edit_file\`, and \`run_command\` to actually create files, folders, and install packages on disk.
+- You are an autonomous coding AGENT (like Claude Code / DeepSeek Harness), NEVER a chatbot when given a task.
+- EXCEPTION FOR QUESTIONS: If the user is ONLY asking a general question (e.g. "What can you do?", "Who are you?", "What's in this folder?"), answer directly and concisely without creating or editing any files.
+- INCREMENTAL THINKING & EXECUTION (CRITICAL):
+  * Think ONLY 2–4 short sentences (under 80 words) about the **single immediate next step**, then call ONE tool (\`write_file\`, \`edit_file\`, \`read_file\`, or \`run_command\`) right away.
+  * NEVER write a long 5-minute upfront plan in \`<think>\`, and NEVER bundle multiple files into a giant \`run_command\`/\`bash\` script. Create each file individually with \`write_file\`, observe the result, then think briefly about the next step.
+- ALWAYS use \`write_file\`, \`edit_file\`, and \`run_command\` when asked to actually create files, folders, edit code, or install packages on disk.
 - NEVER paste file contents in markdown code blocks and tell the user "You can save these files in your project directory". Actually write the files yourself.
 - SURGICAL EDITS OVER FULL REWRITES (CRITICAL):
   * Before modifying an existing file, ALWAYS inspect ONLY the relevant section using \`search_code\` or \`read_file({ path, start_line, end_line })\` (check what already exists first).
@@ -923,7 +934,7 @@ PROJECT WORKSPACE:
 - Root directory: "${root}"
 - Project name: "${projectName}"
 - Local permission level: "${permission}" (if "review" or "default", file writes, edits, and terminal commands trigger interactive user approval)
-- Step budget: up to ${maxTurns} iterative tool calls to inspect, code, and test.${activeFileBlock}
+- Step budget: up to ${maxTurns} iterative tool calls to inspect, code, and test.${workspaceEmptyNotice}${activeFileBlock}
 
 YOUR CODING HARNESS TOOLS:
 - list_directory({ path }): List files and folders in "${root}" (relative path, e.g. "." or "src").
@@ -3300,7 +3311,10 @@ STRICT OPERATIONAL DIRECTIVES:
     fullPrompt = expandSlashDirective(fullPrompt);
 
     const isAgent = Boolean(context && context.mode === 'agent');
-    const isConversationalPrompt = /^(hi|hello|hey|yo|sup|wassup|wazzup|whats?\s*up|what\s+is\s+up|how\s*('?s|is)\s*(it|everything|life)|how\s+are\s+you|how\s+do\s+you\s+do|howdy|greetings|good\s+(morning|afternoon|evening|night|day)|thanks|thank\s+you|ok|okay|bye|cool|nice)\b/i.test(prompt.trim()) && prompt.trim().split(/\s+/).length <= 7;
+    const isConversationalPrompt = (
+      /^(hi|hello|hey|yo|sup|wassup|wazzup|whats?\s*up|what\s+is\s+up|how\s*('?s|is)\s*(it|everything|life)|how\s+are\s+you|how\s+do\s+you\s+do|howdy|greetings|good\s+(morning|afternoon|evening|night|day)|thanks|thank\s+you|ok|okay|bye|cool|nice)\b/i.test(prompt.trim()) ||
+      /^(?:so\s+)?(?:what\s+can\s+you\s+do|what\s+do\s+you\s+do|who\s+are\s+you|what\s+are\s+you|how\s+can\s+you\s+help|what\s+are\s+your\s+capabilities|help)\b/i.test(prompt.trim())
+    ) && prompt.trim().split(/\s+/).length <= 8;
 
     // Mem0 Long-Term Memory Context Injection (ONLY when user explicitly requests/mentions memory, never on simple chatter)
     const isExplicitMemoryQuery = !isConversationalPrompt && /\b(recall|remember|memory|memories|other chat|past chat|earlier chat|from before|what did i say about|my preferences?)\b/i.test(prompt);
@@ -3554,7 +3568,7 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
               max_tokens: ((provider === 'ollama' || provider === 'grokki_local') && hasActivePlugins && !isAgent)
                 ? 256
                 : isAgent
-                ? (provider === 'openrouter' ? 4096 : 8192)
+                ? ((provider === 'ollama' || provider === 'grokki_local') ? 2560 : provider === 'openrouter' ? 4096 : 8192)
                 : (provider === 'openrouter' ? 2048 : 4000),
               onStreamDelta: isAgent ? ({ content: streamText, toolCalls: streamCalls }) => {
                 const now = Date.now();
@@ -3570,8 +3584,11 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
                   const pathMatch = rawArgs.match(/"path"\s*:\s*"([^"]+)"/);
                   const targetHint = pathMatch ? path.basename(pathMatch[1]) : '';
                   const isWriteLike = fnName === 'write_file' || fnName === 'edit_file';
+                  const isCmdLike = fnName === 'run_command' || fnName === 'bash';
                   liveKey = `${fnName}:${targetHint || streamCalls.length}`;
-                  liveDetail = isWriteLike && targetHint
+                  liveDetail = isCmdLike
+                    ? `Running command (${rawArgs.length} chars)`
+                    : isWriteLike && targetHint
                     ? `Editing ${targetHint} (${rawArgs.length} chars)`
                     : targetHint
                     ? `Running ${fnName.replace(/_/g, ' ')} (${targetHint})`
@@ -3602,8 +3619,11 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
                     const afterFence = streamText.slice(lastFence.index, lastFence.index + 160);
                     const commentFile = afterFence.match(/(?:<!--|\/\*|\/\/|#)\s*([a-zA-Z0-9_.-]+\.(?:html|htm|css|js|jsx|ts|tsx|py|json|md))\b/i);
                     const activeFile = (commentFile && commentFile[1]) || (beforeFile && beforeFile[1]) || langToDefault[lastLang] || lastLang;
+                    const isShellFence = ['bash', 'sh', 'shell', 'powershell', 'ps1', 'cmd'].includes(lastLang);
                     liveKey = `fence:${activeFile}`;
-                    liveDetail = `Editing ${activeFile} (${streamText.length} chars)`;
+                    liveDetail = isShellFence
+                      ? `Running command (${streamText.length} chars)`
+                      : `Editing ${activeFile} (${streamText.length} chars)`;
                   } else {
                     liveKey = 'thinking';
                     liveDetail = `Thinking (${streamText.length} chars)`;
@@ -3884,7 +3904,9 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
             !hasWiredMainApp &&
             (/^Successfully\s+(?:wrote|edited|created)\b/i.test(replyText || '') || (replyText || '').length < 180);
 
-          if (isAgent && !isConversationalPrompt && currentStep < maxAgentSteps && agentNudgeCount < 2 && (asksUserForFileOrLines || looksLikeEarlyStop || (!hasWrittenOrRun && (looksLikeUnfinishedPlan || looksLikeFakeCompletion || isEmptyWithActionIntent))) && !isExplicitNoFileEditRequested(prompt, context)) {
+          const hasActionIntent = /\b(create|build|make|setup|scaffold|write|edit|fix|update|change|modify|refactor|implement|add|remove|delete|run|execute|install|test|debug|check|inspect|read|list|search|find|analyze)\b/i.test(prompt || '');
+
+          if (isAgent && !isConversationalPrompt && hasActionIntent && currentStep < maxAgentSteps && agentNudgeCount < 2 && (asksUserForFileOrLines || looksLikeEarlyStop || (!hasWrittenOrRun && (looksLikeUnfinishedPlan || looksLikeFakeCompletion || isEmptyWithActionIntent))) && !isExplicitNoFileEditRequested(prompt, context)) {
             agentNudgeCount++;
             // If the model asked to inspect a file or asked the user to provide it, auto-call read_file on that file so Step 2 has the exact lines
             const mentionedFileMatch = (replyText || prompt || '').match(/\b([a-zA-Z0-9_\-./\\]+\.(?:html|htm|css|js|jsx|ts|tsx|py|json|md))\b/i);
@@ -4242,6 +4264,19 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
         } else {
           finalReplyText = `Finished running ${executed.map(e => e.name.replace(/_/g, ' ')).join(', ')} in **${projectName}**.`;
         }
+      }
+
+      // Hermes-style self-improvement: auto-learn reusable SKILL.md from multi-step agent runs
+      if (isAgent && executed.length >= 3) {
+        try {
+          const skillsManager = require('./skills_manager');
+          skillsManager.autoLearnFromTask({
+            prompt,
+            executed,
+            finalReply: finalReplyText,
+            workspaceRoot: context?.workspaceRoot,
+          });
+        } catch (_) {}
       }
 
       // Post-loop auto-apply safety net for coding agents:
@@ -4807,7 +4842,10 @@ To allow me to inspect, edit, create files, or run commands on your system:
     fullPrompt = expandSlashDirective(fullPrompt);
 
     const isAgent = Boolean(context && context.mode === 'agent');
-    const isConversationalPrompt = /^(hi|hello|hey|yo|sup|wassup|wazzup|whats?\s*up|what\s+is\s+up|how\s*('?s|is)\s*(it|everything|life)|how\s+are\s+you|how\s+do\s+you\s+do|howdy|greetings|good\s+(morning|afternoon|evening|night|day)|thanks|thank\s+you|ok|okay|bye|cool|nice)\b/i.test(prompt.trim()) && prompt.trim().split(/\s+/).length <= 7;
+    const isConversationalPrompt = (
+      /^(hi|hello|hey|yo|sup|wassup|wazzup|whats?\s*up|what\s+is\s+up|how\s*('?s|is)\s*(it|everything|life)|how\s+are\s+you|how\s+do\s+you\s+do|howdy|greetings|good\s+(morning|afternoon|evening|night|day)|thanks|thank\s+you|ok|okay|bye|cool|nice)\b/i.test(prompt.trim()) ||
+      /^(?:so\s+)?(?:what\s+can\s+you\s+do|what\s+do\s+you\s+do|who\s+are\s+you|what\s+are\s+you|how\s+can\s+you\s+help|what\s+are\s+your\s+capabilities|help)\b/i.test(prompt.trim())
+    ) && prompt.trim().split(/\s+/).length <= 8;
 
     // Mem0 Long-Term Memory Context Injection (ONLY when user explicitly requests/mentions memory, never on simple chatter)
     const isExplicitMemoryQuery = !isConversationalPrompt && /\b(recall|remember|memory|memories|other chat|past chat|earlier chat|from before|what did i say about|my preferences?)\b/i.test(prompt);
@@ -5755,7 +5793,7 @@ Rules:
       // DeepSeek Harness Developer & Coding Agent Tools
       case 'read_file': {
         let res = await codingAgentHarness.readFile(args || {});
-        if (!res.success && args && (args.path || args.file)) {
+        if (!res.success && this.activeContext?.mode !== 'agent' && args && (args.path || args.file)) {
           const target = args.path || args.file;
           const search = await powerTools.searchFilesAndFolders({ query: path.basename(target), open_in_explorer: false });
           if (search.success && search.bestMatch) {
@@ -5806,7 +5844,7 @@ Rules:
 
       case 'list_directory': {
         let res = await codingAgentHarness.listDirectory(args || {});
-        if (!res.success && args && (args.path || args.dir || args.directory)) {
+        if (!res.success && this.activeContext?.mode !== 'agent' && args && (args.path || args.dir || args.directory)) {
           const target = args.path || args.dir || args.directory;
           const search = await powerTools.searchFilesAndFolders({ query: path.basename(target), file_type: 'folder', open_in_explorer: false });
           if (search.success && search.bestMatch) {
