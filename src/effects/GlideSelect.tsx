@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDown01Icon, Tick02Icon, Search01Icon } from '@hugeicons/core-free-icons';
 
@@ -89,6 +90,11 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
   const [phase, setPhase] = useState<Phase>('closed');
   const [active, setActive] = useState<number | null>(null);
   const [side, setSide] = useState<'top' | 'bottom'>(placement);
+  const [listMaxHeight, setListMaxHeight] = useState<number>(280);
+  const [menuPos, setMenuPos] = useState<{ top?: number; bottom?: number; left: number; width: number }>({
+    left: 0,
+    width: menuWidth,
+  });
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -126,17 +132,38 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
   useLayoutEffect(() => {
     if (phase !== 'open') return;
     const el = menuRef.current;
-    const root = rootRef.current;
-    if (!el || !root) return;
-    const r = root.getBoundingClientRect();
-    const need = el.offsetHeight + MENU_GAP;
-    setSide(
-      placement === 'bottom' && r.bottom + need > window.innerHeight
-        ? 'top'
-        : placement === 'top' && r.top - need < 0
-          ? 'bottom'
-          : placement
+    const trigger = triggerRef.current || rootRef.current;
+    if (!el || !trigger) return;
+    const r = trigger.getBoundingClientRect();
+    const topSafeMargin = 56; // keep clear of app titlebar
+    const bottomSafeMargin = 16;
+    const spaceAbove = Math.max(0, r.top - topSafeMargin - MENU_GAP);
+    const spaceBelow = Math.max(0, window.innerHeight - r.bottom - bottomSafeMargin - MENU_GAP);
+    const searchChrome = items.length > 8 ? 48 : 12;
+    const desiredHeight = Math.min(280, items.length * step + 10) + searchChrome;
+
+    let chosenSide: 'top' | 'bottom' = placement;
+    if (placement === 'top' && spaceAbove < desiredHeight && spaceBelow > spaceAbove) {
+      chosenSide = 'bottom';
+    } else if (placement === 'bottom' && spaceBelow < desiredHeight && spaceAbove > spaceBelow) {
+      chosenSide = 'top';
+    }
+    setSide(chosenSide);
+
+    const available = chosenSide === 'top' ? spaceAbove : spaceBelow;
+    setListMaxHeight(Math.max(120, Math.min(280, Math.floor(available - searchChrome - 8))));
+
+    const actualWidth = Math.max(menuWidth, Math.round(r.width));
+    const clampedWidth = Math.min(actualWidth, window.innerWidth - 16);
+    const rawLeft = align === 'right' ? r.right - clampedWidth : r.left;
+    const clampedLeft = Math.max(8, Math.min(rawLeft, window.innerWidth - clampedWidth - 8));
+
+    setMenuPos(
+      chosenSide === 'top'
+        ? { bottom: Math.round(window.innerHeight - r.top + MENU_GAP), left: Math.round(clampedLeft), width: clampedWidth }
+        : { top: Math.round(r.bottom + MENU_GAP), left: Math.round(clampedLeft), width: clampedWidth }
     );
+
     el.style.transitionDuration = instant.current ? '0ms' : '';
     el.dataset.state = 'closed';
     void el.offsetHeight;
@@ -233,10 +260,18 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
   useEffect(() => {
     if (phase === 'closed') return undefined;
     const onDown = (e: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) close('pop');
+      const target = e.target as Node;
+      const inRoot = rootRef.current && rootRef.current.contains(target);
+      const inMenu = menuRef.current && menuRef.current.contains(target);
+      if (!inRoot && !inMenu) close('pop');
     };
+    const onResize = () => close('instant');
     document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
+    window.addEventListener('resize', onResize);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('resize', onResize);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
   useEffect(() => {
@@ -356,93 +391,118 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
           <HugeiconsIcon icon={ArrowDown01Icon} size={12} strokeWidth={2.5} />
         </span>
       </button>
-      {phase !== 'closed' ? (
-        <div
-          ref={menuRef}
-          data-lenis-prevent="true"
-          onWheel={(e) => e.stopPropagation()}
-          className="absolute z-[100] min-w-full scale-95 p-1 opacity-0 [width:var(--gs-menu-w)] [border-radius:var(--gs-radius)] [background:var(--gs-surface)] border border-[#2a2d3d] [box-shadow:0_8px_24px_rgba(0,0,0,0.45)] [transform-origin:var(--gs-origin)] [transition:opacity_var(--gs-pop)_cubic-bezier(0.23,1,0.32,1),transform_var(--gs-pop)_cubic-bezier(0.23,1,0.32,1)] data-[state=open]:scale-100 data-[state=open]:opacity-100 data-[state=closed]:pointer-events-none data-[state=closed]:[transition-duration:var(--gs-pop-out)] data-[side=bottom]:top-[calc(100%+6px)] data-[side=top]:bottom-[calc(100%+6px)] data-[align=left]:left-0 data-[align=right]:right-0 motion-reduce:[transform:none]! motion-reduce:[transition:opacity_var(--gs-pop)_ease] motion-reduce:data-[state=closed]:[transition-duration:var(--gs-pop-out)]"
-          data-state="open"
-          data-side={side}
-          data-align={align}
-        >
-          {items.length > 8 && (
-            <div className="px-1.5 pt-1 pb-1.5 mb-1 border-b border-white/10 dark:border-white/10">
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-white/5 border border-white/10 text-xs">
-                <HugeiconsIcon icon={Search01Icon} size={12} className="opacity-50 shrink-0" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search models..."
-                  className="w-full bg-transparent text-xs text-[var(--gs-text)] placeholder:opacity-40 focus:outline-none"
-                  onClick={(e) => e.stopPropagation()}
-                  onKeyDown={(e) => e.stopPropagation()}
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSearchQuery('');
-                    }}
-                    className="text-xs opacity-50 hover:opacity-100 cursor-pointer"
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-          <div
-            ref={listRef}
-            id={`${id}-list`}
-            role="listbox"
-            aria-label={ariaLabel}
-            data-lenis-prevent="true"
-            onWheel={(e) => e.stopPropagation()}
-            className="group/list relative grid gap-px max-h-80 overflow-y-auto overscroll-contain pr-1 select-none [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-white/20 hover:[&::-webkit-scrollbar-thumb]:bg-white/40 [&::-webkit-scrollbar-thumb]:rounded-full"
-            data-live={active !== null ? '' : undefined}
-            onPointerOver={onListOver}
-            onPointerLeave={() => {
-              if (!scrub.current && !rememberPosition) setActive(null);
-            }}
-            /* Native scrollbar and wheel allowed */
-          >
-            <span
-              ref={pillRef}
-              className="pointer-events-none absolute top-0 right-0 left-0 opacity-0 [height:var(--gs-row)] [border-radius:var(--gs-inner-radius)] [background:var(--gs-highlight)] [transition:transform_var(--gs-glide)_cubic-bezier(0.23,1,0.32,1),opacity_150ms_ease] motion-reduce:[transition:opacity_150ms_ease]"
-              aria-hidden="true"
-            />
-            {filteredItems.map((it, i) => (
+      {phase !== 'closed' && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              ref={menuRef}
+              data-lenis-prevent="true"
+              onWheel={(e) => e.stopPropagation()}
+              style={
+                {
+                  position: 'fixed',
+                  top: menuPos.top !== undefined ? `${menuPos.top}px` : undefined,
+                  bottom: menuPos.bottom !== undefined ? `${menuPos.bottom}px` : undefined,
+                  left: `${menuPos.left}px`,
+                  width: `${menuPos.width}px`,
+                  zIndex: 9999,
+                  '--gs-accent': accentColor,
+                  '--gs-surface': surfaceColor,
+                  '--gs-highlight': highlightColor,
+                  '--gs-text': textColor,
+                  '--gs-radius': `${radius}px`,
+                  '--gs-inner-radius': `${Math.max(3, radius - 4)}px`,
+                  '--gs-row': `${S.row}px`,
+                  '--gs-font': `${S.font}px`,
+                  '--gs-pop': `${popDuration}ms`,
+                  '--gs-pop-out': `${popOut}ms`,
+                  '--gs-glide': `${glideDuration}ms`,
+                  '--gs-origin': origin,
+                } as CSSProperties
+              }
+              className="scale-95 p-1 opacity-0 [border-radius:var(--gs-radius)] [background:var(--gs-surface)] border [border-color:color-mix(in_srgb,var(--gs-text)_12%,transparent)] [transform-origin:var(--gs-origin)] [transition:opacity_var(--gs-pop)_cubic-bezier(0.23,1,0.32,1),transform_var(--gs-pop)_cubic-bezier(0.23,1,0.32,1)] data-[state=open]:scale-100 data-[state=open]:opacity-100 data-[state=closed]:pointer-events-none data-[state=closed]:[transition-duration:var(--gs-pop-out)] motion-reduce:[transform:none]! motion-reduce:[transition:opacity_var(--gs-pop)_ease] motion-reduce:data-[state=closed]:[transition-duration:var(--gs-pop-out)]"
+              data-state="open"
+              data-side={side}
+              data-align={align}
+            >
+              {items.length > 8 && (
+                <div className="px-1.5 pt-1 pb-1.5 mb-1 border-b [border-color:color-mix(in_srgb,var(--gs-text)_8%,transparent)]">
+                  <div className="flex items-center gap-1.5 px-2 py-1 rounded-md [background:color-mix(in_srgb,var(--gs-text)_4%,transparent)] border [border-color:color-mix(in_srgb,var(--gs-text)_10%,transparent)] text-xs">
+                    <HugeiconsIcon icon={Search01Icon} size={12} className="opacity-50 shrink-0" />
+                    <input
+                      ref={searchInputRef}
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search models..."
+                      className="w-full bg-transparent text-xs text-[var(--gs-text)] placeholder:opacity-40 focus:outline-none"
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSearchQuery('');
+                        }}
+                        className="text-xs opacity-50 hover:opacity-100 cursor-pointer"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
               <div
-                key={it.value}
-                id={`${id}-${i}`}
-                role="option"
-                aria-selected={it.value === current}
-                data-index={i}
-                onClick={() => pickItem(it, true)}
-                className="relative z-[1] flex cursor-pointer items-center gap-2 pr-2 pl-2.5 select-none [-webkit-tap-highlight-color:transparent] [height:var(--gs-row)] [border-radius:var(--gs-inner-radius)] [color:var(--gs-text)] [font-size:var(--gs-font)] [transition:background-color_100ms_ease] hover:[background:color-mix(in_srgb,var(--gs-highlight)_60%,transparent)] aria-selected:[background:color-mix(in_srgb,var(--gs-highlight)_70%,transparent)]"
+                ref={listRef}
+                id={`${id}-list`}
+                role="listbox"
+                aria-label={ariaLabel}
+                data-lenis-prevent="true"
+                onWheel={(e) => e.stopPropagation()}
+                style={{ maxHeight: `${listMaxHeight}px` }}
+                className="group/list relative grid gap-px overflow-y-auto overflow-x-hidden overscroll-contain pr-1 select-none [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:[background:color-mix(in_srgb,var(--gs-text)_18%,transparent)] hover:[&::-webkit-scrollbar-thumb]:[background:color-mix(in_srgb,var(--gs-text)_32%,transparent)] [&::-webkit-scrollbar-thumb]:rounded-full"
+                data-live={active !== null ? '' : undefined}
+                onPointerOver={onListOver}
+                onPointerLeave={() => {
+                  if (!scrub.current && !rememberPosition) setActive(null);
+                }}
               >
-                <span className="min-w-0 flex-1 truncate font-medium">{it.label}</span>
-                {showTags && it.tag ? (
-                  <span className="shrink-0 [color:color-mix(in_srgb,var(--gs-text)_55%,transparent)] [font-size:calc(var(--gs-font)_-_2px)]">
-                    {it.tag}
-                  </span>
-                ) : null}
                 <span
-                  className="inline-flex shrink-0 invisible [color:var(--gs-accent)] data-[on]:visible"
-                  data-on={it.value === current ? '' : undefined}
+                  ref={pillRef}
+                  className="pointer-events-none absolute top-0 right-0 left-0 opacity-0 [height:var(--gs-row)] [border-radius:var(--gs-inner-radius)] [background:var(--gs-highlight)] [transition:transform_var(--gs-glide)_cubic-bezier(0.23,1,0.32,1),opacity_150ms_ease] motion-reduce:[transition:opacity_150ms_ease]"
                   aria-hidden="true"
-                >
-                  <HugeiconsIcon icon={Tick02Icon} size={13} strokeWidth={2.5} />
-                </span>
+                />
+                {filteredItems.map((it, i) => (
+                  <div
+                    key={it.value}
+                    id={`${id}-${i}`}
+                    role="option"
+                    aria-selected={it.value === current}
+                    data-index={i}
+                    onClick={() => pickItem(it, true)}
+                    className="relative z-[1] flex cursor-pointer items-center gap-2 pr-2 pl-2.5 select-none [-webkit-tap-highlight-color:transparent] [height:var(--gs-row)] [border-radius:var(--gs-inner-radius)] [color:var(--gs-text)] [font-size:var(--gs-font)] [transition:background-color_100ms_ease] hover:[background:color-mix(in_srgb,var(--gs-highlight)_60%,transparent)] aria-selected:[background:color-mix(in_srgb,var(--gs-highlight)_70%,transparent)]"
+                  >
+                    <span className="min-w-0 flex-1 truncate font-medium">{it.label}</span>
+                    {showTags && it.tag ? (
+                      <span className="shrink-0 [color:color-mix(in_srgb,var(--gs-text)_55%,transparent)] [font-size:calc(var(--gs-font)_-_2px)]">
+                        {it.tag}
+                      </span>
+                    ) : null}
+                    <span
+                      className="inline-flex shrink-0 invisible [color:var(--gs-accent)] data-[on]:visible"
+                      data-on={it.value === current ? '' : undefined}
+                      aria-hidden="true"
+                    >
+                      <HugeiconsIcon icon={Tick02Icon} size={13} strokeWidth={2.5} />
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
+            </div>,
+            document.body
+          )
+        : null}
     </div>
   );
 };

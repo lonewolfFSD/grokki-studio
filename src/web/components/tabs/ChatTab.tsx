@@ -68,8 +68,9 @@ import {
   ShieldAlert,
   Gauge,
   Info,
+  FileDiff,
 } from 'lucide-react';
-import { ArtifactCanvasPane, Artifact } from '../ArtifactCanvasPane';
+import { ArtifactCanvasPane, Artifact, ChangedFileEntry } from '../ArtifactCanvasPane';
 import { PerplexitySourcesBar } from '../PerplexitySourcesBar';
 import { RelatedImagesCarousel } from '../RelatedImagesCarousel';
 import { WeatherCarousel, parseWeatherForecastFromMarkdown, stripWeatherTableFromMarkdown } from '../WeatherCarousel';
@@ -1773,6 +1774,79 @@ export const AgentStepsAccordion: React.FC<{
   );
 };
 
+const extractMessageFileChanges = (actionsExecuted?: any[]): ChangedFileEntry[] => {
+  if (!Array.isArray(actionsExecuted) || actionsExecuted.length === 0) return [];
+  const fileMap = new Map<string, ChangedFileEntry>();
+
+  for (const act of actionsExecuted) {
+    const toolName = String(act?.name || act?.tool || '').toLowerCase();
+    const res = act?.result;
+    if (!res || res.success === false) continue;
+
+    if (toolName === 'write_file' || toolName === 'edit_file' || toolName === 'delete_file') {
+      const rawPath = String(res.path || res.relativePath || act?.args?.path || '').trim();
+      if (!rawPath) continue;
+      const normalizedKey = rawPath.replace(/\\/g, '/').toLowerCase();
+      const relPath = String(res.relativePath || rawPath).replace(/\\/g, '/');
+      const slashIdx = relPath.lastIndexOf('/');
+      const name = slashIdx >= 0 ? relPath.slice(slashIdx + 1) : relPath;
+      const dirPath = slashIdx >= 0 ? `/${relPath.slice(0, slashIdx)}` : '';
+      const ext = name.includes('.') ? name.split('.').pop()?.toLowerCase() || 'text' : 'text';
+
+      let added = Number(res.addedLines) || 0;
+      let removed = Number(res.removedLines) || 0;
+      let diff = typeof res.diff === 'string' ? res.diff : '';
+
+      if (!added && !removed && diff) {
+        for (const line of diff.split(/\r?\n/)) {
+          if (line.startsWith('+') && !line.startsWith('+++')) added++;
+          else if (line.startsWith('-') && !line.startsWith('---')) removed++;
+        }
+      }
+      if (toolName === 'write_file' && !added && res.linesCount) {
+        added = Number(res.linesCount) || 0;
+      }
+      if (!diff && toolName === 'write_file' && typeof act?.args?.content === 'string') {
+        const lines = act.args.content.split(/\r?\n/);
+        diff = `@@ -0,0 +1,${lines.length} @@\n${lines.map((l: string) => `+${l}`).join('\n')}`;
+        if (!added) added = lines.length;
+      }
+
+      const status: 'created' | 'edited' | 'deleted' =
+        toolName === 'delete_file'
+          ? 'deleted'
+          : res.backup?.existedBefore === false || res.action === 'created'
+          ? 'created'
+          : 'edited';
+
+      if (fileMap.has(normalizedKey)) {
+        const existing = fileMap.get(normalizedKey)!;
+        existing.addedLines += added;
+        existing.removedLines += removed;
+        if (diff) {
+          existing.diff = existing.diff ? `${existing.diff}\n${diff}` : diff;
+        }
+        if (status === 'deleted') existing.status = 'deleted';
+      } else {
+        fileMap.set(normalizedKey, {
+          path: rawPath,
+          relativePath: relPath,
+          name,
+          dirPath,
+          language: ext,
+          addedLines: added,
+          removedLines: removed,
+          status,
+          diff,
+          content: typeof act?.args?.content === 'string' ? act.args.content : undefined,
+        });
+      }
+    }
+  }
+
+  return Array.from(fileMap.values());
+};
+
 export const ChatTab = React.memo<ChatTabProps>(({
   config,
   userName,
@@ -2827,35 +2901,114 @@ export const ChatTab = React.memo<ChatTabProps>(({
   };
 
   const battleBrainOptions: GlideSelectOption[] = useMemo(() => {
-    return BATTLE_BRAIN_OPTIONS.map((opt) => {
-      let Logo = GeminiLogo;
-      let tag = 'Gemini';
-      if (opt.id.startsWith('groq:')) {
-        Logo = GroqLogo;
-        tag = 'Groq';
-      } else if (opt.id.startsWith('ollama:')) {
-        Logo = OllamaLogo;
-        tag = 'Ollama';
-      } else if (opt.id.startsWith('openai:')) {
-        Logo = OpenAILogo;
-        tag = 'OpenAI';
-      } else if (opt.id.startsWith('deepseek:')) {
-        Logo = DeepSeekLogo;
-        tag = 'DeepSeek';
-      }
+    const map = new Map<string, GlideSelectOption>();
 
-      return {
-        value: opt.id,
+    const addOption = (providerId: string, modelId: string, displayLabel?: string, tagOverride?: string) => {
+      if (!providerId || !modelId || modelId === 'no_models') return;
+      const key = `${providerId}:${modelId}`;
+      if (map.has(key)) return;
+
+      const meta = brainMeta[providerId];
+      const Logo = meta?.Logo || GeminiLogo;
+      const providerTag = tagOverride || meta?.name || providerId;
+      const rawLabel = displayLabel || modelId;
+      const cleanLabel = rawLabel
+        .replace(/^openrouter\/|^omniroute\/|^omnirouter\//, '')
+        .split('__')
+        .pop() || rawLabel;
+
+      map.set(key, {
+        value: key,
         label: (
-          <span className="flex items-center gap-1.5 truncate max-w-[170px] text-[11px]">
+          <span className="flex items-center gap-1.5 truncate max-w-[230px] text-[11px]">
             <Logo className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{opt.label}</span>
+            <span className="truncate">{cleanLabel}</span>
           </span>
         ),
-        tag,
-      };
+        tag: providerTag,
+      });
+    };
+
+    // 1. Installed local GGUF models (Grokki Local / HuggingFace)
+    const localInstalled = Array.from(
+      new Set(
+        [
+          ...(config.cachedProviderModels?.grokki_local || []),
+          ...(config.grokkiLocalModel ? [config.grokkiLocalModel] : []),
+        ].filter(Boolean)
+      )
+    );
+    localInstalled.forEach((m) => {
+      const id = typeof m === 'string' ? m : (m as any).value || (m as any).id;
+      if (id) addOption('grokki_local', id, id.includes('__') ? id.split('__').pop() : id, 'Local');
     });
-  }, []);
+
+    // 2. Installed Ollama models
+    const ollamaInstalled = Array.from(
+      new Set(
+        [
+          ...(config.cachedProviderModels?.ollama || []),
+          ...(config.ollamaModel ? [config.ollamaModel] : []),
+        ].filter(Boolean)
+      )
+    );
+    ollamaInstalled.forEach((m) => {
+      const id = typeof m === 'string' ? m : (m as any).value || (m as any).name || (m as any).id;
+      if (id) addOption('ollama', id, id, 'Ollama');
+    });
+
+    // 3. Curated + cached models across all providers (prioritizing active provider first)
+    const baseProviderOrder = [
+      'grokki_free',
+      'gemini',
+      'groq',
+      'openrouter',
+      'openai',
+      'deepseek',
+      'grok',
+      'qwen',
+      'omniroute',
+      'litellm',
+      'bifrost',
+      'portkey',
+      'helicone',
+      'routellm',
+      'newapi',
+      'higress',
+      'clawrouter',
+      'freellmapi',
+    ];
+    const providerOrder = activeBrain && baseProviderOrder.includes(activeBrain)
+      ? [activeBrain, ...baseProviderOrder.filter((p) => p !== activeBrain)]
+      : baseProviderOrder;
+
+    providerOrder.forEach((providerId) => {
+      const curated = CURATED_MODELS[providerId] || [];
+      curated.forEach((m) => {
+        addOption(providerId, m.value, m.label);
+      });
+
+      const cached =
+        config.cachedProviderModels?.[providerId] ||
+        (providerId === 'omniroute' ? config.cachedProviderModels?.['omnirouter'] : []) ||
+        [];
+      cached.forEach((m) => {
+        const id = typeof m === 'string' ? m : (m as any).value || (m as any).id;
+        if (id) addOption(providerId, id);
+      });
+    });
+
+    // 4. Fallback / currently selected models so Brain A & B never show blank
+    [brainASelection, brainBSelection].forEach((sel) => {
+      if (sel && !map.has(sel)) {
+        const [prov, ...rest] = sel.split(':');
+        const mod = rest.join(':');
+        if (prov && mod) addOption(prov, mod);
+      }
+    });
+
+    return Array.from(map.values());
+  }, [activeBrain, brainMeta, config.cachedProviderModels, config.grokkiLocalModel, config.ollamaModel, brainASelection, brainBSelection]);
 
   const renderBattleStageBar = (placement: 'top' | 'bottom' = 'top') => {
     const isDark =
@@ -2885,7 +3038,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
               placeholder="Brain A"
               size="sm"
               radius={8}
-              menuWidth={240}
+              menuWidth={320}
               surfaceColor={isDark ? '#1a1c24' : '#f3f4f6'}
               highlightColor={isDark ? '#272a38' : '#e5e7eb'}
               textColor={isDark ? '#f3f4f6' : '#111827'}
@@ -2914,7 +3067,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
               placeholder="Brain B"
               size="sm"
               radius={8}
-              menuWidth={240}
+              menuWidth={320}
               surfaceColor={isDark ? '#1a1c24' : '#f3f4f6'}
               highlightColor={isDark ? '#272a38' : '#e5e7eb'}
               textColor={isDark ? '#f3f4f6' : '#111827'}
@@ -3785,6 +3938,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
 
   const [liveStepsByConvo, setLiveStepsByConvo] = useState<Record<string, AgentLiveStep[]>>({});
   const [expandedStepIds, setExpandedStepIds] = useState<Set<string>>(new Set());
+  const [collapsedFileChanges, setCollapsedFileChanges] = useState<Record<string, boolean>>({});
 
   const toggleStepExpand = useCallback((stepId: string) => {
     setExpandedStepIds((prev) => {
@@ -5488,15 +5642,12 @@ export const ChatTab = React.memo<ChatTabProps>(({
     onUpdateMessages((prev) =>
       prev.map((m) => {
         if (m.id === msgId && m.dualBattle) {
-          const winnerData = winnerKey === 'brainA' ? m.dualBattle.brainA : m.dualBattle.brainB;
+          const nextPreferred = m.dualBattle.preferred === winnerKey ? undefined : winnerKey;
           return {
             ...m,
             dualBattle: {
               ...m.dualBattle,
-              consensus: {
-                content: `### 🏆 Selected Winner: ${winnerData.model}\n\n${winnerData.reply}`,
-                winner: winnerData.model,
-              },
+              preferred: nextPreferred,
             },
           };
         }
@@ -6116,110 +6267,118 @@ export const ChatTab = React.memo<ChatTabProps>(({
 
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 dark:bg-black/75 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 dark:bg-black/65 backdrop-blur-[2px] p-4 animate-in fade-in duration-150"
         onClick={() => setRevertModalTarget(null)}
       >
         <div
-          className="relative w-full max-w-[480px] bg-white dark:bg-[#131317] border border-gray-200 dark:border-white/10 rounded-2xl shadow-2xl p-6 text-gray-800 dark:text-neutral-200"
+          className="relative w-full max-w-[610px] bg-white dark:bg-[#121318] border border-gray-200/90 dark:border-white/[0.09] rounded-xl p-4 text-gray-800 dark:text-neutral-200"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between pb-1">
-            <h3 className="text-[17px] font-semibold text-gray-900 dark:text-white tracking-tight">Confirm Undo</h3>
+          <div className="flex items-center justify-between">
+            <h3 className="text-[16px] font-semibold text-gray-900 dark:text-white tracking-tight">
+              Undo to this message
+            </h3>
             <button
               type="button"
               onClick={() => setRevertModalTarget(null)}
-              className="text-gray-400 dark:text-neutral-400 hover:text-gray-900 dark:hover:text-white p-1 rounded-lg transition-colors cursor-pointer bg-transparent border-none"
+              className="text-gray-400 dark:text-neutral-500 hover:text-gray-900 dark:hover:text-white p-1 -mr-1 rounded-md transition-colors cursor-pointer bg-transparent border-none"
               aria-label="Close"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4.5 h-4.5" />
             </button>
           </div>
 
-          {/* Subtitle */}
-          <p className="text-[13px] text-gray-500 dark:text-neutral-400 mt-2 mb-4 leading-normal">
-            Confirming this undo action will make the following changes:
+          <p className="text-[13px] text-gray-500 dark:text-neutral-400 mt-1 mb-4 leading-snug">
+            Roll back the conversation to this point{revertFiles.length > 0 ? ' and restore modified files.' : '.'}
           </p>
 
           {/* Checkbox: Revert file changes */}
-          {revertFiles.length > 0 ? (
+          {revertFiles.length > 0 && (
             <label
               onClick={() => setRevertFileChangesChecked((prev) => !prev)}
-              className="flex items-center gap-2.5 cursor-pointer select-none mb-3.5 group"
+              className="inline-flex items-center gap-2 cursor-pointer select-none mb-2.5 group"
             >
               <div
-                className={`w-4 h-4 rounded-[4px] flex items-center justify-center transition-colors ${
+                className={`w-3.5 h-3.5 rounded-[4px] flex items-center justify-center transition-colors ${
                   revertFileChangesChecked
-                    ? 'bg-blue-600 text-white'
-                    : 'border border-gray-300 dark:border-neutral-600 bg-gray-100 dark:bg-neutral-800/80 group-hover:border-gray-400 dark:group-hover:border-neutral-500'
+                    ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-950'
+                    : 'border border-gray-300 dark:border-neutral-600 bg-transparent group-hover:border-gray-400 dark:group-hover:border-neutral-500'
                 }`}
-                style={revertFileChangesChecked ? { backgroundColor: 'var(--grokki-accent, #2f71e3)' } : undefined}
               >
-                {revertFileChangesChecked && <Check className="w-3 h-3 stroke-[3]" />}
+                {revertFileChangesChecked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
               </div>
-              <span className="text-[13.5px] font-medium text-gray-800 dark:text-neutral-200">Revert file changes</span>
+              <span className="text-[12px] font-medium text-gray-700 dark:text-neutral-300">
+                Revert {revertFiles.length} {revertFiles.length === 1 ? 'file' : 'files'} on disk
+              </span>
             </label>
-          ) : null}
+          )}
 
-          {/* File List */}
+          {/* Compact File List */}
           {revertFiles.length > 0 ? (
-            <div className="flex flex-col gap-1 max-h-[220px] overflow-y-auto pr-1 my-2 custom-scrollbar">
+            <div className="rounded-lg border border-gray-200/80 dark:border-white/[0.07] bg-gray-50/60 dark:bg-white/[0.02] divide-y divide-gray-200/60 dark:divide-white/[0.05] max-h-[210px] overflow-y-auto custom-scrollbar">
               {revertFiles.map((file) => (
                 <div key={file.path} className="flex flex-col">
-                  <div className="flex items-center justify-between py-1 px-1 rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.03] transition-colors group">
+                  <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 hover:bg-gray-100/80 dark:hover:bg-white/[0.03] transition-colors">
                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <span className="shrink-0 flex items-center justify-start w-5">
-                        {getFileBadge(file.path)}
-                      </span>
-                      <span className="text-[13px] text-gray-800 dark:text-neutral-200 font-mono truncate" title={file.path}>
+                      <span className="shrink-0 flex items-center">{getFileBadge(file.path).icon}</span>
+                      <span
+                        className="text-[12px] font-medium text-gray-800 dark:text-neutral-200 truncate"
+                        title={file.path}
+                      >
                         {file.fileName}
                       </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
                       {file.isNew ? (
-                        <span className="text-[#ef4444] text-[12px] font-mono font-medium ml-2">
+                        <span className="text-[11px] font-mono text-rose-600 dark:text-rose-400">
                           Delete
                         </span>
                       ) : (
-                        <span className="font-mono text-[12px] flex items-center gap-1.5 ml-2">
+                        <span className="font-mono text-[11px] flex items-center gap-1">
                           {file.addedLines > 0 && (
-                            <span className="text-emerald-600 dark:text-[#22c55e]">+{file.addedLines}</span>
+                            <span className="text-emerald-600 dark:text-emerald-400">+{file.addedLines}</span>
                           )}
                           {file.removedLines > 0 && (
-                            <span className="text-rose-600 dark:text-[#ef4444]">-{file.removedLines}</span>
+                            <span className="text-rose-600 dark:text-rose-400">-{file.removedLines}</span>
                           )}
                         </span>
                       )}
-                    </div>
 
-                    {(file.diff || file.addedLines > 0 || file.removedLines > 0) && (
-                      <button
-                        type="button"
-                        onClick={() => setViewingDiffFile(viewingDiffFile === file.path ? null : file.path)}
-                        className="px-3 py-1 text-[11.5px] font-medium rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-[#252528] dark:hover:bg-[#303035] text-gray-700 hover:text-gray-900 dark:text-neutral-200 dark:hover:text-white border border-gray-200 dark:border-white/5 transition-colors cursor-pointer shrink-0 ml-auto"
-                      >
-                        {viewingDiffFile === file.path ? 'Hide Diff' : 'View Diff'}
-                      </button>
-                    )}
+                      {(file.diff || file.addedLines > 0 || file.removedLines > 0) && (
+                        <button
+                          type="button"
+                          onClick={() => setViewingDiffFile(viewingDiffFile === file.path ? null : file.path)}
+                          className="px-1.5 py-0.5 text-[11px] font-medium rounded text-gray-500 hover:text-gray-900 dark:text-neutral-400 dark:hover:text-white hover:bg-gray-200/70 dark:hover:bg-white/[0.08] bg-transparent border-none transition-colors cursor-pointer"
+                        >
+                          {viewingDiffFile === file.path ? 'Hide' : 'Diff'}
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {viewingDiffFile === file.path && (
-                    <div className="my-1.5 p-2.5 rounded-lg bg-gray-50 dark:bg-[#0d0f17] border border-gray-200 dark:border-white/10 font-mono text-[11px] max-h-[160px] overflow-y-auto leading-relaxed custom-scrollbar select-text">
+                    <div className="px-2.5 py-2 bg-white dark:bg-[#0a0b10] border-t border-gray-200/60 dark:border-white/[0.05] font-mono text-[11px] max-h-[140px] overflow-y-auto leading-[18px] custom-scrollbar select-text">
                       {file.diff ? (
                         file.diff.split('\n').map((line, lIdx) => (
                           <div
                             key={lIdx}
                             className={
                               line.startsWith('+') && !line.startsWith('+++')
-                                ? 'text-emerald-700 dark:text-[#22c55e] bg-emerald-500/10 dark:bg-emerald-950/20 px-1 rounded-xs'
+                                ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-1'
                                 : line.startsWith('-') && !line.startsWith('---')
-                                ? 'text-rose-700 dark:text-[#ef4444] bg-rose-500/10 dark:bg-rose-950/20 px-1 rounded-xs'
-                                : 'text-gray-600 dark:text-neutral-400 px-1'
+                                ? 'text-rose-700 dark:text-rose-300 bg-rose-500/10 px-1'
+                                : 'text-gray-500 dark:text-neutral-400 px-1'
                             }
                           >
                             {line}
                           </div>
                         ))
                       ) : (
-                        <div className="text-gray-400 dark:text-neutral-500 italic px-1">No diff preview available for this file.</div>
+                        <div className="text-gray-400 dark:text-neutral-500 italic px-1">
+                          No diff preview available.
+                        </div>
                       )}
                     </div>
                   )}
@@ -6227,28 +6386,27 @@ export const ChatTab = React.memo<ChatTabProps>(({
               ))}
             </div>
           ) : (
-            <div className="py-3 px-3 rounded-lg bg-gray-50 dark:bg-neutral-900/50 border border-gray-200 dark:border-white/5 text-[13px] text-gray-600 dark:text-neutral-400">
-              No files were modified by the assistant after this message. Reverting will roll the conversation back to this point and restore your draft in the input.
+            <div className="py-2.5 px-3 rounded-lg bg-gray-50 dark:bg-white/[0.03] border border-gray-200/80 dark:border-white/[0.06] text-[12px] text-gray-600 dark:text-neutral-400 leading-relaxed">
+              No files were modified after this message. Your draft will be restored in the input.
             </div>
           )}
 
-          {/* Footer */}
-          <div className="flex items-center justify-end gap-3 pt-4 mt-3">
+          {/* Compact Footer */}
+          <div className="flex items-center justify-end gap-2 pt-3.5 mt-3 border-t border-gray-100 dark:border-white/[0.06]">
             <button
               type="button"
               onClick={() => setRevertModalTarget(null)}
-              className="px-4 py-2 text-[13.5px] font-medium text-gray-500 hover:text-gray-900 dark:text-neutral-400 dark:hover:text-white transition-colors cursor-pointer bg-transparent border-none"
+              className="h-8 px-3 text-[12px] font-medium rounded-lg text-gray-500 hover:text-gray-900 dark:text-neutral-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer bg-transparent border-none"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleConfirmRevert}
-              style={{ backgroundColor: 'var(--grokki-accent, #2f71e3)' }}
-              className="px-5 py-2.5 text-[13.5px] font-medium text-white hover:opacity-90 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shadow-sm border-none"
+              className="h-8 px-3.5 text-[12px] font-medium rounded-lg bg-gray-900 hover:bg-gray-800 text-white dark:bg-white dark:hover:bg-gray-200 dark:text-gray-950 transition-colors cursor-pointer inline-flex items-center gap-1.5 border-none"
             >
-              <span>Confirm</span>
-              <CornerDownLeft className="w-3.5 h-3.5" />
+              <span>Undo</span>
+              <CornerDownLeft className="w-3 h-3 opacity-70" />
             </button>
           </div>
         </div>
@@ -7382,144 +7540,150 @@ export const ChatTab = React.memo<ChatTabProps>(({
                           return <WeatherCarousel data={weatherData} />;
                         })()}
 
-                        {/* Phase 4: Multi-Brain Dual-Battle Comparative Render */}
-                        {msg.role === 'assistant' && msg.dualBattle && (
-                          <div className="w-full my-2">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                              {/* Brain A Card */}
-                              <div className="p-3.5 rounded-xl bg-white dark:bg-[#0b0d14] border border-slate-200 dark:border-[#1a1d2c] hover:border-sky-400 dark:hover:border-sky-500/50 transition-all flex flex-col justify-between shadow-xs">
-                                <div>
-                                  <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-100 dark:border-[#181b28]">
+                        {/* Dual-Battle Side-by-Side Comparison */}
+                        {msg.role === 'assistant' && msg.dualBattle && (() => {
+                          const db = msg.dualBattle;
+                          const formatLatency = (ms?: number) => {
+                            if (ms === undefined) return null;
+                            return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms}ms`;
+                          };
+                          const renderColumn = (
+                            side: 'brainA' | 'brainB',
+                            data: typeof db.brainA
+                          ) => {
+                            const meta = brainMeta[data.provider];
+                            const Logo = meta?.Logo;
+                            const cleanModel = (data.model || data.provider)
+                              .replace(/^openrouter\/|^omniroute\/|^omnirouter\//, '')
+                              .split('__')
+                              .pop() || data.model;
+                            const providerLabel = meta?.name || data.provider;
+                            const latencyStr = formatLatency(data.latencyMs);
+                            const isPreferred = db.preferred === side;
+                            const copyKey = `${msg.id}-${side === 'brainA' ? 'a' : 'b'}`;
+
+                            return (
+                              <div
+                                className={`flex flex-col justify-between p-4 transition-colors ${
+                                  isPreferred
+                                    ? 'bg-gray-50/80 dark:bg-white/[0.03]'
+                                    : 'bg-transparent'
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  {/* Minimal header */}
+                                  <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-gray-100 dark:border-white/[0.06]">
                                     <div className="flex items-center gap-2 min-w-0">
-                                      <span className="w-2 h-2 rounded-full bg-sky-500 dark:bg-sky-400 shrink-0 shadow-xs" />
-                                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100 font-mono truncate">
-                                        Brain A: {msg.dualBattle.brainA.model}
+                                      {Logo && <Logo className="w-3.5 h-3.5 shrink-0 opacity-90" />}
+                                      <span className="text-[12.5px] font-medium text-gray-900 dark:text-gray-100 truncate">
+                                        {cleanModel}
                                       </span>
-                                      <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-sky-50 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300 font-bold border border-sky-200 dark:border-sky-500/30">
-                                        {msg.dualBattle.brainA.provider}
+                                      <span className="text-[11px] text-gray-400 dark:text-gray-500 shrink-0">
+                                        {providerLabel}
                                       </span>
                                     </div>
-                                    {msg.dualBattle.brainA.latencyMs !== undefined && (
-                                      <span className="text-[10px] font-mono text-slate-700 dark:text-slate-300 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#131622] border border-slate-200 dark:border-[#202538] shrink-0 font-semibold">
-                                        {msg.dualBattle.brainA.latencyMs}ms
+                                    {latencyStr && (
+                                      <span className="text-[11px] tabular-nums text-gray-400 dark:text-gray-500 shrink-0">
+                                        {latencyStr}
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-xs leading-relaxed select-text overflow-x-auto text-slate-900 dark:text-slate-100">
+
+                                  {/* Response body */}
+                                  <div className="text-[13.5px] leading-relaxed select-text overflow-x-auto text-gray-800 dark:text-gray-200">
                                     <StaticMessageContent
-                                      content={msg.dualBattle.brainA.reply}
+                                      content={data.reply}
                                       onOpenImage={(src, alt, originRect) => openLightbox(src, alt, undefined, undefined, originRect)}
                                     />
                                   </div>
                                 </div>
-                                <div className="flex items-center justify-between pt-2.5 mt-3 border-t border-slate-100 dark:border-[#181b28]">
+
+                                {/* Quiet footer actions */}
+                                <div className="flex items-center justify-between pt-3 mt-4 border-t border-gray-100 dark:border-white/[0.05]">
                                   <button
                                     type="button"
-                                    onClick={() => handleCopy(`${msg.id}-a`, msg.dualBattle!.brainA.reply)}
-                                    className="flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-mono text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1a1c24] transition-all cursor-pointer border border-transparent hover:border-slate-200 dark:hover:border-[#1e2029]"
+                                    onClick={() => handleCopy(copyKey, data.reply)}
+                                    className="inline-flex items-center gap-1.5 px-2 py-1 -ml-2 rounded-md text-[11.5px] text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100/80 dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
                                   >
-                                    {copiedId === `${msg.id}-a` ? <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                                    <span>{copiedId === `${msg.id}-a` ? 'Copied' : 'Copy'}</span>
+                                    {copiedId === copyKey ? (
+                                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                    ) : (
+                                      <Copy className="w-3.5 h-3.5" />
+                                    )}
+                                    <span>{copiedId === copyKey ? 'Copied' : 'Copy'}</span>
                                   </button>
+
                                   <button
                                     type="button"
-                                    onClick={() => handlePickWinner(msg.id, 'brainA')}
-                                    className="flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono text-sky-800 dark:text-sky-300 bg-sky-50 hover:bg-sky-100 dark:bg-sky-500/20 dark:hover:bg-sky-500/30 border border-sky-300/80 dark:border-sky-500/40 transition-all cursor-pointer font-bold shadow-2xs"
+                                    onClick={() => handlePickWinner(msg.id, side)}
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11.5px] font-medium transition-colors cursor-pointer ${
+                                      isPreferred
+                                        ? 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-950'
+                                        : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-white/[0.06]'
+                                    }`}
                                   >
                                     <Check className="w-3 h-3" />
-                                    <span>Pick Brain A</span>
+                                    <span>{isPreferred ? 'Preferred' : 'Prefer'}</span>
                                   </button>
                                 </div>
+                              </div>
+                            );
+                          };
+
+                          return (
+                            <div className="w-full my-2">
+                              <div className="rounded-xl border border-gray-200/80 dark:border-white/[0.08] bg-white dark:bg-[#111318] overflow-hidden">
+                                <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-gray-200/70 dark:divide-white/[0.07]">
+                                  {renderColumn('brainA', db.brainA)}
+                                  {renderColumn('brainB', db.brainB)}
+                                </div>
+
+                                {db.consensus && (
+                                  <div className="border-t border-gray-200/70 dark:border-white/[0.07] bg-gray-50/50 dark:bg-white/[0.02] p-4">
+                                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                                      <div className="flex items-center gap-1.5 text-[12px] font-medium text-gray-600 dark:text-gray-300">
+                                        <GitMerge className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500" />
+                                        <span>Merged response</span>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleCopy(`${msg.id}-cons`, db.consensus!.content)}
+                                        className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11.5px] text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-200/60 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+                                      >
+                                        {copiedId === `${msg.id}-cons` ? (
+                                          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                        ) : (
+                                          <Copy className="w-3.5 h-3.5" />
+                                        )}
+                                        <span>{copiedId === `${msg.id}-cons` ? 'Copied' : 'Copy'}</span>
+                                      </button>
+                                    </div>
+                                    <div className="text-[13.5px] leading-relaxed select-text text-gray-800 dark:text-gray-200">
+                                      <StaticMessageContent
+                                        content={db.consensus.content}
+                                        onOpenImage={(src, alt, originRect) => openLightbox(src, alt, undefined, undefined, originRect)}
+                                      />
+                                    </div>
+                                  </div>
+                                )}
                               </div>
 
-                              {/* Brain B Card */}
-                              <div className="p-3.5 rounded-xl bg-white dark:bg-[#0b0d14] border border-slate-200 dark:border-[#1a1d2c] hover:border-purple-400 dark:hover:border-purple-500/50 transition-all flex flex-col justify-between shadow-xs">
-                                <div>
-                                  <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-100 dark:border-[#181b28]">
-                                    <div className="flex items-center gap-2 min-w-0">
-                                      <span className="w-2 h-2 rounded-full bg-purple-500 dark:bg-purple-400 shrink-0 shadow-xs" />
-                                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100 font-mono truncate">
-                                        Brain B: {msg.dualBattle.brainB.model}
-                                      </span>
-                                      <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-purple-50 text-purple-800 dark:bg-purple-500/15 dark:text-purple-300 font-bold border border-purple-200 dark:border-purple-500/30">
-                                        {msg.dualBattle.brainB.provider}
-                                      </span>
-                                    </div>
-                                    {msg.dualBattle.brainB.latencyMs !== undefined && (
-                                      <span className="text-[10px] font-mono text-slate-700 dark:text-slate-300 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#131622] border border-slate-200 dark:border-[#202538] shrink-0 font-semibold">
-                                        {msg.dualBattle.brainB.latencyMs}ms
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="text-xs leading-relaxed select-text overflow-x-auto text-slate-900 dark:text-slate-100">
-                                    <StaticMessageContent
-                                      content={msg.dualBattle.brainB.reply}
-                                      onOpenImage={(src, alt, originRect) => openLightbox(src, alt, undefined, undefined, originRect)}
-                                    />
-                                  </div>
-                                </div>
-                                <div className="flex items-center justify-between pt-2.5 mt-3 border-t border-slate-100 dark:border-[#181b28]">
+                              {!db.consensus && (
+                                <div className="mt-2">
                                   <button
                                     type="button"
-                                    onClick={() => handleCopy(`${msg.id}-b`, msg.dualBattle!.brainB.reply)}
-                                    className="flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-mono text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1a1c24] transition-all cursor-pointer border border-transparent hover:border-slate-200 dark:hover:border-[#1e2029]"
+                                    onClick={() => handleSynthesizeConsensus(msg.id)}
+                                    disabled={synthesizingId === msg.id}
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] font-medium text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer disabled:opacity-50"
                                   >
-                                    {copiedId === `${msg.id}-b` ? <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                                    <span>{copiedId === `${msg.id}-b` ? 'Copied' : 'Copy'}</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handlePickWinner(msg.id, 'brainB')}
-                                    className="flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono text-purple-800 dark:text-purple-300 bg-purple-50 hover:bg-purple-100 dark:bg-purple-500/20 dark:hover:bg-purple-500/30 border border-purple-300/80 dark:border-purple-500/40 transition-all cursor-pointer font-bold shadow-2xs"
-                                  >
-                                    <Check className="w-3 h-3" />
-                                    <span>Pick Brain B</span>
+                                    <GitMerge className={`w-3.5 h-3.5 ${synthesizingId === msg.id ? 'animate-spin' : ''}`} />
+                                    <span>{synthesizingId === msg.id ? 'Merging...' : 'Merge responses'}</span>
                                   </button>
                                 </div>
-                              </div>
+                              )}
                             </div>
-
-                            {/* Consensus Synthesizer Section */}
-                            {msg.dualBattle.consensus ? (
-                              <div className="mt-3 p-4 rounded-xl bg-[#faf5ff] dark:bg-[#0e0c18] border border-purple-200/90 dark:border-purple-500/30 shadow-xs animate-in fade-in duration-300">
-                                <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-purple-200/70 dark:border-purple-500/20">
-                                  <div className="flex items-center gap-2">
-                                    <GitMerge className="w-4 h-4 text-purple-700 dark:text-purple-400" />
-                                    <span className="text-xs font-bold text-purple-950 dark:text-purple-200 tracking-wide font-mono">
-                                      Synthesized Consensus & Comparative Verdict
-                                    </span>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCopy(`${msg.id}-cons`, msg.dualBattle!.consensus!.content)}
-                                    className="flex items-center gap-1.5 text-[11px] font-mono text-purple-900 dark:text-purple-200 hover:text-black dark:hover:text-white px-2.5 py-1 rounded-md bg-white hover:bg-purple-100/80 dark:bg-purple-950/40 dark:hover:bg-purple-900/60 border border-purple-300/80 dark:border-purple-600/40 transition-colors cursor-pointer font-semibold shadow-2xs"
-                                  >
-                                    {copiedId === `${msg.id}-cons` ? <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                                    <span>{copiedId === `${msg.id}-cons` ? 'Copied' : 'Copy Consensus'}</span>
-                                  </button>
-                                </div>
-                                <div className="text-xs leading-relaxed select-text text-slate-900 dark:text-slate-100">
-                                  <StaticMessageContent
-                                    content={msg.dualBattle.consensus.content}
-                                    onOpenImage={(src, alt, originRect) => openLightbox(src, alt, undefined, undefined, originRect)}
-                                  />
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="flex items-center gap-2 mt-3">
-                                <button
-                                  type="button"
-                                  onClick={() => handleSynthesizeConsensus(msg.id)}
-                                  disabled={synthesizingId === msg.id}
-                                  className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/30 dark:hover:bg-purple-900/40 border border-purple-200 dark:border-purple-700/40 text-purple-900 dark:text-purple-300 transition-all shadow-xs cursor-pointer disabled:opacity-50"
-                                >
-                                  <GitMerge className={`w-3.5 h-3.5 text-purple-600 dark:text-purple-400 ${synthesizingId === msg.id ? 'animate-spin' : ''}`} />
-                                  <span>{synthesizingId === msg.id ? 'Synthesizing consensus...' : 'Merge & Synthesize Consensus'}</span>
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        )}
+                          );
+                        })()}
 
                         {/* Rendered Markdown Body: Animated if streaming, else Fast Cached Static (for single-brain messages) */}
                         {!msg.dualBattle && (() => {
@@ -7592,6 +7756,124 @@ export const ChatTab = React.memo<ChatTabProps>(({
                               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-sky-500/20 text-white dark:text-sky-200 border border-transparent dark:border-sky-500/40 group-hover:bg-sky-600 dark:group-hover:bg-sky-500/30 text-xs font-semibold transition-all shrink-0 ml-3 shadow-2xs">
                                 <span>Canvas</span>
                               </div>
+                            </div>
+                          );
+                        })()}
+
+                        {/* End-of-Turn Files Changed Summary Accordion */}
+                        {msg.role === 'assistant' && !msg.dualBattle && msg.actionsExecuted && msg.actionsExecuted.length > 0 && (() => {
+                          const changedFiles = extractMessageFileChanges(msg.actionsExecuted);
+                          if (changedFiles.length === 0) return null;
+                          const totalAdded = changedFiles.reduce((sum, f) => sum + f.addedLines, 0);
+                          const totalRemoved = changedFiles.reduce((sum, f) => sum + f.removedLines, 0);
+                          const isExpanded = !collapsedFileChanges[msg.id];
+
+                          const openDiffInCanvas = (targetFile: ChangedFileEntry) => {
+                            setActiveArtifact({
+                              id: `diff-${msg.id}-${targetFile.path}`,
+                              title: targetFile.name,
+                              language: targetFile.language,
+                              content: targetFile.content || '',
+                              type: 'diff',
+                              diff: targetFile.diff,
+                              filePath: targetFile.path,
+                              dirPath: targetFile.dirPath,
+                              addedLines: targetFile.addedLines,
+                              removedLines: targetFile.removedLines,
+                              status: targetFile.status,
+                              changedFiles,
+                            });
+                          };
+
+                          return (
+                            <div className="mt-3.5 rounded-xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/70 dark:bg-[#111318] overflow-hidden select-none">
+                              {/* Summary Header */}
+                              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setCollapsedFileChanges((prev) => ({
+                                      ...prev,
+                                      [msg.id]: !prev[msg.id],
+                                    }))
+                                  }
+                                  className="flex items-center gap-2 text-left bg-transparent border-none p-0 cursor-pointer group"
+                                >
+                                  <span className="text-[12.5px] font-medium text-gray-800 dark:text-gray-200">
+                                    {changedFiles.length} {changedFiles.length === 1 ? 'file' : 'files'} changed
+                                  </span>
+                                  <span className="flex items-center gap-1.5 font-mono text-[12px] font-medium">
+                                    {totalAdded > 0 && (
+                                      <span className="text-emerald-600 dark:text-emerald-400">+{totalAdded}</span>
+                                    )}
+                                    {totalRemoved > 0 && (
+                                      <span className="text-rose-600 dark:text-rose-400">-{totalRemoved}</span>
+                                    )}
+                                  </span>
+                                  <ChevronDown
+                                    className={`w-3.5 h-3.5 text-gray-400 dark:text-gray-500 transition-transform duration-200 ${
+                                      isExpanded ? 'rotate-180' : ''
+                                    }`}
+                                  />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => openDiffInCanvas(changedFiles[0])}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] font-medium text-gray-700 dark:text-gray-200 bg-white hover:bg-gray-100 dark:bg-white/[0.05] dark:hover:bg-white/[0.1] border border-gray-200/90 dark:border-white/[0.1] transition-colors cursor-pointer shrink-0"
+                                >
+                                  <FileDiff className="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" />
+                                  <span>Review</span>
+                                </button>
+                              </div>
+
+                              {/* Expandable File List */}
+                              {isExpanded && (
+                                <div className="border-t border-gray-200/70 dark:border-white/[0.06] divide-y divide-gray-200/50 dark:divide-white/[0.04]">
+                                  {changedFiles.map((file) => {
+                                    const badge = getFileBadge(file.relativePath);
+                                    return (
+                                      <button
+                                        key={file.path}
+                                        type="button"
+                                        onClick={() => openDiffInCanvas(file)}
+                                        className="w-full flex items-center justify-between gap-3 px-3.5 py-2 text-left bg-transparent hover:bg-gray-100/80 dark:hover:bg-white/[0.04] border-none cursor-pointer transition-colors group"
+                                      >
+                                        <div className="flex items-center gap-2 min-w-0">
+                                          <span className="shrink-0 flex items-center">{badge.icon}</span>
+                                          <span className="text-[12.5px] font-medium text-gray-900 dark:text-gray-100 truncate">
+                                            {file.name}
+                                          </span>
+                                          {file.dirPath && (
+                                            <span className="text-[11.5px] text-gray-400 dark:text-gray-500 truncate">
+                                              {file.dirPath}
+                                            </span>
+                                          )}
+                                          {file.status === 'created' && (
+                                            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 shrink-0">
+                                              New
+                                            </span>
+                                          )}
+                                          {file.status === 'deleted' && (
+                                            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-rose-500/12 text-rose-700 dark:text-rose-400 shrink-0">
+                                              Deleted
+                                            </span>
+                                          )}
+                                        </div>
+
+                                        <div className="flex items-center gap-1.5 font-mono text-[11.5px] font-medium shrink-0">
+                                          {file.addedLines > 0 && (
+                                            <span className="text-emerald-600 dark:text-emerald-400">+{file.addedLines}</span>
+                                          )}
+                                          {file.removedLines > 0 && (
+                                            <span className="text-rose-600 dark:text-rose-400">-{file.removedLines}</span>
+                                          )}
+                                        </div>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
                             </div>
                           );
                         })()}

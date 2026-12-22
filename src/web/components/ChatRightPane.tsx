@@ -65,6 +65,7 @@ interface TerminalSession {
 interface BrowserTabItem {
   id: string;
   title: string;
+  initialUrl: string;
   url: string;
   inputUrl: string;
   loading: boolean;
@@ -163,6 +164,52 @@ const getExtMeta = (filename: string, explicitExt?: string): { lang: string; Ico
   return map[ext] || { lang: ext, Icon: FileText, color: 'text-zinc-400' };
 };
 
+const BROWSER_TABS_STORAGE_KEY = 'grokki_right_pane_browser_tabs_v1';
+const BROWSER_ACTIVE_TAB_STORAGE_KEY = 'grokki_right_pane_browser_active_tab_v1';
+
+const DEFAULT_BROWSER_TAB: BrowserTabItem = {
+  id: 'tab-1',
+  title: 'Google',
+  initialUrl: 'https://www.google.com',
+  url: 'https://www.google.com',
+  inputUrl: 'www.google.com',
+  loading: false,
+};
+
+function loadSavedBrowserTabs(): BrowserTabItem[] {
+  try {
+    const raw = localStorage.getItem(BROWSER_TABS_STORAGE_KEY);
+    if (!raw) return [DEFAULT_BROWSER_TAB];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) return [DEFAULT_BROWSER_TAB];
+    const valid = parsed
+      .filter((t: any) => t && typeof t.id === 'string' && typeof t.url === 'string' && t.url.trim())
+      .map((t: any) => ({
+        id: String(t.id),
+        title: typeof t.title === 'string' && t.title.trim() ? t.title : 'Tab',
+        initialUrl: String(t.url),
+        url: String(t.url),
+        inputUrl:
+          typeof t.inputUrl === 'string' && t.inputUrl.trim()
+            ? t.inputUrl
+            : String(t.url).replace(/^https?:\/\//, ''),
+        loading: false,
+        favicon: typeof t.favicon === 'string' ? t.favicon : undefined,
+      }));
+    return valid.length > 0 ? valid : [DEFAULT_BROWSER_TAB];
+  } catch {
+    return [DEFAULT_BROWSER_TAB];
+  }
+}
+
+function loadSavedActiveBrowserTabId(tabs: BrowserTabItem[]): string {
+  try {
+    const saved = localStorage.getItem(BROWSER_ACTIVE_TAB_STORAGE_KEY);
+    if (saved && tabs.some((t) => t.id === saved)) return saved;
+  } catch {}
+  return tabs[0]?.id || 'tab-1';
+}
+
 interface ChatRightPaneProps {
   agentRoot?: string;
   agentRootName?: string;
@@ -223,18 +270,31 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
   const termInputRef = useRef<HTMLInputElement | null>(null);
   const termEndRef = useRef<HTMLDivElement | null>(null);
 
-  // Multi-tab Browser state
-  const [browserTabs, setBrowserTabs] = useState<BrowserTabItem[]>([
-    {
-      id: 'tab-1',
-      title: 'Google',
-      url: 'https://www.google.com',
-      inputUrl: 'www.google.com',
-      loading: false,
-    },
-  ]);
-  const [activeBrowserTabId, setActiveBrowserTabId] = useState('tab-1');
+  // Multi-tab Browser state (persisted across sidebar & app restarts)
+  const [browserTabs, setBrowserTabs] = useState<BrowserTabItem[]>(() => loadSavedBrowserTabs());
+  const [activeBrowserTabId, setActiveBrowserTabId] = useState<string>(() =>
+    loadSavedActiveBrowserTabId(loadSavedBrowserTabs())
+  );
   const webviewRefs = useRef<Record<string, any>>({});
+
+  useEffect(() => {
+    try {
+      const serializable = browserTabs.map(({ id, title, url, inputUrl, favicon }) => ({
+        id,
+        title,
+        url,
+        inputUrl,
+        favicon,
+      }));
+      localStorage.setItem(BROWSER_TABS_STORAGE_KEY, JSON.stringify(serializable));
+    } catch {}
+  }, [browserTabs]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(BROWSER_ACTIVE_TAB_STORAGE_KEY, activeBrowserTabId);
+    } catch {}
+  }, [activeBrowserTabId]);
 
   // Open File state
   const [fileQuery, setFileQuery] = useState('');
@@ -284,11 +344,10 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
       const nextUrl = e?.url || wv.getURL?.();
       if (!nextUrl) return;
       setBrowserTabs((prev) =>
-        prev.map((t) =>
-          t.id === activeBrowserTab.id
-            ? { ...t, url: nextUrl, inputUrl: nextUrl.replace(/^https?:\/\//, '') }
-            : t
-        )
+        prev.map((t) => {
+          if (t.id !== activeBrowserTab.id || t.url === nextUrl) return t;
+          return { ...t, url: nextUrl, inputUrl: nextUrl.replace(/^https?:\/\//, '') };
+        })
       );
     };
     const handleTitle = (e: any) => {
@@ -321,6 +380,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
     wv.addEventListener('page-favicon-updated', handleFavicon);
     wv.addEventListener('did-start-loading', handleStart);
     wv.addEventListener('did-stop-loading', handleStop);
+    wv.addEventListener('did-fail-load', handleStop);
 
     return () => {
       wv.removeEventListener('did-navigate', handleNavigate);
@@ -329,6 +389,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
       wv.removeEventListener('page-favicon-updated', handleFavicon);
       wv.removeEventListener('did-start-loading', handleStart);
       wv.removeEventListener('did-stop-loading', handleStop);
+      wv.removeEventListener('did-fail-load', handleStop);
     };
   }, [activeTool, activeBrowserTab?.id]);
 
@@ -426,17 +487,17 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
               type="button"
               onClick={() => toggleTreeFolder(node)}
               style={{ paddingLeft: `${8 + depth * 12}px` }}
-              className="w-full flex items-center gap-1.5 pr-2 py-1 rounded-md text-left text-[12px] text-zinc-300 hover:bg-white/[0.05] bg-transparent border-none cursor-pointer transition-colors"
+              className="w-full flex items-center gap-1.5 pr-2 py-1 rounded-md text-left text-[12px] text-gray-700 dark:text-zinc-300 hover:bg-gray-200/60 dark:hover:bg-white/[0.05] bg-transparent border-none cursor-pointer transition-colors"
             >
               <ChevronRight
-                className={`w-3 h-3 text-zinc-500 flex-shrink-0 transition-transform duration-150 ${
+                className={`w-3 h-3 text-gray-400 dark:text-zinc-500 flex-shrink-0 transition-transform duration-150 ${
                   isExpanded ? 'rotate-90' : ''
                 }`}
               />
               {isExpanded ? (
-                <FolderOpen className="w-3.5 h-3.5 text-zinc-400 flex-shrink-0" />
+                <FolderOpen className="w-3.5 h-3.5 text-gray-500 dark:text-zinc-400 flex-shrink-0" />
               ) : (
-                <Folder className="w-3.5 h-3.5 text-zinc-400 flex-shrink-0" />
+                <Folder className="w-3.5 h-3.5 text-gray-500 dark:text-zinc-400 flex-shrink-0" />
               )}
               <span className="truncate">{node.name}</span>
             </button>
@@ -479,8 +540,8 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
           style={{ paddingLeft: `${22 + depth * 12}px` }}
           className={`w-full flex items-center gap-2 pr-2 py-1 rounded-md text-left text-[12px] border-none cursor-pointer transition-colors ${
             isActive
-              ? 'bg-white/[0.08] text-zinc-100 font-medium'
-              : 'bg-transparent text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05]'
+              ? 'bg-gray-200/80 dark:bg-white/[0.08] text-gray-900 dark:text-zinc-100 font-medium'
+              : 'bg-transparent text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-zinc-200 hover:bg-gray-200/50 dark:hover:bg-white/[0.05]'
           }`}
         >
           <LangIcon className={`w-3.5 h-3.5 ${meta.color} flex-shrink-0`} />
@@ -557,13 +618,22 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
     if (!q) return;
     if (isLikelyUrl(q)) {
       const normalized = normalizeUrl(q);
+      const existingWv = webviewRefs.current[activeBrowserTabId];
       setBrowserTabs((prev) =>
         prev.map((t) =>
           t.id === activeBrowserTabId
-            ? { ...t, url: normalized, inputUrl: normalized.replace(/^https?:\/\//, '') }
+            ? {
+                ...t,
+                initialUrl: existingWv ? t.initialUrl : normalized,
+                url: normalized,
+                inputUrl: normalized.replace(/^https?:\/\//, ''),
+              }
             : t
         )
       );
+      if (existingWv?.loadURL) {
+        existingWv.loadURL(normalized);
+      }
       setActiveTool('browser');
       onWidthChange(Math.max(width, Math.min(780, Math.round(window.innerWidth * 0.48))));
     } else {
@@ -695,6 +765,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
       {
         id,
         title: 'Google',
+        initialUrl: 'https://www.google.com',
         url: 'https://www.google.com',
         inputUrl: 'www.google.com',
         loading: false,
@@ -865,11 +936,11 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
         </>
       )}
 
-      {/* TERMINAL VIEW (Authentic PowerShell look) */}
+      {/* TERMINAL VIEW */}
       {activeTool === 'terminal' && activeTerm && (
-        <div className="flex-1 flex flex-col min-h-0 bg-[#0c0c0e] text-zinc-200">
+        <div className="flex-1 flex flex-col min-h-0 bg-transparent text-gray-800 dark:text-zinc-200">
           {/* Top Tab Bar */}
-          <div className="h-10 px-2 border-b border-white/[0.07] bg-[#0b0b0e] flex items-center justify-between gap-2 flex-shrink-0">
+          <div className="h-10 px-2 border-b border-gray-200/70 dark:border-white/[0.07] bg-transparent flex items-center justify-between gap-2 flex-shrink-0">
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0">
               <button
                 type="button"
@@ -878,7 +949,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                   setActiveTool('menu');
                 }}
                 title="Back to tools"
-                className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer flex-shrink-0"
+                className="p-1.5 rounded-md text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer flex-shrink-0"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
               </button>
@@ -890,16 +961,16 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                     onClick={() => setActiveTermId(t.id)}
                     className={`group flex items-center gap-2 px-2.5 py-1 rounded-md text-[12px] cursor-pointer transition-colors ${
                       isAct
-                        ? 'bg-white/[0.08] text-zinc-100 font-medium'
-                        : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
+                        ? 'bg-white dark:bg-white/[0.08] text-gray-900 dark:text-zinc-100 font-medium shadow-2xs dark:shadow-none'
+                        : 'text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-zinc-200 hover:bg-gray-200/50 dark:hover:bg-white/[0.04]'
                     }`}
                   >
-                    <TerminalIcon className="w-3.5 h-3.5 text-zinc-400 flex-shrink-0" />
+                    <TerminalIcon className="w-3.5 h-3.5 text-gray-400 dark:text-zinc-400 flex-shrink-0" />
                     <span className="truncate max-w-[120px]">{t.title}</span>
                     <button
                       type="button"
                       onClick={(e) => handleCloseTerminalTab(t.id, e)}
-                      className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-white/10 text-zinc-400 hover:text-white bg-transparent border-none cursor-pointer"
+                      className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-gray-200/80 dark:hover:bg-white/10 text-gray-400 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white bg-transparent border-none cursor-pointer"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -910,7 +981,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                 type="button"
                 onClick={handleAddTerminalTab}
                 title="New terminal tab"
-                className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                className="p-1 rounded-md text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
@@ -921,7 +992,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                 type="button"
                 onClick={() => onWidthChange(width >= 560 ? 380 : Math.min(820, Math.round(window.innerWidth * 0.5)))}
                 title={isWide ? 'Compact width' : 'Expand width'}
-                className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                className="p-1.5 rounded-md text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
               >
                 {isWide ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
               </button>
@@ -929,7 +1000,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                 type="button"
                 onClick={onClose}
                 title="Close panel"
-                className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                className="p-1.5 rounded-md text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -937,7 +1008,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
           </div>
 
           {/* Sub-header */}
-          <div className="h-9 px-4 border-b border-white/[0.05] flex items-center justify-between text-[12px] font-medium text-zinc-200 flex-shrink-0">
+          <div className="h-9 px-4 border-b border-gray-200/70 dark:border-white/[0.05] flex items-center justify-between text-[12px] font-medium text-gray-700 dark:text-zinc-200 flex-shrink-0">
             <span>{activeTerm.title}</span>
             <button
               type="button"
@@ -947,39 +1018,39 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                 )
               }
               title="Clear terminal"
-              className="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+              className="p-1 rounded text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
             >
               <AlignJustify className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          {/* Authentic Inline PowerShell Surface */}
+          {/* Inline PowerShell Surface */}
           <div
             onClick={() => termInputRef.current?.focus()}
             style={{
               fontFamily: "'Cascadia Code', 'Cascadia Mono', 'JetBrains Mono', Consolas, monospace",
-              fontWeight: 600,
+              fontWeight: 500,
             }}
-            className="flex-1 overflow-y-auto px-4 py-3 text-[13px] leading-[1.6] text-zinc-200 cursor-text select-text"
+            className="flex-1 overflow-y-auto px-4 py-3 text-[13px] leading-[1.6] bg-white dark:bg-[#0c0c0e] text-gray-800 dark:text-zinc-200 cursor-text select-text"
           >
-            <div className="text-zinc-300 mb-3">
+            <div className="text-gray-500 dark:text-zinc-400 mb-3">
               <div>Windows PowerShell</div>
               <div>Copyright (C) Microsoft Corporation. All rights reserved.</div>
             </div>
 
             {activeTerm.history.map((item) => (
               <div key={item.id} className="mb-2">
-                <div className="text-zinc-100">
-                  <span className="text-zinc-300">PS {item.cwd}&gt; </span>
+                <div className="text-gray-900 dark:text-zinc-100">
+                  <span className="text-gray-500 dark:text-zinc-400">PS {item.cwd}&gt; </span>
                   <span>{item.cmd}</span>
                 </div>
                 {item.stdout && (
                   <pre
                     style={{
                       fontFamily: "'Cascadia Code', 'Cascadia Mono', 'JetBrains Mono', Consolas, monospace",
-                      fontWeight: 600,
+                      fontWeight: 500,
                     }}
-                    className="m-0 whitespace-pre-wrap break-words text-zinc-300 text-[13px] leading-[1.55]"
+                    className="m-0 whitespace-pre-wrap break-words text-gray-700 dark:text-zinc-300 text-[13px] leading-[1.55]"
                   >
                     {item.stdout}
                   </pre>
@@ -988,9 +1059,9 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                   <pre
                     style={{
                       fontFamily: "'Cascadia Code', 'Cascadia Mono', 'JetBrains Mono', Consolas, monospace",
-                      fontWeight: 600,
+                      fontWeight: 500,
                     }}
-                    className="m-0 whitespace-pre-wrap break-words text-rose-400 text-[13px] leading-[1.55]"
+                    className="m-0 whitespace-pre-wrap break-words text-rose-600 dark:text-rose-400 text-[13px] leading-[1.55]"
                   >
                     {item.stderr}
                   </pre>
@@ -999,13 +1070,13 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
             ))}
 
             {termRunning ? (
-              <div className="flex items-center gap-2 text-zinc-400">
+              <div className="flex items-center gap-2 text-gray-500 dark:text-zinc-400">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 <span>Executing...</span>
               </div>
             ) : (
               <form onSubmit={handleRunTerminalCmd} className="flex items-center">
-                <span className="text-zinc-300 whitespace-pre">
+                <span className="text-gray-500 dark:text-zinc-400 whitespace-pre">
                   PS {activeTerm.cwd}&gt;{' '}
                 </span>
                 <input
@@ -1033,9 +1104,9 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                   }}
                   style={{
                     fontFamily: "'Cascadia Code', 'Cascadia Mono', 'JetBrains Mono', Consolas, monospace",
-                    fontWeight: 600,
+                    fontWeight: 500,
                   }}
-                  className="flex-1 bg-transparent border-none outline-none text-zinc-100 text-[13px] caret-white p-0 m-0"
+                  className="flex-1 bg-transparent border-none outline-none text-gray-900 dark:text-zinc-100 text-[13px] caret-gray-900 dark:caret-white p-0 m-0"
                   autoFocus
                 />
               </form>
@@ -1045,11 +1116,11 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
         </div>
       )}
 
-      {/* BROWSER VIEW (Authentic Multi-Tab Browser with Electron Webview) */}
+      {/* BROWSER VIEW */}
       {activeTool === 'browser' && activeBrowserTab && (
-        <div className="flex-1 flex flex-col min-h-0 bg-[#0b0b0e]">
+        <div className="flex-1 flex flex-col min-h-0 bg-transparent">
           {/* Browser Tab Strip */}
-          <div className="h-10 px-2 border-b border-white/[0.07] flex items-center justify-between gap-2 flex-shrink-0">
+          <div className="h-10 px-2 border-b border-gray-200/70 dark:border-white/[0.07] flex items-center justify-between gap-2 flex-shrink-0">
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0">
               <button
                 type="button"
@@ -1058,7 +1129,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                   setActiveTool('menu');
                 }}
                 title="Back to tools"
-                className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer flex-shrink-0"
+                className="p-1.5 rounded-md text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer flex-shrink-0"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
               </button>
@@ -1078,8 +1149,8 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                     onClick={() => setActiveBrowserTabId(tab.id)}
                     className={`group flex items-center gap-2 px-2.5 py-1 rounded-md text-[12px] cursor-pointer transition-colors ${
                       isAct
-                        ? 'bg-white/[0.08] text-zinc-100 font-medium'
-                        : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
+                        ? 'bg-white dark:bg-white/[0.08] text-gray-900 dark:text-zinc-100 font-medium shadow-2xs dark:shadow-none'
+                        : 'text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-zinc-200 hover:bg-gray-200/50 dark:hover:bg-white/[0.04]'
                     }`}
                   >
                     {iconSrc ? (
@@ -1092,13 +1163,13 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                         }}
                       />
                     ) : (
-                      <Globe className="w-3.5 h-3.5 text-zinc-400 flex-shrink-0" />
+                      <Globe className="w-3.5 h-3.5 text-gray-400 dark:text-zinc-400 flex-shrink-0" />
                     )}
                     <span className="truncate max-w-[130px]">{tab.title || 'New Tab'}</span>
                     <button
                       type="button"
                       onClick={(e) => handleCloseBrowserTab(tab.id, e)}
-                      className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-white/10 text-zinc-400 hover:text-white bg-transparent border-none cursor-pointer"
+                      className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-gray-200/80 dark:hover:bg-white/10 text-gray-400 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white bg-transparent border-none cursor-pointer"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -1109,7 +1180,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                 type="button"
                 onClick={handleAddBrowserTab}
                 title="New browser tab"
-                className="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                className="p-1 rounded-md text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
@@ -1120,7 +1191,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                 type="button"
                 onClick={() => onWidthChange(width >= 560 ? 380 : Math.min(820, Math.round(window.innerWidth * 0.5)))}
                 title={isWide ? 'Compact width' : 'Expand width'}
-                className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                className="p-1.5 rounded-md text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
               >
                 {isWide ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
               </button>
@@ -1128,7 +1199,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                 type="button"
                 onClick={onClose}
                 title="Close panel"
-                className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                className="p-1.5 rounded-md text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1136,12 +1207,12 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
           </div>
 
           {/* Browser Navigation & Address Bar */}
-          <div className="h-11 px-3 border-b border-white/[0.06] bg-[#111216] flex items-center gap-2 flex-shrink-0">
+          <div className="h-11 px-3 border-b border-gray-200/70 dark:border-white/[0.06] bg-transparent flex items-center gap-2 flex-shrink-0">
             <button
               type="button"
               onClick={() => webviewRefs.current[activeBrowserTab.id]?.goBack?.()}
               title="Back"
-              className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+              className="p-1.5 rounded-md text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
             </button>
@@ -1149,7 +1220,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
               type="button"
               onClick={() => webviewRefs.current[activeBrowserTab.id]?.goForward?.()}
               title="Forward"
-              className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+              className="p-1.5 rounded-md text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
             >
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -1157,16 +1228,16 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
               type="button"
               onClick={() => webviewRefs.current[activeBrowserTab.id]?.reload?.()}
               title="Reload"
-              className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+              className="p-1.5 rounded-md text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
             >
               <RotateCw className={`w-3.5 h-3.5 ${activeBrowserTab.loading ? 'animate-spin' : ''}`} />
             </button>
 
             <form
               onSubmit={handleBrowserGo}
-              className="flex-1 h-7 px-3 rounded-full bg-[#1a1b22] border border-white/[0.08] focus-within:border-blue-500/60 flex items-center gap-2"
+              className="flex-1 h-7 px-3 rounded-full bg-white dark:bg-[#1a1b22] border border-gray-200/90 dark:border-white/[0.08] focus-within:border-blue-500/60 flex items-center gap-2"
             >
-              <Lock className="w-3 h-3 text-zinc-400 flex-shrink-0" />
+              <Lock className="w-3 h-3 text-gray-400 dark:text-zinc-400 flex-shrink-0" />
               <input
                 type="text"
                 value={activeBrowserTab.inputUrl}
@@ -1178,7 +1249,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                   )
                 }
                 placeholder="Search or enter URL..."
-                className="flex-1 bg-transparent border-none outline-none text-[12px] text-zinc-200 placeholder:text-zinc-500"
+                className="flex-1 bg-transparent border-none outline-none text-[12px] text-gray-800 dark:text-zinc-200 placeholder:text-gray-400 dark:placeholder:text-zinc-500"
               />
             </form>
 
@@ -1186,7 +1257,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
               type="button"
               onClick={() => window.jarvisAPI?.openUrl?.(activeBrowserTab.url)}
               title="Open in external browser"
-              className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+              className="p-1.5 rounded-md text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
             >
               <ExternalLink className="w-3.5 h-3.5" />
             </button>
@@ -1200,7 +1271,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                 ref={(el: any) => {
                   if (el) webviewRefs.current[tab.id] = el;
                 }}
-                src={tab.url}
+                src={tab.initialUrl}
                 partition="persist:grokki-browser"
                 style={{
                   position: 'absolute',
@@ -1215,11 +1286,11 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
         </div>
       )}
 
-      {/* OPEN FILE VIEW (IDE-Style Multi-Tab + Breadcrumb + Line Numbers + Syntax Highlighting) */}
+      {/* OPEN FILE VIEW */}
       {activeTool === 'files' && (
-        <div className="flex-1 flex flex-col min-h-0 bg-[#0b0b0e] text-zinc-200">
+        <div className="flex-1 flex flex-col min-h-0 bg-transparent text-gray-900 dark:text-zinc-200">
           {/* File Tab Strip */}
-          <div className="h-10 px-2 border-b border-white/[0.07] bg-[#0b0b0e] flex items-center justify-between gap-2 flex-shrink-0">
+          <div className="h-10 px-2 border-b border-gray-200/70 dark:border-white/[0.07] bg-transparent flex items-center justify-between gap-2 flex-shrink-0">
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0">
               <button
                 type="button"
@@ -1228,7 +1299,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                   setActiveTool('menu');
                 }}
                 title="Back to tools"
-                className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer flex-shrink-0"
+                className="p-1.5 rounded-md text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer flex-shrink-0"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
               </button>
@@ -1246,8 +1317,8 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                     }}
                     className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] cursor-pointer transition-colors ${
                       isAct
-                        ? 'bg-white/[0.08] text-zinc-100 font-medium'
-                        : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
+                        ? 'bg-white dark:bg-white/[0.08] text-gray-900 dark:text-zinc-100 font-medium shadow-2xs dark:shadow-none'
+                        : 'text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-zinc-200 hover:bg-gray-200/50 dark:hover:bg-white/[0.04]'
                     }`}
                   >
                     <LangIcon className={`w-3.5 h-3.5 ${meta.color} flex-shrink-0`} />
@@ -1255,7 +1326,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                     <button
                       type="button"
                       onClick={(e) => handleCloseFileTab(tab.id, e)}
-                      className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-white/10 text-zinc-400 hover:text-white bg-transparent border-none cursor-pointer"
+                      className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-gray-200/80 dark:hover:bg-white/10 text-gray-400 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white bg-transparent border-none cursor-pointer"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -1270,8 +1341,10 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                   loadWorkspaceFiles(fileQuery);
                 }}
                 title="Open another file"
-                className={`p-1 rounded-md hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer ${
-                  activeFileId === null ? 'text-white bg-white/[0.08]' : 'text-zinc-400'
+                className={`p-1 rounded-md hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] border-none cursor-pointer transition-colors ${
+                  activeFileId === null
+                    ? 'text-gray-900 dark:text-white bg-gray-200/80 dark:bg-white/[0.08]'
+                    : 'text-gray-500 dark:text-zinc-400 bg-transparent'
                 }`}
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -1283,7 +1356,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                 type="button"
                 onClick={() => onWidthChange(width >= 560 ? 380 : Math.min(820, Math.round(window.innerWidth * 0.5)))}
                 title={isWide ? 'Compact width' : 'Expand width'}
-                className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                className="p-1.5 rounded-md text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
               >
                 {isWide ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
               </button>
@@ -1291,7 +1364,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                 type="button"
                 onClick={onClose}
                 title="Close panel"
-                className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                className="p-1.5 rounded-md text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1299,10 +1372,10 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
           </div>
 
           {activeFile ? (
-            <div className="flex-1 flex flex-col min-h-0 bg-[#09090c]">
+            <div className="flex-1 flex flex-col min-h-0 bg-white dark:bg-[#09090c]">
               {/* IDE Breadcrumb & Actions Bar */}
-              <div className="h-9 px-3.5 border-b border-white/[0.05] bg-[#0b0b0e] flex items-center justify-between gap-3 flex-shrink-0">
-                <div className="flex items-center gap-1.5 text-[11.5px] text-zinc-400 min-w-0 overflow-hidden">
+              <div className="h-9 px-3.5 border-b border-gray-200/70 dark:border-white/[0.05] bg-gray-50/70 dark:bg-[#0b0b0e] flex items-center justify-between gap-3 flex-shrink-0">
+                <div className="flex items-center gap-1.5 text-[11.5px] text-gray-500 dark:text-zinc-400 min-w-0 overflow-hidden">
                   {activeFile.path
                     .replace(/\\/g, '/')
                     .split('/')
@@ -1313,14 +1386,14 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                       const LangIcon = meta.Icon;
                       return (
                         <React.Fragment key={`${seg}-${idx}`}>
-                          {idx > 0 && <ChevronRight className="w-3 h-3 text-zinc-600 flex-shrink-0" />}
+                          {idx > 0 && <ChevronRight className="w-3 h-3 text-gray-400 dark:text-zinc-600 flex-shrink-0" />}
                           {isLast ? (
-                            <span className="inline-flex items-center gap-1.5 text-zinc-100 font-medium truncate">
+                            <span className="inline-flex items-center gap-1.5 text-gray-900 dark:text-zinc-100 font-medium truncate">
                               <LangIcon className={`w-3.5 h-3.5 ${meta.color} flex-shrink-0`} />
                               <span className="truncate">{seg}</span>
                             </span>
                           ) : (
-                            <span className="truncate hover:text-zinc-200 transition-colors">{seg}</span>
+                            <span className="truncate hover:text-gray-800 dark:hover:text-zinc-200 transition-colors">{seg}</span>
                           )}
                         </React.Fragment>
                       );
@@ -1336,15 +1409,15 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                       setTimeout(() => setCopiedFile(false), 1800);
                     }}
                     title="Copy file contents"
-                    className="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                    className="p-1 rounded text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
                   >
-                    {copiedFile ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedFile ? <Check className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                   </button>
                   <button
                     type="button"
                     onClick={handleReloadActiveFile}
                     title="Reload from disk"
-                    className="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                    className="p-1 rounded text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
                   >
                     <RotateCw className="w-3.5 h-3.5" />
                   </button>
@@ -1358,8 +1431,10 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                       }
                     }}
                     title="Toggle workspace explorer"
-                    className={`p-1 rounded hover:text-white hover:bg-white/[0.06] border-none cursor-pointer transition-colors ${
-                      isTreeOpen ? 'text-white bg-white/[0.08]' : 'text-zinc-400 bg-transparent'
+                    className={`p-1 rounded hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] border-none cursor-pointer transition-colors ${
+                      isTreeOpen
+                        ? 'text-gray-900 dark:text-white bg-gray-200/80 dark:bg-white/[0.08]'
+                        : 'text-gray-500 dark:text-zinc-400 bg-transparent'
                     }`}
                   >
                     <AlignJustify className="w-3.5 h-3.5" />
@@ -1378,7 +1453,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                       {/* Line Number Gutter */}
                       <div
                         aria-hidden="true"
-                        className="select-none text-right pl-3 pr-4 text-zinc-600 flex-shrink-0 border-r border-white/[0.04]"
+                        className="select-none text-right pl-3 pr-4 text-gray-400 dark:text-zinc-600 flex-shrink-0 border-r border-gray-100 dark:border-white/[0.04]"
                       >
                         {rawLines.map((_, i) => (
                           <div key={i} className="leading-[1.6]">
@@ -1388,7 +1463,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                       </div>
 
                       {/* Highlighted Code */}
-                      <pre className="m-0 px-4 flex-1 min-w-0 overflow-visible bg-transparent leading-[1.6] text-zinc-200">
+                      <pre className="m-0 px-4 flex-1 min-w-0 overflow-visible bg-transparent leading-[1.6] text-gray-800 dark:text-zinc-200">
                         <code
                           className={`language-${meta.lang} block leading-[1.6]`}
                           dangerouslySetInnerHTML={{ __html: highlightedHtml }}
@@ -1409,7 +1484,7 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                           ? { duration: 0 }
                           : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }
                       }
-                      className="relative h-full border-l border-white/[0.06] bg-[#0b0b0e] flex flex-col overflow-hidden flex-shrink-0"
+                      className="relative h-full border-l border-gray-200/70 dark:border-white/[0.06] bg-gray-50/70 dark:bg-[#0b0b0e] flex flex-col overflow-hidden flex-shrink-0"
                     >
                       {/* Drag-to-resize handle on left edge of Workspace Tree */}
                       <div
@@ -1421,13 +1496,13 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                             : 'hover:bg-blue-500/40 bg-transparent'
                         }`}
                       />
-                      <div className="h-8 px-3 border-b border-white/[0.05] flex items-center justify-between text-[11.5px] font-medium text-zinc-400 flex-shrink-0">
+                      <div className="h-8 px-3 border-b border-gray-200/70 dark:border-white/[0.05] flex items-center justify-between text-[11.5px] font-medium text-gray-500 dark:text-zinc-400 flex-shrink-0">
                         <span>Workspace</span>
                         <button
                           type="button"
                           onClick={loadWorkspaceTree}
                           title="Refresh workspace tree"
-                          className="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
+                          className="p-1 rounded text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-white/[0.06] bg-transparent border-none cursor-pointer"
                         >
                           <RotateCw className={`w-3 h-3 ${treeLoading ? 'animate-spin' : ''}`} />
                         </button>
@@ -1437,17 +1512,17 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                         <button
                           type="button"
                           onClick={() => setIsRootExpanded((v) => !v)}
-                          className="w-full flex items-center gap-1.5 px-2 py-1 rounded-md text-left text-[12px] font-medium text-zinc-200 hover:bg-white/[0.05] bg-transparent border-none cursor-pointer transition-colors"
+                          className="w-full flex items-center gap-1.5 px-2 py-1 rounded-md text-left text-[12px] font-medium text-gray-800 dark:text-zinc-200 hover:bg-gray-200/60 dark:hover:bg-white/[0.05] bg-transparent border-none cursor-pointer transition-colors"
                         >
                           <ChevronRight
-                            className={`w-3 h-3 text-zinc-500 flex-shrink-0 transition-transform duration-150 ${
+                            className={`w-3 h-3 text-gray-400 dark:text-zinc-500 flex-shrink-0 transition-transform duration-150 ${
                               isRootExpanded ? 'rotate-90' : ''
                             }`}
                           />
                           {isRootExpanded ? (
-                            <FolderOpen className="w-3.5 h-3.5 text-zinc-400 flex-shrink-0" />
+                            <FolderOpen className="w-3.5 h-3.5 text-gray-500 dark:text-zinc-400 flex-shrink-0" />
                           ) : (
-                            <Folder className="w-3.5 h-3.5 text-zinc-400 flex-shrink-0" />
+                            <Folder className="w-3.5 h-3.5 text-gray-500 dark:text-zinc-400 flex-shrink-0" />
                           )}
                           <span className="truncate">{agentRootName || 'Workspace'}</span>
                         </button>
@@ -1462,12 +1537,12 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                               className="overflow-hidden"
                             >
                               {treeLoading && workspaceTree.length === 0 ? (
-                                <div className="p-4 flex items-center justify-center text-xs text-zinc-500 gap-2">
+                                <div className="p-4 flex items-center justify-center text-xs text-gray-400 dark:text-zinc-500 gap-2">
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                   <span>Loading...</span>
                                 </div>
                               ) : workspaceTree.length === 0 ? (
-                                <div className="px-3 py-4 text-[11px] text-zinc-500">
+                                <div className="px-3 py-4 text-[11px] text-gray-400 dark:text-zinc-500">
                                   No files in workspace.
                                 </div>
                               ) : (
@@ -1484,8 +1559,8 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
             </div>
           ) : (
             <>
-              <div className="p-2.5 border-b flex items-center gap-2 border-white/[0.06]">
-                <Search className="w-3.5 h-3.5 text-zinc-500 ml-1 pointer-events-none flex-shrink-0" />
+              <div className="p-2.5 border-b border-gray-200/70 dark:border-white/[0.06] flex items-center gap-2">
+                <Search className="w-3.5 h-3.5 text-gray-400 dark:text-zinc-500 ml-1 pointer-events-none flex-shrink-0" />
                 <input
                   type="text"
                   value={fileQuery}
@@ -1494,18 +1569,18 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                     loadWorkspaceFiles(e.target.value);
                   }}
                   placeholder="Filter workspace files..."
-                  className="w-full h-7 bg-transparent border-none text-[12px] text-zinc-100 placeholder:text-zinc-500 outline-none"
+                  className="w-full h-7 bg-transparent border-none text-[12px] text-gray-900 dark:text-zinc-100 placeholder:text-gray-400 dark:placeholder:text-zinc-500 outline-none"
                   autoFocus
                 />
               </div>
               <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
                 {filesLoading ? (
-                  <div className="p-4 flex items-center justify-center text-xs text-zinc-400 gap-2">
+                  <div className="p-4 flex items-center justify-center text-xs text-gray-500 dark:text-zinc-400 gap-2">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     <span>Scanning files...</span>
                   </div>
                 ) : files.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-zinc-400 flex flex-col items-center gap-2">
+                  <div className="p-6 text-center text-xs text-gray-500 dark:text-zinc-400 flex flex-col items-center gap-2">
                     <FolderOpen className="w-5 h-5 opacity-60" />
                     <span>No matching files in workspace.</span>
                   </div>
@@ -1518,14 +1593,14 @@ export const ChatRightPane: React.FC<ChatRightPaneProps> = ({
                         key={f.path}
                         type="button"
                         onClick={() => handleOpenFile(f)}
-                        className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left hover:bg-white/[0.05] bg-transparent border-none cursor-pointer transition-colors"
+                        className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left hover:bg-gray-200/60 dark:hover:bg-white/[0.05] bg-transparent border-none cursor-pointer transition-colors"
                       >
                         <LangIcon className={`w-4 h-4 ${meta.color} flex-shrink-0`} />
                         <div className="min-w-0 flex-1">
-                          <div className="text-xs font-medium text-zinc-200 truncate">
+                          <div className="text-xs font-medium text-gray-900 dark:text-zinc-200 truncate">
                             {f.name}
                           </div>
-                          <div className="text-[10px] font-mono text-zinc-500 truncate">
+                          <div className="text-[10px] font-mono text-gray-400 dark:text-zinc-500 truncate">
                             {f.path}
                           </div>
                         </div>

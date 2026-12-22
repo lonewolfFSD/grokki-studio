@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
-  Brain,
   Pin,
   Search,
   Plus,
@@ -16,6 +15,10 @@ import {
   ArrowLeft,
   Save,
   Edit3,
+  Code2,
+  MessageSquare,
+  Compass,
+  Sparkles,
 } from 'lucide-react';
 import { MemoryCategory, MemoryItem } from '../../types/jarvis';
 import GlideSelect from '../GlideSelect';
@@ -41,40 +44,88 @@ const CATEGORY_OPTIONS = [
   { value: 'episodic', label: 'Discussion Note', tag: 'Discussion' },
 ];
 
-const CATEGORY_STYLES: Record<string, { label: string; badge: string }> = {
+const CATEGORY_META: Record<string, { label: string; dot: string; pill: string }> = {
   profile: {
     label: 'Profile',
-    badge: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700',
+    dot: 'bg-sky-500',
+    pill: 'text-sky-700 dark:text-sky-300 bg-sky-500/10 border-sky-500/20',
   },
   project: {
     label: 'Project',
-    badge: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700',
+    dot: 'bg-violet-500',
+    pill: 'text-violet-700 dark:text-violet-300 bg-violet-500/10 border-violet-500/20',
   },
   knowledge: {
     label: 'Knowledge',
-    badge: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700',
+    dot: 'bg-emerald-500',
+    pill: 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border-emerald-500/20',
   },
   episodic: {
-    label: 'Discussion',
-    badge: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700',
+    label: 'Note',
+    dot: 'bg-amber-500',
+    pill: 'text-amber-700 dark:text-amber-300 bg-amber-500/10 border-amber-500/20',
   },
 };
 
-export const MemoryTab: React.FC<MemoryTabProps> = ({
-  activeConversationId,
-}) => {
+const STARTER_MEMORIES: Array<{
+  title: string;
+  desc: string;
+  category: MemoryCategory;
+  content: string;
+  tags: string;
+  icon: React.FC<{ className?: string }>;
+}> = [
+  {
+    title: 'Coding stack & style',
+    desc: 'Preferred languages, frameworks, and clean code rules.',
+    category: 'project',
+    content: 'Prefer TypeScript, React, and Tailwind CSS. Keep code concise, modular, and avoid unnecessary boilerplate.',
+    tags: 'coding, typescript, style',
+    icon: Code2,
+  },
+  {
+    title: 'Communication tone',
+    desc: 'How Grokki should talk and format answers.',
+    category: 'profile',
+    content: 'Be direct, concise, and practical. Skip filler intros and get straight to the solution.',
+    tags: 'tone, preferences',
+    icon: MessageSquare,
+  },
+  {
+    title: 'Active project context',
+    desc: 'Architecture notes or goals for what you are building.',
+    category: 'project',
+    content: 'Currently building Grokki Studio—an Electron + React + Vite desktop AI assistant for Windows.',
+    tags: 'project, architecture',
+    icon: Compass,
+  },
+  {
+    title: 'Personal preferences',
+    desc: 'Timezone, hardware specs, or recurring habits.',
+    category: 'knowledge',
+    content: 'Running on Windows with a local GPU. Prefer fast, offline-friendly tools whenever possible.',
+    tags: 'system, preferences',
+    icon: Sparkles,
+  },
+];
+
+export const MemoryTab: React.FC<MemoryTabProps> = ({ activeConversationId }) => {
   const [memories, setMemories] = useState<MemoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState<'all' | MemoryCategory | 'pinned'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
-  // View Mode: 'list' (shows search bar + memory cards) or 'editor' (shows manual rewrite card)
+  // Quick-capture inline input
+  const [quickInput, setQuickInput] = useState('');
+  const [quickCategory, setQuickCategory] = useState<MemoryCategory>('profile');
+  const [isQuickSaving, setIsQuickSaving] = useState(false);
+
+  // Editor state
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
 
-  // Editor Draft Form
   const [draftTitle, setDraftTitle] = useState('');
   const [draftContent, setDraftContent] = useState('');
   const [draftCategory, setDraftCategory] = useState<MemoryCategory>('profile');
@@ -84,7 +135,7 @@ export const MemoryTab: React.FC<MemoryTabProps> = ({
 
   const showNotice = (msg: string) => {
     setStatusNotice(msg);
-    setTimeout(() => setStatusNotice(null), 2500);
+    setTimeout(() => setStatusNotice(null), 2400);
   };
 
   const loadMemories = useCallback(async () => {
@@ -105,9 +156,8 @@ export const MemoryTab: React.FC<MemoryTabProps> = ({
     loadMemories();
   }, [loadMemories]);
 
-  // Filtered List
   const filteredMemories = useMemo(() => {
-    let result = memories;
+    let result = [...memories];
 
     if (activeFilter === 'pinned') {
       result = result.filter((m) => m.pinned);
@@ -125,10 +175,46 @@ export const MemoryTab: React.FC<MemoryTabProps> = ({
       );
     }
 
+    // Pinned memories always float to top
+    result.sort((a, b) => {
+      if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+      return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
+    });
+
     return result;
   }, [memories, activeFilter, searchQuery]);
 
-  // Open existing memory for viewing/rewriting
+  const handleQuickAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = quickInput.trim();
+    if (!text || isQuickSaving) return;
+    setIsQuickSaving(true);
+    try {
+      if (window.jarvisAPI?.addMemory) {
+        const title = text.length > 52 ? `${text.slice(0, 52).trim()}...` : text;
+        const created = await window.jarvisAPI.addMemory({
+          title,
+          content: text,
+          category: quickCategory,
+          tags: [],
+          pinned: false,
+          confidence: 1.0,
+          userConfirmed: true,
+          sourceConversationId: activeConversationId || undefined,
+        });
+        if (created) {
+          setMemories((prev) => [created, ...prev]);
+          setQuickInput('');
+          showNotice('Saved to memory');
+        }
+      }
+    } catch (err) {
+      console.error('[MemoryTab] Quick add error:', err);
+    } finally {
+      setIsQuickSaving(false);
+    }
+  };
+
   const handleOpenMemory = (mem: MemoryItem) => {
     setSelectedId(mem.id);
     setIsCreatingNew(false);
@@ -141,20 +227,21 @@ export const MemoryTab: React.FC<MemoryTabProps> = ({
     setIsEditorOpen(true);
   };
 
-  // Click New Memory: hide list card and open manual writer card
-  const handleStartNew = () => {
+  const handleStartNew = (starter?: (typeof STARTER_MEMORIES)[number]) => {
     setSelectedId(null);
     setIsCreatingNew(true);
-    setDraftTitle('');
-    setDraftContent('');
-    setDraftCategory(activeFilter !== 'all' && activeFilter !== 'pinned' ? activeFilter : 'profile');
-    setDraftTags('');
+    setDraftTitle(starter?.title || '');
+    setDraftContent(starter?.content || '');
+    setDraftCategory(
+      starter?.category ||
+        (activeFilter !== 'all' && activeFilter !== 'pinned' ? activeFilter : 'profile')
+    );
+    setDraftTags(starter?.tags || '');
     setDraftPinned(false);
-    setIsDirty(false);
+    setIsDirty(Boolean(starter));
     setIsEditorOpen(true);
   };
 
-  // Close editor and return to list card
   const handleCloseEditor = () => {
     setIsEditorOpen(false);
     setSelectedId(null);
@@ -162,27 +249,21 @@ export const MemoryTab: React.FC<MemoryTabProps> = ({
     setIsDirty(false);
   };
 
-  // Toggle Pin on item from list or editor
   const handleTogglePin = async (e: React.MouseEvent, id: string, currentState: boolean) => {
     e.stopPropagation();
     const nextState = !currentState;
     try {
       if (window.jarvisAPI?.pinMemory) {
         await window.jarvisAPI.pinMemory(id, nextState);
-        setMemories((prev) =>
-          prev.map((m) => (m.id === id ? { ...m, pinned: nextState } : m))
-        );
-        if (selectedId === id) {
-          setDraftPinned(nextState);
-        }
-        showNotice(nextState ? 'Pinned to top' : 'Unpinned');
+        setMemories((prev) => prev.map((m) => (m.id === id ? { ...m, pinned: nextState } : m)));
+        if (selectedId === id) setDraftPinned(nextState);
+        showNotice(nextState ? 'Pinned' : 'Unpinned');
       }
     } catch (err) {
       console.error('[MemoryTab] Pin error:', err);
     }
   };
 
-  // Delete Memory
   const handleDelete = async (e?: React.MouseEvent, targetId?: string) => {
     if (e) e.stopPropagation();
     const idToDelete = targetId || selectedId;
@@ -196,9 +277,7 @@ export const MemoryTab: React.FC<MemoryTabProps> = ({
       if (window.jarvisAPI?.deleteMemory) {
         await window.jarvisAPI.deleteMemory(idToDelete);
         setMemories((prev) => prev.filter((m) => m.id !== idToDelete));
-        if (selectedId === idToDelete) {
-          handleCloseEditor();
-        }
+        if (selectedId === idToDelete) handleCloseEditor();
         showNotice('Memory deleted');
       }
     } catch (err) {
@@ -206,7 +285,6 @@ export const MemoryTab: React.FC<MemoryTabProps> = ({
     }
   };
 
-  // Save changes or create new manual memory
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!draftTitle.trim() || !draftContent.trim()) return;
@@ -263,94 +341,27 @@ export const MemoryTab: React.FC<MemoryTabProps> = ({
     return memories.filter((m) => m.category === filterId).length;
   };
 
+  const formatDate = (ts?: number) => {
+    if (!ts) return '';
+    return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  };
+
   return (
-    <div className="flex flex-col h-[calc(100vh-6rem)] max-w-5xl mx-auto w-full select-none">
+    <div className="flex flex-col gap-5 max-w-5xl mx-auto w-full pb-12 select-none">
       {/* Toast Notice */}
       {statusNotice && (
-        <div className="fixed top-5 right-5 z-[9999] flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 text-xs font-medium border border-zinc-700/50 dark:border-zinc-300 shadow-md">
+        <div className="fixed top-5 right-5 z-[9999] flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 text-xs font-medium shadow-lg">
           <Check className="w-3.5 h-3.5" />
           <span>{statusNotice}</span>
         </div>
       )}
 
-      {/* Top Header Row */}
-      <div className="flex items-center justify-between pb-3 mb-3 border-b border-zinc-200 dark:border-[#1e2029] flex-shrink-0">
-        <div className="flex items-center gap-2">
-          {isEditorOpen ? (
-            <button
-              type="button"
-              onClick={handleCloseEditor}
-              className="h-8 px-2.5 -ml-1 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-[#151720] transition-colors cursor-pointer flex items-center gap-1.5"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Back to memories</span>
-            </button>
-          ) : (
-            <div className="flex items-center gap-2 hidden">
-              <Brain className="w-5 h-5 text-zinc-900 dark:text-zinc-100" />
-              <h2 className="text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
-                Memory
-              </h2>
-            </div>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          {!isEditorOpen && (
-            <>
-              <button
-                type="button"
-                onClick={loadMemories}
-                disabled={isLoading}
-                className="h-8 px-2.5 rounded-lg text-xs font-medium bg-white dark:bg-[#0f1015] border border-zinc-200 dark:border-[#222530] text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer flex items-center gap-1.5"
-                title="Reload memories"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-                <span>Sync</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleStartNew}
-                className="h-8 px-3.5 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-black dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 text-white transition-all cursor-pointer flex items-center gap-1.5"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>New Memory</span>
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Main Content Area: Switch between List Card and Editor Card */}
       {!isEditorOpen ? (
-        /* CARD 1: Memory List Card (with Search Bar, Category Filters & Memory List) */
-        <div className="flex-1 flex flex-col min-h-0 bg-white dark:bg-[#0c0d12] border border-zinc-200 dark:border-[#1e2029] rounded-xl overflow-hidden shadow-xs">
-          {/* Top Controls: Search Bar & Categories */}
-          <div className="p-3 border-b border-zinc-200 dark:border-[#1e2029] flex flex-col md:flex-row items-stretch md:items-center gap-2.5 justify-between">
-            {/* Search Bar */}
-            <div className="relative flex-1 max-w-md">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-zinc-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search memories, content, or tags..."
-                className="w-full h-8 pl-8 pr-7 rounded-lg text-xs bg-zinc-50 dark:bg-[#13151d] border border-zinc-200 dark:border-[#222634] text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none focus:border-zinc-400 dark:focus:border-zinc-500"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            {/* Category Filter Pills */}
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+        <>
+          {/* Unified Controls Row */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Segmented Filter Tabs */}
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-gray-100/80 dark:bg-[#11131a] border border-gray-200/80 dark:border-white/[0.06] overflow-x-auto no-scrollbar">
               {CATEGORY_TABS.map((tab) => {
                 const count = getCount(tab.id);
                 const active = activeFilter === tab.id;
@@ -359,134 +370,256 @@ export const MemoryTab: React.FC<MemoryTabProps> = ({
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveFilter(tab.id)}
-                    className={`h-7 px-2.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                    className={`h-7 px-2.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 shrink-0 cursor-pointer border-none ${
                       active
-                        ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 font-semibold'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#161822]'
+                        ? 'bg-white dark:bg-[#1d202b] text-gray-900 dark:text-white shadow-2xs font-semibold'
+                        : 'bg-transparent text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-zinc-200'
                     }`}
                   >
                     <span>{tab.label}</span>
-                    <span
-                      className={`text-[10px] font-mono px-1 rounded ${
-                        active
-                          ? 'bg-white/20 dark:bg-zinc-900/20 text-current'
-                          : 'bg-zinc-200/60 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400'
-                      }`}
-                    >
-                      {count}
-                    </span>
+                    {count > 0 && (
+                      <span className="text-[10px] font-mono tabular-nums opacity-65">
+                        {count}
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </div>
+
+            {/* Right: Search + Sync + New */}
+            <div className="flex items-center gap-2">
+              <div className="relative flex items-center">
+                <Search className="w-3.5 h-3.5 text-gray-400 dark:text-zinc-500 absolute left-3 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search memories..."
+                  className="h-8 w-44 sm:w-52 pl-8 pr-7 rounded-full text-xs bg-white dark:bg-[#0f1016] border border-gray-200 dark:border-white/[0.08] text-gray-900 dark:text-zinc-100 placeholder:text-gray-400 dark:placeholder:text-zinc-500 outline-none focus:border-gray-400 dark:focus:border-white/25 transition-colors"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 text-gray-400 hover:text-gray-700 dark:hover:text-zinc-200 bg-transparent border-none p-0 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={loadMemories}
+                disabled={isLoading}
+                title="Sync memories"
+                className="w-8 h-8 rounded-full flex items-center justify-center bg-white dark:bg-[#0f1016] border border-gray-200 dark:border-white/[0.08] text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleStartNew()}
+                className="h-8 px-3.5 rounded-full text-xs font-semibold bg-gray-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-900 border-none transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span>New</span>
+              </button>
+            </div>
           </div>
 
-          {/* Memory List Items */}
-          <div className="flex-1 overflow-y-auto divide-y divide-zinc-100 dark:divide-[#161822]">
-            {filteredMemories.length === 0 ? (
-              <div className="p-12 flex flex-col items-center justify-center text-center text-zinc-400 dark:text-zinc-500">
-                <Brain className="w-8 h-8 mb-2 opacity-40 text-zinc-500" />
-                <p className="text-xs mb-3">
-                  {searchQuery ? 'No memories match your search query.' : 'No memories saved in this view yet.'}
-                </p>
-                <button
-                  type="button"
-                  onClick={handleStartNew}
-                  className="h-7 px-3 rounded-md text-xs font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
-                >
-                  + Write a Memory
-                </button>
-              </div>
-            ) : (
-              filteredMemories.map((mem) => {
-                const badge = CATEGORY_STYLES[mem.category] || CATEGORY_STYLES.profile;
+          {/* Inline Quick-Capture Bar */}
+          <form
+            onSubmit={handleQuickAdd}
+            className="flex items-center gap-2 p-1.5 pl-3.5 rounded-2xl bg-white dark:bg-[#0f1016] border border-gray-200/90 dark:border-white/[0.08] focus-within:border-gray-400 dark:focus-within:border-white/25 transition-colors"
+          >
+            <input
+              type="text"
+              value={quickInput}
+              onChange={(e) => setQuickInput(e.target.value)}
+              placeholder="Tell Grokki something to remember..."
+              className="flex-1 min-w-0 h-8 bg-transparent border-none outline-none text-[13px] text-gray-900 dark:text-zinc-100 placeholder:text-gray-400 dark:placeholder:text-zinc-500"
+            />
+            <select
+              value={quickCategory}
+              onChange={(e) => setQuickCategory(e.target.value as MemoryCategory)}
+              aria-label="Category"
+              className="h-7 px-2 rounded-lg text-[11px] font-medium bg-gray-100 dark:bg-white/[0.06] text-gray-600 dark:text-zinc-300 border-none outline-none cursor-pointer"
+            >
+              <option value="profile">Profile</option>
+              <option value="project">Project</option>
+              <option value="knowledge">Knowledge</option>
+              <option value="episodic">Note</option>
+            </select>
+            <button
+              type="submit"
+              disabled={!quickInput.trim() || isQuickSaving}
+              className="h-7 px-3 rounded-xl text-[11.5px] font-semibold bg-gray-900 dark:bg-white text-white dark:text-zinc-900 border-none cursor-pointer transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              {isQuickSaving ? 'Saving...' : 'Remember'}
+            </button>
+          </form>
+
+          {/* Memory Grid or Starter Templates Empty State */}
+          {filteredMemories.length === 0 ? (
+            <div className="flex flex-col items-center pt-4">
+              {searchQuery ? (
+                <div className="py-12 text-center">
+                  <p className="text-sm font-medium text-gray-700 dark:text-zinc-300">
+                    No memories match &ldquo;{searchQuery}&rdquo;
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="mt-2 text-xs text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white underline bg-transparent border-none cursor-pointer"
+                  >
+                    Clear search
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="text-center mb-6">
+                    <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+                      {activeFilter === 'all' ? 'Start your memory vault' : `No ${activeFilter} memories yet`}
+                    </h3>
+                    <p className="text-xs text-gray-500 dark:text-zinc-400 mt-1">
+                      Save preferences, coding rules, or project context—Grokki recalls them automatically.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+                    {STARTER_MEMORIES.map((tpl) => {
+                      const Icon = tpl.icon;
+                      return (
+                        <button
+                          key={tpl.title}
+                          type="button"
+                          onClick={() => handleStartNew(tpl)}
+                          className="flex items-start gap-3.5 p-4 rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-white dark:bg-[#0f1016] hover:bg-gray-50 dark:hover:bg-white/[0.04] hover:border-gray-300 dark:hover:border-white/[0.15] text-left transition-all cursor-pointer group"
+                        >
+                          <Icon className="w-4 h-4 text-gray-400 dark:text-zinc-500 group-hover:text-gray-900 dark:group-hover:text-white mt-0.5 shrink-0 transition-colors" />
+                          <div className="min-w-0">
+                            <div className="text-[13px] font-medium text-gray-900 dark:text-zinc-100">
+                              {tpl.title}
+                            </div>
+                            <div className="text-xs text-gray-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
+                              {tpl.desc}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {filteredMemories.map((mem) => {
+                const meta = CATEGORY_META[mem.category] || CATEGORY_META.profile;
                 return (
                   <div
                     key={mem.id}
                     onClick={() => handleOpenMemory(mem)}
-                    className="p-4 transition-colors cursor-pointer text-left flex flex-col gap-1.5 hover:bg-zinc-50/80 dark:hover:bg-[#11131a] group"
+                    className={`group relative rounded-2xl border p-4 flex flex-col gap-2.5 cursor-pointer transition-all text-left ${
+                      mem.pinned
+                        ? 'bg-amber-50/40 dark:bg-amber-500/[0.04] border-amber-200/80 dark:border-amber-500/20 hover:border-amber-300 dark:hover:border-amber-500/35'
+                        : 'bg-white dark:bg-[#0f1016] border-gray-200/80 dark:border-white/[0.08] hover:border-gray-300 dark:hover:border-white/[0.16]'
+                    }`}
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2 min-w-0">
+                    {/* Top Row: Category Dot + Actions */}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-gray-500 dark:text-zinc-400">
+                        <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
+                        <span>{meta.label}</span>
+                      </span>
+
+                      <div className="flex items-center gap-1">
                         <button
                           type="button"
                           onClick={(e) => handleTogglePin(e, mem.id, Boolean(mem.pinned))}
-                          className={`p-1 -ml-1 rounded transition-colors cursor-pointer ${
-                            mem.pinned
-                              ? 'text-amber-500 hover:text-amber-600'
-                              : 'text-zinc-300 dark:text-zinc-600 hover:text-zinc-600 dark:hover:text-zinc-300 opacity-0 group-hover:opacity-100'
-                          }`}
                           title={mem.pinned ? 'Unpin' : 'Pin to top'}
+                          className={`p-1 rounded-md bg-transparent border-none cursor-pointer transition-all ${
+                            mem.pinned
+                              ? 'text-amber-500 opacity-100'
+                              : 'text-gray-400 hover:text-gray-900 dark:hover:text-white opacity-0 group-hover:opacity-100'
+                          }`}
                         >
                           <Pin className={`w-3.5 h-3.5 ${mem.pinned ? 'fill-current' : ''}`} />
                         </button>
-
-                        <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
-                          {mem.title}
-                        </h4>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span
-                          className={`text-[9.5px] uppercase font-mono px-2 py-0.5 rounded border font-semibold ${badge.badge}`}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenMemory(mem);
+                          }}
+                          title="Edit"
+                          className="p-1 rounded-md text-gray-400 hover:text-gray-900 dark:hover:text-white bg-transparent border-none cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
                         >
-                          {badge.label}
-                        </span>
-
-                        <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1 transition-opacity">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleOpenMemory(mem);
-                            }}
-                            className="p-1 rounded text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
-                            title="Edit memory"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => handleDelete(e, mem.id)}
-                            className="p-1 rounded text-zinc-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
-                            title="Delete memory"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => handleDelete(e, mem.id)}
+                          title="Delete"
+                          className="p-1 rounded-md text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 bg-transparent border-none cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </div>
 
-                    <p className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 leading-relaxed">
-                      {mem.content}
-                    </p>
+                    {/* Title & Content */}
+                    <div className="flex flex-col gap-1">
+                      <h4 className="text-[13.5px] font-semibold text-gray-900 dark:text-zinc-100 leading-snug line-clamp-1">
+                        {mem.title}
+                      </h4>
+                      <p className="text-xs text-gray-600 dark:text-zinc-400 line-clamp-3 leading-relaxed">
+                        {mem.content}
+                      </p>
+                    </div>
 
-                    <div className="flex items-center justify-between pt-1 text-[10.5px] text-zinc-400 dark:text-zinc-500 font-mono">
-                      <span>{new Date(mem.updatedAt || mem.createdAt).toLocaleDateString()}</span>
-                      {Array.isArray(mem.tags) && mem.tags.length > 0 && (
-                        <div className="flex items-center gap-1">
-                          {mem.tags.slice(0, 3).map((tag, i) => (
-                            <span key={i} className="text-zinc-400 dark:text-zinc-500">
+                    {/* Footer: Tags + Date */}
+                    <div className="flex items-center justify-between gap-2 pt-1 mt-auto text-[11px] text-gray-400 dark:text-zinc-500">
+                      <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
+                        {Array.isArray(mem.tags) &&
+                          mem.tags.slice(0, 3).map((tag, i) => (
+                            <span
+                              key={i}
+                              className="px-1.5 py-0.5 rounded bg-gray-100 dark:bg-white/[0.05] text-gray-500 dark:text-zinc-400 font-mono text-[10px] truncate"
+                            >
                               #{tag}
                             </span>
                           ))}
-                        </div>
-                      )}
+                      </div>
+                      <span className="font-mono text-[10.5px] shrink-0">
+                        {formatDate(mem.updatedAt || mem.createdAt)}
+                      </span>
                     </div>
                   </div>
                 );
-              })
-            )}
-          </div>
-        </div>
+              })}
+            </div>
+          )}
+        </>
       ) : (
-        /* CARD 2: Manual Memory Rewriter / Editor Card (Full Size, replaces list card) */
-        <div className="flex-1 flex flex-col min-h-0 bg-white dark:bg-[#0c0d12] border border-zinc-200 dark:border-[#1e2029] rounded-xl overflow-hidden shadow-xs">
-          <form onSubmit={handleSave} className="flex flex-col h-full">
+        /* Focused Distraction-Free Note Editor */
+        <div className="rounded-2xl bg-white dark:bg-[#0f1016] border border-gray-200 dark:border-white/[0.08] overflow-hidden">
+          <form onSubmit={handleSave} className="flex flex-col">
             {/* Editor Top Bar */}
-            <div className="flex items-center justify-between p-3.5 border-b border-zinc-200 dark:border-[#1e2029] bg-zinc-50/50 dark:bg-[#0e1017]">
-              <div className="flex items-center gap-3">
-                <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Category:</span>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-gray-100 dark:border-white/[0.06]">
+              <button
+                type="button"
+                onClick={handleCloseEditor}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white bg-transparent border-none p-0 cursor-pointer transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back</span>
+              </button>
+
+              <div className="flex items-center gap-2">
                 <GlideSelect
                   options={CATEGORY_OPTIONS}
                   value={draftCategory}
@@ -495,26 +628,23 @@ export const MemoryTab: React.FC<MemoryTabProps> = ({
                     setIsDirty(true);
                   }}
                   size="sm"
-                  radius={6}
-                  menuWidth={210}
+                  radius={8}
+                  menuWidth={200}
                 />
-              </div>
 
-              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     setDraftPinned(!draftPinned);
                     setIsDirty(true);
                   }}
-                  className={`h-7 px-2.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer border ${
+                  className={`h-8 px-2.5 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer border ${
                     draftPinned
-                      ? 'bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800/40'
-                      : 'border-zinc-200 dark:border-[#222634] text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
+                      ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-500/30'
+                      : 'bg-transparent border-gray-200 dark:border-white/[0.08] text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white'
                   }`}
-                  title="Pin memory to prioritize in Grokki's context"
                 >
-                  <Pin className={`w-3 h-3 ${draftPinned ? 'fill-current' : ''}`} />
+                  <Pin className={`w-3.5 h-3.5 ${draftPinned ? 'fill-current' : ''}`} />
                   <span>{draftPinned ? 'Pinned' : 'Pin'}</span>
                 </button>
 
@@ -522,91 +652,76 @@ export const MemoryTab: React.FC<MemoryTabProps> = ({
                   <button
                     type="button"
                     onClick={(e) => handleDelete(e)}
-                    className="h-7 px-2.5 rounded-md text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 border border-transparent hover:border-red-200 dark:hover:border-red-800/30 transition-colors cursor-pointer flex items-center gap-1"
                     title="Delete memory"
+                    className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 bg-transparent border-none cursor-pointer transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete</span>
                   </button>
                 )}
               </div>
             </div>
 
-            {/* Inputs Area */}
-            <div className="flex-1 p-5 flex flex-col gap-4 overflow-y-auto">
-              <div>
-                <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1.5 font-mono">
-                  Title / Subject
-                </label>
+            {/* Clean Note Surface */}
+            <div className="p-5 flex flex-col gap-3">
+              <input
+                type="text"
+                value={draftTitle}
+                onChange={(e) => {
+                  setDraftTitle(e.target.value);
+                  setIsDirty(true);
+                }}
+                placeholder="Memory title..."
+                autoFocus
+                className="w-full text-base font-semibold bg-transparent border-none outline-none text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-zinc-600"
+              />
+
+              <textarea
+                rows={8}
+                value={draftContent}
+                onChange={(e) => {
+                  setDraftContent(e.target.value);
+                  setIsDirty(true);
+                }}
+                placeholder="Write what Grokki should remember..."
+                className="w-full bg-transparent border-none outline-none text-[13px] text-gray-700 dark:text-zinc-300 placeholder:text-gray-400 dark:placeholder:text-zinc-600 resize-none leading-relaxed"
+              />
+
+              <div className="flex items-center gap-2 pt-3 border-t border-gray-100 dark:border-white/[0.06]">
+                <Tag className="w-3.5 h-3.5 text-gray-400 dark:text-zinc-500 shrink-0" />
                 <input
                   type="text"
-                  value={draftTitle}
+                  value={draftTags}
                   onChange={(e) => {
-                    setDraftTitle(e.target.value);
+                    setDraftTags(e.target.value);
                     setIsDirty(true);
                   }}
-                  placeholder="e.g. Always Use TypeScript & Strict Mode"
-                  className="w-full text-sm font-bold bg-zinc-50 dark:bg-[#13151d] border border-zinc-200 dark:border-[#222634] rounded-lg px-3 py-2 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 outline-none focus:border-zinc-400 dark:focus:border-zinc-500"
+                  placeholder="Add tags separated by commas (e.g. coding, preferences)"
+                  className="flex-1 bg-transparent border-none outline-none text-xs text-gray-600 dark:text-zinc-300 placeholder:text-gray-400 dark:placeholder:text-zinc-600"
                 />
-              </div>
-
-              <div className="flex-1 flex flex-col min-h-[220px]">
-                <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1.5 font-mono">
-                  Memory Instructions & Knowledge
-                </label>
-                <textarea
-                  value={draftContent}
-                  onChange={(e) => {
-                    setDraftContent(e.target.value);
-                    setIsDirty(true);
-                  }}
-                  placeholder="Write what Grokki should permanently remember. For example: In all coding tasks, prefer writing clean modular functions, avoid useless boilerplate, and use strict types."
-                  className="flex-1 w-full p-3 rounded-lg bg-zinc-50 dark:bg-[#13151d] border border-zinc-200 dark:border-[#222634] text-xs text-zinc-800 dark:text-zinc-200 placeholder-zinc-400 outline-none resize-none leading-relaxed font-sans focus:border-zinc-400 dark:focus:border-zinc-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1.5 font-mono">
-                  Tags
-                </label>
-                <div className="relative flex items-center">
-                  <Tag className="w-3.5 h-3.5 absolute left-3 text-zinc-400" />
-                  <input
-                    type="text"
-                    value={draftTags}
-                    onChange={(e) => {
-                      setDraftTags(e.target.value);
-                      setIsDirty(true);
-                    }}
-                    placeholder="Comma-separated tags (e.g. coding, typescript, preferences)"
-                    className="w-full text-xs bg-zinc-50 dark:bg-[#13151d] border border-zinc-200 dark:border-[#222634] rounded-lg pl-8 pr-3 py-2 text-zinc-800 dark:text-zinc-200 placeholder-zinc-400 outline-none focus:border-zinc-400 dark:focus:border-zinc-500"
-                  />
-                </div>
               </div>
             </div>
 
-            {/* Editor Footer Actions */}
-            <div className="p-3.5 border-t border-zinc-200 dark:border-[#1e2029] bg-zinc-50/50 dark:bg-[#0a0b10] flex items-center justify-between">
-              <span className="text-[11px] text-zinc-400 dark:text-zinc-500 font-mono">
-                {isCreatingNew ? 'New Memory Draft' : isDirty ? 'Unsaved edits' : 'Saved'}
+            {/* Footer */}
+            <div className="px-5 py-3 border-t border-gray-100 dark:border-white/[0.06] bg-gray-50/60 dark:bg-[#0b0c10] flex items-center justify-between">
+              <span className="text-[11px] text-gray-400 dark:text-zinc-500">
+                {isCreatingNew ? 'New memory' : isDirty ? 'Unsaved changes' : 'Saved'}
               </span>
 
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleCloseEditor}
-                  className="h-8 px-3 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
+                  className="h-8 px-3 rounded-lg text-xs font-medium text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white bg-transparent border-none cursor-pointer"
                 >
                   Cancel
                 </button>
-
                 <button
                   type="submit"
                   disabled={!draftTitle.trim() || !draftContent.trim()}
-                  className="h-8 px-4 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-black dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 text-white disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1.5"
+                  className="h-8 px-4 rounded-full text-xs font-semibold bg-gray-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-900 border-none disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer inline-flex items-center gap-1.5"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>{isCreatingNew ? 'Create Memory' : 'Save Changes'}</span>
+                  <span>{isCreatingNew ? 'Save memory' : 'Save changes'}</span>
                 </button>
               </div>
             </div>
@@ -616,4 +731,5 @@ export const MemoryTab: React.FC<MemoryTabProps> = ({
     </div>
   );
 };
+
 export default MemoryTab;

@@ -4888,8 +4888,7 @@ const taskScheduler = require('./scheduler');
 taskScheduler.start(
   async (job) => {
     const config = loadConfig();
-    const brain = require('./agent_brain');
-    return await brain.processQuery(job.prompt, {
+    return await agentBrain.run(job.prompt, config, {
       provider: config.provider,
       mode: job.mode || 'chat',
       conversationId: `sched_${job.id}`,

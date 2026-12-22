@@ -420,6 +420,7 @@ export interface DualBattleResult {
     latencyMs?: number;
     grounding?: GroundingMetadata;
   };
+  preferred?: 'brainA' | 'brainB';
   consensus?: {
     content: string;
     winner?: string;

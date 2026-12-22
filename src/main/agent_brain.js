@@ -9694,7 +9694,23 @@ Write-Output "CPU:$cpu|RAM:$usedGB/$totalGB GB ($ramPct%)|BAT:$batStr|TOP:$topSt
       }
     }
 
-    if (provider === 'gemini') {
+    if (provider === 'grokki_free') {
+      const targetFreeModel = fullConfig.model || fullConfig.grokkiFreeModel || 'auto';
+      const freeCfg = { ...fullConfig, grokkiFreeModel: targetFreeModel };
+      const freeRes = await this.runGrokkiFreeRotator(fullPrompt, freeCfg, { ...context, model: targetFreeModel });
+      if (freeRes && freeRes.success === false) {
+        throw new Error(freeRes.error || 'Grokki Cloud request failed');
+      }
+      return {
+        success: true,
+        reply: (freeRes?.reply || 'Ready.').trim(),
+        grounding: groundingSources.length > 0 ? {
+          query: prompt,
+          sources: groundingSources,
+          relatedImages: (groundingSources.find(s => Array.isArray(s.relatedImages))?.relatedImages) || [],
+        } : undefined,
+      };
+    } else if (provider === 'gemini') {
       const apiKey = (fullConfig.geminiApiKey || process.env.GEMINI_API_KEY || '').trim();
       if (!apiKey) throw new Error('Missing Gemini API Key');
       const ai = new GoogleGenAI({ apiKey });
@@ -9709,7 +9725,7 @@ Write-Output "CPU:$cpu|RAM:$usedGB/$totalGB GB ($ramPct%)|BAT:$batStr|TOP:$topSt
           maxOutputTokens: 4000,
           temperature: 0.2,
         },
-      }), 30000);
+      }), 45000);
 
       const reply = (res?.text || '').trim();
       return {
@@ -9722,9 +9738,19 @@ Write-Output "CPU:$cpu|RAM:$usedGB/$totalGB GB ($ramPct%)|BAT:$batStr|TOP:$topSt
         } : undefined,
       };
     } else {
+      if (provider === 'grokki_local') {
+        const grokkiLocalEngine = require('./grokki_local_engine');
+        const targetFile = fullConfig.model || fullConfig.grokkiLocalModel;
+        if (!targetFile) throw new Error('No local GGUF model selected');
+        const targetCtx = String(fullConfig.grokkiLocalContextSize !== undefined && fullConfig.grokkiLocalContextSize !== null ? fullConfig.grokkiLocalContextSize : 8192);
+        if (!grokkiLocalEngine.isRunning() || grokkiLocalEngine.activeModelFile !== targetFile || grokkiLocalEngine.activeContextSize !== targetCtx) {
+          await grokkiLocalEngine.startModel(targetFile, { contextSize: Number(targetCtx) });
+        }
+      }
       const { endpoint, apiKey, model } = resolveOpenAIEndpointAndKey(provider, fullConfig);
       const chosenModel = fullConfig.model || model;
       const systemContent = memory.buildSystemPrompt(fullConfig);
+      const isLocal = provider === 'ollama' || provider === 'grokki_local';
 
       const data = await callOpenAICompatible({
         endpoint,
@@ -9735,7 +9761,7 @@ Write-Output "CPU:$cpu|RAM:$usedGB/$totalGB GB ($ramPct%)|BAT:$batStr|TOP:$topSt
           { role: 'user', content: fullPrompt },
         ],
         temperature: 0.2,
-        timeout: 30000,
+        timeout: isLocal ? 180000 : 45000,
       });
 
       const reply = (data?.choices?.[0]?.message?.content || '').trim();

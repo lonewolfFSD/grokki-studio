@@ -264,7 +264,27 @@ class CodingAgentHarness {
       }
 
       const stat = fs.statSync(fullPath);
+      const nextContent = append ? `${originalContent}${content}` : content;
       const lineCount = content.split(/\r?\n/).length;
+      const diff = existedBefore
+        ? this.generateUnifiedDiff(fullPath, originalContent, nextContent)
+        : [
+            `--- /dev/null`,
+            `+++ b/${path.relative(this.getWorkspaceRoot(), fullPath).replace(/\\/g, '/')}`,
+            `@@ -0,0 +1,${lineCount} @@`,
+            ...content.split(/\r?\n/).map((l) => `+${l}`),
+          ].join('\n');
+
+      let addedLines = lineCount;
+      let removedLines = 0;
+      if (existedBefore && diff) {
+        addedLines = 0;
+        removedLines = 0;
+        for (const line of diff.split(/\r?\n/)) {
+          if (line.startsWith('+') && !line.startsWith('+++')) addedLines++;
+          else if (line.startsWith('-') && !line.startsWith('---')) removedLines++;
+        }
+      }
 
       return {
         success: true,
@@ -272,9 +292,11 @@ class CodingAgentHarness {
         relativePath: path.relative(this.getWorkspaceRoot(), fullPath),
         bytesWritten: stat.size,
         linesCount: lineCount,
-        addedLines: lineCount,
-        removedLines: 0,
-        action: append ? 'appended' : 'written',
+        addedLines,
+        removedLines,
+        diff,
+        existedBefore,
+        action: append ? 'appended' : (existedBefore ? 'written' : 'created'),
         backup: {
           path: fullPath,
           relativePath: path.relative(this.getWorkspaceRoot(), fullPath),
@@ -289,37 +311,123 @@ class CodingAgentHarness {
   }
 
   /**
-   * Generates a unified diff string between old and new text.
+   * Generates a real unified diff string with 3-line context and @@ hunk headers.
    */
-  generateUnifiedDiff(filePath, oldStr, newStr) {
-    const oldLines = oldStr.split(/\r?\n/);
-    const newLines = newStr.split(/\r?\n/);
+  generateUnifiedDiff(filePath, oldStr, newStr, contextLines = 3) {
+    const oldLines = (oldStr || '').split(/\r?\n/);
+    const newLines = (newStr || '').split(/\r?\n/);
     const rel = path.relative(this.getWorkspaceRoot(), filePath).replace(/\\/g, '/');
 
-    const diffLines = [
-      `--- a/${rel}`,
-      `+++ b/${rel}`,
-    ];
+    // Trim common prefix and suffix to keep LCS fast even on large files
+    let prefix = 0;
+    const minLen = Math.min(oldLines.length, newLines.length);
+    while (prefix < minLen && oldLines[prefix] === newLines[prefix]) {
+      prefix++;
+    }
+    let suffix = 0;
+    while (
+      suffix < minLen - prefix &&
+      oldLines[oldLines.length - 1 - suffix] === newLines[newLines.length - 1 - suffix]
+    ) {
+      suffix++;
+    }
 
-    // Simple line-level diff presentation
-    let i = 0;
-    let j = 0;
-    while (i < oldLines.length || j < newLines.length) {
-      if (i < oldLines.length && j < newLines.length && oldLines[i] === newLines[j]) {
-        i++;
-        j++;
-      } else {
-        const chunkOld = [];
-        const chunkNew = [];
-        while (i < oldLines.length && (j >= newLines.length || oldLines[i] !== newLines[j])) {
-          chunkOld.push(`- ${oldLines[i]}`);
-          i++;
+    const midOld = oldLines.slice(prefix, oldLines.length - suffix);
+    const midNew = newLines.slice(prefix, newLines.length - suffix);
+
+    // Build edit script for the changed middle slice using LCS DP (capped for huge files)
+    const ops = [];
+    for (let k = 0; k < prefix; k++) {
+      ops.push({ type: 'ctx', oldIdx: k, newIdx: k, text: oldLines[k] });
+    }
+
+    const m = midOld.length;
+    const n = midNew.length;
+    if (m * n <= 400000) {
+      // Standard LCS table
+      const dp = Array.from({ length: m + 1 }, () => new Int32Array(n + 1));
+      for (let i = m - 1; i >= 0; i--) {
+        for (let j = n - 1; j >= 0; j--) {
+          if (midOld[i] === midNew[j]) {
+            dp[i][j] = dp[i + 1][j + 1] + 1;
+          } else {
+            dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+          }
         }
-        while (j < newLines.length && (i >= oldLines.length || oldLines[i] !== newLines[j])) {
-          chunkNew.push(`+ ${newLines[j]}`);
+      }
+      let i = 0;
+      let j = 0;
+      while (i < m && j < n) {
+        if (midOld[i] === midNew[j]) {
+          ops.push({ type: 'ctx', oldIdx: prefix + i, newIdx: prefix + j, text: midOld[i] });
+          i++;
+          j++;
+        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+          ops.push({ type: 'del', oldIdx: prefix + i, text: midOld[i] });
+          i++;
+        } else {
+          ops.push({ type: 'add', newIdx: prefix + j, text: midNew[j] });
           j++;
         }
-        diffLines.push(...chunkOld, ...chunkNew);
+      }
+      while (i < m) {
+        ops.push({ type: 'del', oldIdx: prefix + i, text: midOld[i] });
+        i++;
+      }
+      while (j < n) {
+        ops.push({ type: 'add', newIdx: prefix + j, text: midNew[j] });
+        j++;
+      }
+    } else {
+      for (let i = 0; i < m; i++) {
+        ops.push({ type: 'del', oldIdx: prefix + i, text: midOld[i] });
+      }
+      for (let j = 0; j < n; j++) {
+        ops.push({ type: 'add', newIdx: prefix + j, text: midNew[j] });
+      }
+    }
+
+    for (let k = 0; k < suffix; k++) {
+      const oi = oldLines.length - suffix + k;
+      const ni = newLines.length - suffix + k;
+      ops.push({ type: 'ctx', oldIdx: oi, newIdx: ni, text: oldLines[oi] });
+    }
+
+    // Group changed ops into unified diff hunks with contextLines surrounding context
+    const changeIndices = [];
+    for (let idx = 0; idx < ops.length; idx++) {
+      if (ops[idx].type !== 'ctx') changeIndices.push(idx);
+    }
+    if (changeIndices.length === 0) return '';
+
+    const hunks = [];
+    let hunkStart = Math.max(0, changeIndices[0] - contextLines);
+    let hunkEnd = Math.min(ops.length - 1, changeIndices[0] + contextLines);
+    for (let c = 1; c < changeIndices.length; c++) {
+      const nextStart = Math.max(0, changeIndices[c] - contextLines);
+      const nextEnd = Math.min(ops.length - 1, changeIndices[c] + contextLines);
+      if (nextStart <= hunkEnd + 1) {
+        hunkEnd = Math.max(hunkEnd, nextEnd);
+      } else {
+        hunks.push([hunkStart, hunkEnd]);
+        hunkStart = nextStart;
+        hunkEnd = nextEnd;
+      }
+    }
+    hunks.push([hunkStart, hunkEnd]);
+
+    const diffLines = [`--- a/${rel}`, `+++ b/${rel}`];
+    for (const [start, end] of hunks) {
+      const slice = ops.slice(start, end + 1);
+      const firstOld = slice.find((o) => o.oldIdx !== undefined)?.oldIdx ?? 0;
+      const firstNew = slice.find((o) => o.newIdx !== undefined)?.newIdx ?? 0;
+      const oldCount = slice.filter((o) => o.type !== 'add').length;
+      const newCount = slice.filter((o) => o.type !== 'del').length;
+      diffLines.push(`@@ -${firstOld + 1},${oldCount} +${firstNew + 1},${newCount} @@`);
+      for (const op of slice) {
+        if (op.type === 'add') diffLines.push(`+${op.text}`);
+        else if (op.type === 'del') diffLines.push(`-${op.text}`);
+        else diffLines.push(` ${op.text}`);
       }
     }
 
