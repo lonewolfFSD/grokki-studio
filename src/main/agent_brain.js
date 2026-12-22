@@ -944,6 +944,8 @@ YOUR CODING HARNESS TOOLS:
 - write_file({ path, content, overwrite }): Create a new file or completely rewrite an existing file.
 - run_command({ command, cwd }): Execute terminal/PowerShell commands in the project (e.g. build, test, lint, install).
 - git_operations({ operation, args }): Git commands (status, diff, log, branch, add, commit).
+- delegate_task({ tasks }): Spawn 1–4 isolated subagents in parallel for independent research, analysis, or subtasks, and receive their summaries.
+- schedule_task({ name, prompt, interval_minutes, daily_time, delay_minutes, mode }): Schedule a recurring or one-shot autonomous background task.
 
 STRICT OPERATIONAL DIRECTIVES:
 1. NEVER SAY "I cannot directly edit files in your project" or "I don't have access to your local files". You HAVE tools to inspect and modify files directly on disk. Refusing or claiming inability to edit local files is STRICTLY FORBIDDEN.
@@ -1247,6 +1249,61 @@ STRICT OPERATIONAL DIRECTIVES:
                 },
               },
               required: ['action'],
+            },
+          },
+          {
+            name: 'delegate_task',
+            description: 'Spawn 1 to 4 isolated subagents in parallel to handle independent research, code analysis, or subtasks simultaneously, then return their concise findings.',
+            parameters: {
+              type: 'OBJECT',
+              properties: {
+                tasks: {
+                  type: 'ARRAY',
+                  description: 'List of 1-4 independent subtasks to run in parallel.',
+                  items: {
+                    type: 'OBJECT',
+                    properties: {
+                      role: { type: 'STRING', description: 'Short role title (e.g. "Frontend Auditor", "API Researcher").' },
+                      prompt: { type: 'STRING', description: 'Clear task prompt and what the subagent should return.' },
+                      mode: { type: 'STRING', description: '"agent" (default) or "chat".' },
+                    },
+                    required: ['role', 'prompt'],
+                  },
+                },
+              },
+              required: ['tasks'],
+            },
+          },
+          {
+            name: 'schedule_task',
+            description: 'Schedule an autonomous background task to run on a recurring interval, daily at a specific HH:MM time, or once after a delay.',
+            parameters: {
+              type: 'OBJECT',
+              properties: {
+                name: { type: 'STRING', description: 'Short label for the scheduled task.' },
+                prompt: { type: 'STRING', description: 'The instruction Grokki will execute when triggered.' },
+                interval_minutes: { type: 'NUMBER', description: 'Run repeatedly every N minutes (e.g. 60).' },
+                daily_time: { type: 'STRING', description: 'Run daily at local 24h time HH:MM (e.g. "09:00").' },
+                delay_minutes: { type: 'NUMBER', description: 'One-shot timer: run once after N minutes.' },
+                mode: { type: 'STRING', description: '"chat" (default) or "agent".' },
+              },
+              required: ['prompt'],
+            },
+          },
+          {
+            name: 'list_scheduled_tasks',
+            description: 'List all saved scheduled background tasks with their IDs, status, and next run time.',
+            parameters: { type: 'OBJECT', properties: {} },
+          },
+          {
+            name: 'delete_scheduled_task',
+            description: 'Delete a scheduled background task by its ID.',
+            parameters: {
+              type: 'OBJECT',
+              properties: {
+                id: { type: 'STRING', description: 'The scheduled task ID to remove.' },
+              },
+              required: ['id'],
             },
           },
           {
@@ -5881,6 +5938,103 @@ Rules:
         return {
           ...res,
           message: res.message || (res.success ? 'Git operation completed.' : `Git error: ${res.stderr}`),
+        };
+      }
+
+      case 'delegate_task': {
+        const currentDepth = Number(this.activeContext?.subagentDepth || 0);
+        if (currentDepth >= 2) {
+          return {
+            success: false,
+            message: 'Subagent delegation depth limit reached (max depth 2). Complete this step directly.',
+          };
+        }
+        const rawTasks = Array.isArray(args?.tasks) ? args.tasks.slice(0, 4) : [];
+        if (rawTasks.length === 0) {
+          return { success: false, message: 'Provide at least one subtask in tasks: [{ role, prompt }].' };
+        }
+        const parentCtx = this.activeContext || {};
+        const subResults = await Promise.all(
+          rawTasks.map(async (t, idx) => {
+            const role = String(t?.role || `Subagent ${idx + 1}`).trim();
+            const subPrompt = String(t?.prompt || '').trim();
+            if (!subPrompt) return { role, success: false, output: 'Empty subtask prompt.' };
+            const subConvoId = `sub_${Date.now().toString(36)}_${idx}_${Math.random().toString(36).slice(2, 5)}`;
+            try {
+              const subRes = await this.processQuery(subPrompt, {
+                provider: parentCtx.provider,
+                model: parentCtx.model,
+                mode: t?.mode === 'chat' ? 'chat' : (parentCtx.mode || 'agent'),
+                conversationId: subConvoId,
+                workspaceRoot: parentCtx.workspaceRoot,
+                workspaceName: parentCtx.workspaceName,
+                permission: parentCtx.permission || 'auto',
+                maxTurns: 6,
+                subagentDepth: currentDepth + 1,
+                isCompanion: true,
+              });
+              return {
+                role,
+                success: subRes?.success !== false,
+                output: String(subRes?.reply || subRes?.error || 'Completed.').trim().slice(0, 2500),
+              };
+            } catch (err) {
+              return { role, success: false, output: String(err?.message || err) };
+            }
+          })
+        );
+        const summary = subResults
+          .map((r) => `### [${r.role}] (${r.success ? 'Done' : 'Failed'})\n${r.output}`)
+          .join('\n\n');
+        return {
+          success: subResults.some((r) => r.success),
+          results: subResults,
+          message: summary,
+        };
+      }
+
+      case 'schedule_task': {
+        const taskScheduler = require('./scheduler');
+        const res = taskScheduler.createJob({
+          name: args?.name,
+          prompt: args?.prompt,
+          intervalMinutes: args?.interval_minutes ?? args?.intervalMinutes,
+          dailyTime: args?.daily_time ?? args?.dailyTime,
+          delayMinutes: args?.delay_minutes ?? args?.delayMinutes,
+          mode: args?.mode || 'chat',
+          workspaceRoot: this.activeContext?.workspaceRoot || '',
+        });
+        if (!res.success) {
+          return { success: false, message: `Failed to schedule task: ${res.error}` };
+        }
+        const j = res.job;
+        const nextStr = j.nextRunAt ? new Date(j.nextRunAt).toLocaleString() : 'manual';
+        return {
+          success: true,
+          job: j,
+          message: `Scheduled **${j.name}** (\`${j.id}\`). Next run: ${nextStr}.`,
+        };
+      }
+
+      case 'list_scheduled_tasks': {
+        const taskScheduler = require('./scheduler');
+        const jobs = taskScheduler.listJobs();
+        if (jobs.length === 0) {
+          return { success: true, jobs: [], message: 'No scheduled tasks configured.' };
+        }
+        const lines = jobs.map((j) => {
+          const nextStr = j.nextRunAt ? new Date(j.nextRunAt).toLocaleString() : 'paused';
+          return `- **${j.name}** (\`${j.id}\`) — ${j.enabled ? 'Active' : 'Paused'} · Next: ${nextStr}`;
+        });
+        return { success: true, jobs, message: lines.join('\n') };
+      }
+
+      case 'delete_scheduled_task': {
+        const taskScheduler = require('./scheduler');
+        const res = taskScheduler.deleteJob(args?.id);
+        return {
+          success: res.success,
+          message: res.success ? `Deleted scheduled task \`${args?.id}\`.` : `Could not delete task: ${res.error}`,
         };
       }
 

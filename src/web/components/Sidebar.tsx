@@ -6,6 +6,7 @@ import {
   Comment01Icon,
   ComputerTerminal01Icon,
   Add01Icon,
+  Clock01Icon,
   Search01Icon,
   Layers01Icon,
   PuzzleIcon,
@@ -47,7 +48,7 @@ import grokkiLogo from '../assets/grokki_logo.png';
 import grokkiWordmarkDark from '../assets/grokki_wordmark.png';
 import grokkiWordmarkLight from '../assets/grokki_wordmark_light.png';
 
-export type TabId = 'chat' | 'images' | 'office' | 'plugins' | 'skills' | 'workspace' | 'memory' | 'voice' | 'ai' | 'profile' | 'google' | 'appearance' | 'settings' | 'about';
+export type TabId = 'chat' | 'schedules' | 'images' | 'office' | 'plugins' | 'skills' | 'workspace' | 'memory' | 'voice' | 'ai' | 'profile' | 'google' | 'appearance' | 'settings' | 'about';
 
 const MIN_EXPANDED_WIDTH = 180;
 const DEFAULT_SIDEBAR_WIDTH = 240;
@@ -1028,6 +1029,14 @@ export const Sidebar = React.memo<SidebarProps>(({
                 onCreateConversation?.();
                 onSelectTab('chat');
               }}
+            />
+
+            <SidebarRow
+              icon={Clock01Icon}
+              label="Schedule Task"
+              isActive={activeTab === 'schedules'}
+              isCollapsed={isCollapsed}
+              onClick={() => onSelectTab('schedules')}
             />
 
             {/* Search Chats Row */}

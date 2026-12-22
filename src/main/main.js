@@ -4883,6 +4883,58 @@ ipcMain.handle('jarvis:delete-ollama-model', async (event, { modelName, endpoint
 
 // Grokki Agent Skills Engine Handlers
 const skillsManager = require('./skills_manager');
+const taskScheduler = require('./scheduler');
+
+taskScheduler.start(
+  async (job) => {
+    const config = loadConfig();
+    const brain = require('./agent_brain');
+    return await brain.processQuery(job.prompt, {
+      provider: config.provider,
+      mode: job.mode || 'chat',
+      conversationId: `sched_${job.id}`,
+      workspaceRoot: job.workspaceRoot || undefined,
+      isCompanion: true,
+    });
+  },
+  (job, result) => {
+    try {
+      const { Notification } = require('electron');
+      if (Notification && Notification.isSupported()) {
+        new Notification({
+          title: `Grokki Automation: ${job.name}`,
+          body: String(result?.reply || 'Completed').slice(0, 180),
+        }).show();
+      }
+    } catch (_) {}
+    try {
+      if (dashboardWindow && !dashboardWindow.isDestroyed()) {
+        dashboardWindow.webContents.send('jarvis:schedule-updated', taskScheduler.listJobs());
+      }
+    } catch (_) {}
+  }
+);
+
+ipcMain.handle('jarvis:get-schedules', async () => {
+  return { success: true, jobs: taskScheduler.listJobs() };
+});
+
+ipcMain.handle('jarvis:create-schedule', async (event, payload = {}) => {
+  const res = taskScheduler.createJob(payload);
+  return res;
+});
+
+ipcMain.handle('jarvis:toggle-schedule', async (event, { id, enabled } = {}) => {
+  return taskScheduler.toggleJob(id, enabled);
+});
+
+ipcMain.handle('jarvis:delete-schedule', async (event, id) => {
+  return taskScheduler.deleteJob(id);
+});
+
+ipcMain.handle('jarvis:run-schedule-now', async (event, id) => {
+  return await taskScheduler.runJobNow(id);
+});
 
 ipcMain.handle('jarvis:get-skills', async () => {
   const config = loadConfig();

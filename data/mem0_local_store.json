@@ -743,5 +743,26 @@
     "category": "agent",
     "mode": "agent",
     "created_at": 1797924446248
+  },
+  {
+    "id": "mem_1797936433150_816c",
+    "memory": "User is asking about the current model being used",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1797936433150
+  },
+  {
+    "id": "mem_1797936433151_mirz",
+    "memory": "Model name is mradermacher_Huihui-Qwen3-8B-abliterated-v2-GGUF__Huihui-Qwen3-8B-abliterated-v2.Q4_K_M.gguf",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1797936433151
+  },
+  {
+    "id": "mem_1797936433151_lect",
+    "memory": "Model is hosted on grokki_local provider",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1797936433151
   }
 ]

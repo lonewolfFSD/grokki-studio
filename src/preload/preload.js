@@ -219,6 +219,18 @@ try {
 
     // Project / Local Folder Context (@file & @folder)
     getWorkspaceRoot: () => ipcRenderer.invoke('jarvis:get-workspace-root'),
+
+    // Scheduled Background Automations
+    getSchedules: () => ipcRenderer.invoke('jarvis:get-schedules'),
+    createSchedule: (payload) => ipcRenderer.invoke('jarvis:create-schedule', payload),
+    toggleSchedule: (id, enabled) => ipcRenderer.invoke('jarvis:toggle-schedule', { id, enabled }),
+    deleteSchedule: (id) => ipcRenderer.invoke('jarvis:delete-schedule', id),
+    runScheduleNow: (id) => ipcRenderer.invoke('jarvis:run-schedule-now', id),
+    onScheduleUpdated: (callback) => {
+      const handler = (event, jobs) => callback(jobs);
+      ipcRenderer.on('jarvis:schedule-updated', handler);
+      return () => ipcRenderer.removeListener('jarvis:schedule-updated', handler);
+    },
     setWorkspaceRoot: (folderPath) => ipcRenderer.invoke('jarvis:set-workspace-root', folderPath),
     selectWorkspaceFolder: () => ipcRenderer.invoke('jarvis:select-workspace-folder'),
     scanWorkspaceFiles: (options) => ipcRenderer.invoke('jarvis:scan-workspace-files', options),

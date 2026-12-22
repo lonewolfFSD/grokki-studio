@@ -281,6 +281,7 @@ interface ChatTabProps {
   onToggleRightPane?: (open?: boolean) => void;
   activeArtifact?: Artifact | null;
   onOpenArtifact?: (artifact: Artifact | null) => void;
+  isActiveTab?: boolean;
 }
 
 interface SlashCommand {
@@ -1799,6 +1800,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
   onToggleRightPane,
   activeArtifact: externalActiveArtifact,
   onOpenArtifact,
+  isActiveTab = true,
 }) => {
   const messages = activeConversation.messages;
   const [inputValue, setInputValue] = useState('');
@@ -6219,8 +6221,8 @@ export const ChatTab = React.memo<ChatTabProps>(({
 
       {/* Main Chat Column */}
       <div className="flex flex-col flex-1 min-w-0 h-full relative z-10 min-h-0">
-          {/* Portal Chat Title & Controls into the single unified Titlebar (primary pane only) */}
-          {!isSplitPane && titlebarMounted && (() => {
+          {/* Portal Chat Title & Controls into the single unified Titlebar (primary pane only, when Chat tab is active) */}
+          {!isSplitPane && isActiveTab && titlebarMounted && (() => {
             const leftSlot = document.getElementById('grokki-titlebar-left');
             const rightSlot = document.getElementById('grokki-titlebar-right');
             return (

@@ -12,6 +12,7 @@ import { VoiceModelsTab } from './components/tabs/VoiceModelsTab';
 import { AiBrainTab } from './components/tabs/AiBrainTab';
 import { PersonalizationTab } from './components/tabs/PersonalizationTab';
 import { SkillsTab } from './components/tabs/SkillsTab';
+import { ScheduledTasksTab } from './components/tabs/ScheduledTasksTab';
 import { PluginsTab } from './components/tabs/PluginsTab';
 import { AppearanceTab } from './components/tabs/AppearanceTab';
 import { StudioSettingsTab } from './components/tabs/StudioSettingsTab';
@@ -1295,6 +1296,7 @@ export const App: React.FC = () => {
 
   const tabTitles: Record<TabId, string> = {
     chat: appMode === 'agent' ? 'Grokki Agent' : 'Grokki Chat',
+    schedules: 'Scheduled',
     images: 'Kinetix',
     office: 'Scribe',
     workspace: 'Plugins',
@@ -1379,7 +1381,7 @@ export const App: React.FC = () => {
         {/* Tab Panels + Right Sidebar Row (Real layout sibling, curved both sides, zero overlay) */}
         <div className="flex-1 min-h-0 flex flex-row overflow-hidden">
         <main id="grokki-main-scroll" className={`flex-1 min-w-0 min-h-0 rounded-tl-2xl ${
-          (isRightPaneOpen || Boolean(activeArtifact)) && activeTab === 'chat' ? 'rounded-tr-2xl border-r' : ''
+          isRightPaneOpen || (Boolean(activeArtifact) && activeTab === 'chat') ? 'rounded-tr-2xl border-r' : ''
         } border-t border-l border-gray-200/80 dark:border-white/[0.08] bg-white dark:bg-[#070709] ${
           activeTab === 'chat' || activeTab === 'images' || activeTab === 'office'
             ? 'h-full flex flex-col relative overflow-hidden p-0'
@@ -1431,6 +1433,7 @@ export const App: React.FC = () => {
                 onToggleRightPane={(open) => setIsRightPaneOpen((prev) => (open !== undefined ? open : !prev))}
                 activeArtifact={activeArtifact}
                 onOpenArtifact={setActiveArtifact}
+                isActiveTab={activeTab === 'chat'}
               />
             )}
             </div>
@@ -1581,6 +1584,10 @@ export const App: React.FC = () => {
               />
             )}
 
+            {activeTab === 'schedules' && (
+              <ScheduledTasksTab activeWorkspaceRoot={activeWorkspaceRoot} />
+            )}
+
             {activeTab === 'plugins' && (
               <PluginsTab
                 config={config}
@@ -1617,7 +1624,7 @@ export const App: React.FC = () => {
         </main>
 
         <AnimatePresence>
-          {isRightPaneOpen && activeTab === 'chat' && (
+          {isRightPaneOpen && (
             <ChatRightPane
               agentRoot={activeWorkspaceRoot}
               agentRootName={activeWorkspaceName}
