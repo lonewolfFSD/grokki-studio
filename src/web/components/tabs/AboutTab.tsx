@@ -12,7 +12,7 @@ const REPO_URL = `https://github.com/${REPO}`;
 const DEVELOPER = 'lonewolfFSD';
 const BMC_URL = 'https://buymeacoffee.com/itzajx';
 
-const APP_VERSION = '1.54.1';
+const APP_VERSION = '1.54.2';
 const RELEASE = '2026.12';
 const BUILD = '2026.12.23';
 

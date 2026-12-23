@@ -50,9 +50,8 @@
     "artifactName": "Grokki.Studio-Setup-${version}.${ext}"
   },
   "nsis": {
-    "oneClick": false,
+    "oneClick": true,
     "perMachine": false,
-    "allowToChangeInstallationDirectory": true,
     "allowElevation": true,
     "createDesktopShortcut": "always",
     "createStartMenuShortcut": true,

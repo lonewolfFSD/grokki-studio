@@ -5889,11 +5889,11 @@ ipcMain.on('app:restart-and-install', (event, data) => {
     console.log('[Main] Restarting Grokki Studio to apply update...', data);
     const installerPath = data?.downloadedPath;
     if (installerPath && fs.existsSync(installerPath)) {
-      console.log('[Main] Launching in-place silent update installer:', installerPath);
+      console.log('[Main] Launching one-click in-place update installer:', installerPath);
       const cp = require('child_process');
-      // --updated /S performs a clean in-place NSIS upgrade preserving userData/settings;
-      // --force-run relaunches Grokki Studio automatically once the update finishes.
-      const child = cp.spawn(installerPath, ['--updated', '/S', '--force-run'], {
+      // With nsis.oneClick=true, passing --updated --force-run shows the clean
+      // "Installing, please wait..." progress bar (no wizard), preserves userData, and auto-relaunches.
+      const child = cp.spawn(installerPath, ['--updated', '--force-run'], {
         detached: true,
         stdio: 'ignore',
       });
