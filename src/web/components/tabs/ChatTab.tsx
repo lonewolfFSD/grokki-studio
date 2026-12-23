@@ -128,8 +128,8 @@ import { DEFAULT_GRAINIENT_SETTINGS } from '../GrainientCustomizerModal';
 
 import grokkiIcon from '../../assets/grokki_icon.svg';
 import grokkiLogo from '../../assets/grokki_logo.png';
-import grokkiWordmarkDark from '../../assets/grokki_wordmark.png';
-import grokkiWordmarkLight from '../../assets/grokki_wordmark_light.png';
+import qiroWordmarkDark from '../../assets/qiro_wordmark.png';
+import qiroWordmarkLight from '../../assets/qiro_wordmark_light.png';
 import { ImageLightboxModal } from '../ImageLightboxModal';
 import { ChatImageAttachment, isImageAttachment } from '../ChatImageAttachment';
 import { ConversationTimeline } from '../ConversationTimeline';
@@ -7151,10 +7151,16 @@ export const ChatTab = React.memo<ChatTabProps>(({
                 transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
                 className="inline-flex items-center justify-center mb-1 select-none"
               >
-                <span className="font-['Outfit',sans-serif] text-[34px] font-bold tracking-[-0.035em] leading-none select-none mt-4">
-                  <span className="text-gray-950 dark:text-white">Qiro</span>{' '}
-                  <span className="text-[#3b9eff]">Studio</span>
-                </span>
+                <img
+                  src={qiroWordmarkDark}
+                  alt="Qiro Studio"
+                  className="hidden dark:block h-18 mt-4 w-auto object-contain select-none"
+                />
+                <img
+                  src={qiroWordmarkLight}
+                  alt="Qiro Studio"
+                  className="block dark:hidden h-18 mt-4 w-auto object-contain select-none"
+                />
               </motion.div>
             )}
           </AnimatePresence>

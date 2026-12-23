@@ -45,8 +45,8 @@ import ShinyText from '../../effects/ShinyText';
 import WarmTooltip, { WarmTooltipGroup, type WarmTooltipSide } from './WarmTooltip';
 import { DEFAULT_HOTKEYS } from '../utils/hotkeys';
 import grokkiLogo from '../assets/grokki_logo.png';
-import grokkiWordmarkDark from '../assets/grokki_wordmark.png';
-import grokkiWordmarkLight from '../assets/grokki_wordmark_light.png';
+import qiroWordmarkDark from '../assets/qiro_wordmark.png';
+import qiroWordmarkLight from '../assets/qiro_wordmark_light.png';
 
 export type TabId = 'chat' | 'schedules' | 'images' | 'office' | 'plugins' | 'skills' | 'workspace' | 'memory' | 'voice' | 'ai' | 'profile' | 'google' | 'appearance' | 'settings' | 'about';
 
@@ -924,16 +924,17 @@ export const Sidebar = React.memo<SidebarProps>(({
             </div>
           ) : (
           <div className="flex items-center justify-between px-1.5 pt-1 pb-1 gap-1.5 -mb-4">
-            <div className="flex items-center gap-2 min-w-0 pl-1">
+            <div className="flex items-center min-w-0">
               <img
-                src={grokkiLogo}
+                src={qiroWordmarkDark}
                 alt="Qiro Studio"
-                className="w-6 h-6 rounded-md object-contain select-none shrink-0"
+                className="hidden dark:block h-9.5 w-auto max-w-[200px] object-contain select-none"
               />
-              <span className="font-['Outfit',sans-serif] text-[18px] font-bold tracking-[-0.03em] leading-none select-none truncate">
-                <span className="text-gray-900 dark:text-white">Qiro</span>{' '}
-                <span className="text-[#3b9eff]">Studio</span>
-              </span>
+              <img
+                src={qiroWordmarkLight}
+                alt="Qiro Studio"
+                className="block dark:hidden h-9.5 w-auto max-w-[200px] object-contain select-none"
+              />
             </div>
             <div className="flex items-center gap-1 flex-shrink-0">
               <SidebarIconButton

@@ -7,8 +7,8 @@ import {
   useTransform,
 } from 'motion/react';
 import grokkiLogo from '../assets/grokki_logo.png';
-import grokkiWordmark from '../assets/grokki_wordmark.png';
-import grokkiWordmarkLight from '../assets/grokki_wordmark_light.png';
+import grokkiWordmark from '../assets/qiro_wordmark.png';
+import grokkiWordmarkLight from '../assets/qiro_wordmark_light.png';
 import grokkiVoice from '../assets/grokki-intro.webm';
 
 interface PreloaderProps {
@@ -501,10 +501,12 @@ export const Preloader: React.FC<PreloaderProps> = ({
           transition={{ duration: 0.7, delay: 0.75, ease: EASE }}
           className="overflow-hidden"
         >
-          <span className="font-['Outfit',sans-serif] text-4xl md:text-6xl font-bold tracking-[-0.03em] leading-none select-none whitespace-nowrap">
-            <span className={isDark ? 'text-white' : 'text-gray-950'}>Qiro</span>{' '}
-            <span className="text-[#3b9eff]">Studio</span>
-          </span>
+          <img
+            src={activeWordmark}
+            alt="Qiro Studio"
+            draggable={false}
+            className="block h-16 md:h-24 w-auto max-w-none object-contain"
+          />
         </motion.div>
       </motion.div>
     </motion.div>
