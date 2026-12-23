@@ -664,6 +664,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       userName: finalName,
       userNickname: finalNick,
       dashboardTheme: theme,
+      onboardingCompleted: true,
       provider:
         modelMode === 'local'
           ? 'grokki_local'

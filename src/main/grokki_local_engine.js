@@ -30,20 +30,50 @@ class GrokkiLocalEngine {
     return dir;
   }
 
+  getSharedDataDirs() {
+    const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+    const candidates = [
+      this.getModelsDir ? path.dirname(path.dirname(this.getModelsDir())) : getDataDir(),
+      path.resolve(__dirname, '../../data'),
+      path.join(appData, 'grokki-studio'),
+      path.join(appData, 'Grokki Studio'),
+      'E:\\Grokki Studio\\data',
+    ];
+    const seen = new Set();
+    return candidates.filter((d) => {
+      if (!d) return false;
+      const resolved = path.resolve(d);
+      if (seen.has(resolved) || !fs.existsSync(resolved)) return false;
+      seen.add(resolved);
+      return true;
+    });
+  }
+
   getServerBinaryPath() {
     const exeName = process.platform === 'win32' ? 'llama-server.exe' : 'llama-server';
-    const localBin = path.join(this.getRuntimeDir(), exeName);
-    if (fs.existsSync(localBin)) return localBin;
-    // Also check nested bin folder if zip extracted into a subfolder
-    try {
-      const entries = fs.readdirSync(this.getRuntimeDir(), { withFileTypes: true });
-      for (const ent of entries) {
-        if (ent.isDirectory()) {
-          const nested = path.join(this.getRuntimeDir(), ent.name, exeName);
-          if (fs.existsSync(nested)) return nested;
+    const checkRuntimeDir = (runtimeDir) => {
+      if (!runtimeDir || !fs.existsSync(runtimeDir)) return null;
+      const direct = path.join(runtimeDir, exeName);
+      if (fs.existsSync(direct)) return direct;
+      try {
+        const entries = fs.readdirSync(runtimeDir, { withFileTypes: true });
+        for (const ent of entries) {
+          if (ent.isDirectory()) {
+            const nested = path.join(runtimeDir, ent.name, exeName);
+            if (fs.existsSync(nested)) return nested;
+          }
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
+      return null;
+    };
+
+    const primary = checkRuntimeDir(this.getRuntimeDir());
+    if (primary) return primary;
+
+    for (const dataDir of this.getSharedDataDirs()) {
+      const found = checkRuntimeDir(path.join(dataDir, 'local_engine'));
+      if (found) return found;
+    }
     return null;
   }
 
@@ -57,7 +87,12 @@ class GrokkiLocalEngine {
 
   getExternalScanRoots() {
     const home = os.homedir();
+    const sharedModelRoots = this.getSharedDataDirs().map((d) => ({
+      dir: path.join(d, 'models', 'gguf'),
+      source: 'Grokki',
+    }));
     const candidates = [
+      ...sharedModelRoots,
       process.env.HUGGINGFACE_HUB_CACHE ? { dir: process.env.HUGGINGFACE_HUB_CACHE, source: 'HuggingFace Cache' } : null,
       process.env.HF_HOME ? { dir: path.join(process.env.HF_HOME, 'hub'), source: 'HuggingFace Cache' } : null,
       { dir: path.join(home, '.cache', 'huggingface', 'hub'), source: 'HuggingFace Cache' },
@@ -67,7 +102,8 @@ class GrokkiLocalEngine {
       { dir: path.join(home, '.jan', 'models'), source: 'Jan' },
     ].filter(Boolean);
 
-    const seen = new Set();
+    const primaryDir = path.resolve(this.getModelsDir());
+    const seen = new Set([primaryDir]);
     return candidates.filter((c) => {
       const resolved = path.resolve(c.dir);
       if (seen.has(resolved) || !fs.existsSync(resolved)) return false;

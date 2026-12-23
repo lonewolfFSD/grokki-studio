@@ -600,6 +600,13 @@ export const App: React.FC = () => {
         if (merged.showSplashScreen === false) {
           setShowPreloader(false);
         }
+        // Persist onboarding completion via userData config so updates/reinstalls never re-trigger onboarding
+        if ((merged as any).onboardingCompleted === true || (merged.userName && merged.userName.trim() !== '')) {
+          setShowOnboarding(false);
+          try {
+            localStorage.setItem('grokki_onboarding_completed', 'true');
+          } catch {}
+        }
         const isDark = merged.dashboardTheme === 'dark';
         try {
           localStorage.setItem('grokki_theme', isDark ? 'dark' : 'light');

@@ -75,7 +75,10 @@ app.on('second-instance', () => {
     openDashboardWindow(true);
   }
   if (mainWindow && !mainWindow.isDestroyed()) {
-    showWindow();
+    const cfg = loadConfig();
+    if (cfg.showIslandOnStartup) {
+      showWindow();
+    }
     if (mainWindow.webContents) {
       mainWindow.webContents.send('jarvis:refresh-workspace-status');
     }
@@ -5886,9 +5889,11 @@ ipcMain.on('app:restart-and-install', (event, data) => {
     console.log('[Main] Restarting Grokki Studio to apply update...', data);
     const installerPath = data?.downloadedPath;
     if (installerPath && fs.existsSync(installerPath)) {
-      console.log('[Main] Launching update installer executable:', installerPath);
+      console.log('[Main] Launching in-place silent update installer:', installerPath);
       const cp = require('child_process');
-      const child = cp.spawn(installerPath, [], {
+      // --updated /S performs a clean in-place NSIS upgrade preserving userData/settings;
+      // --force-run relaunches Grokki Studio automatically once the update finishes.
+      const child = cp.spawn(installerPath, ['--updated', '/S', '--force-run'], {
         detached: true,
         stdio: 'ignore',
       });
@@ -5896,7 +5901,7 @@ ipcMain.on('app:restart-and-install', (event, data) => {
 
       setTimeout(() => {
         app.exit(0);
-      }, 700);
+      }, 500);
       return;
     }
 

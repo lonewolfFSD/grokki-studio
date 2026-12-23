@@ -39,7 +39,7 @@ export const Header = React.memo<HeaderProps>(({
   const [updateState, setUpdateState] = useState<'idle' | 'checking' | 'downloading' | 'ready' | 'up-to-date'>('idle');
   const [updateInfo, setUpdateInfo] = useState<any>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const [appVersion, setAppVersion] = useState<string>('1.54.0');
+  const [appVersion, setAppVersion] = useState<string>('1.54.1');
 
   React.useEffect(() => {
     if (window.jarvisAPI?.getAppVersion) {
@@ -216,8 +216,8 @@ export const Header = React.memo<HeaderProps>(({
         <div className="flex items-center gap-0.5" style={{ WebkitAppRegion: 'no-drag' } as any}>
           <div id="grokki-titlebar-right" className="flex items-center gap-0.5" />
 
-          {/* Status Toast Banner */}
-          {toastMsg && (
+          {/* Status Toast Banner (hidden while downloading since the progress label below shows it) */}
+          {toastMsg && updateState !== 'downloading' && (
             <span className="text-[11px] font-medium text-gray-500 dark:text-zinc-400 px-2 animate-in fade-in duration-150">
               {toastMsg}
             </span>
@@ -228,7 +228,7 @@ export const Header = React.memo<HeaderProps>(({
             <div className="h-7 px-2 rounded-md text-blue-600 dark:text-blue-400 flex items-center gap-1.5 select-none">
               <RefreshCw className="w-3.5 h-3.5 flex-shrink-0 animate-spin text-blue-500" />
               <span className="text-[11px] font-medium whitespace-nowrap font-mono">
-                Downloading...
+                {toastMsg || 'Downloading update...'}
               </span>
             </div>
           ) : updateState === 'ready' ? (
