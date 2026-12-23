@@ -1109,13 +1109,12 @@ const CURATED_PLUGIN_DIRECTORY = [
   {
     id: 'youtube',
     name: 'YouTube',
-    description: 'Search videos, extract transcripts, and analyze channel metrics',
+    description: 'Search videos, browse trending highlights, and extract video transcripts',
     category: 'Entertainment',
     authType: 'stdio-zero',
-    authPortalUrl: 'https://studio.youtube.com',
-    command: 'npx',
-    args: ['-y', '@kimtaeyoon83/mcp-server-youtube-transcript'],
-    transport: 'stdio',
+    authPortalUrl: 'https://www.youtube.com',
+    transport: 'builtin-rest',
+    serviceId: 'youtube',
   },
   {
     id: 'twitch',

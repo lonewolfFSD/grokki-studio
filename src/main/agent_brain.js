@@ -3505,7 +3505,7 @@ Deliver articulate, comprehensive, and engaging answers. When live web search gr
           : '';
         systemContent = `You are Qiro, a fast, intelligent AI assistant for Windows in Regular Chat mode. SCREEN PERCEPTION: You have visual desktop perception via read_screen_and_act. NEVER claim you cannot see the user's monitor or are text-only. You do NOT have agentic permissions to edit files or run terminal commands in this chat. If asked for agentic tasks or file edits, deny and tell the user to switch to Agent Mode in the sidebar.
 UNIVERSITY & COLLEGE ATTENDANCE: When user asks about attendance, grades, or college portal report and credentials are not yet configured, ask for their 1) College/Portal URL, 2) Roll/Student ID, 3) Password. Note that credentials are kept 100% private locally, and university anti-bot protections may restrict automated fetching.
-Answer directly and concisely in clean Markdown. User: ${config.userNickname || config.userName || 'Friend'}. Tone: ${config.userTone || 'warm, direct'}.${ollamaMem ? `\n${ollamaMem}` : ''}`;
+Answer directly and concisely in clean Markdown. Whenever presenting structured lists of multiple items with attributes (files, emails, calendar events, repos, PRs, deployments, tasks, metrics, or comparisons), use a clean Markdown table instead of a cluttered bullet or numbered list (escape any literal \`|\` inside cell text). User: ${config.userNickname || config.userName || 'Friend'}. Tone: ${config.userTone || 'warm, direct'}.${ollamaMem ? `\n${ollamaMem}` : ''}`;
         if (isWebSearchActive) {
           systemContent += `\nREAL-TIME WEB GROUNDING: Fresh real-time search results are provided in the user message. Answer directly from these results.`;
         }
@@ -3695,7 +3695,7 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
               signal,
               timeout: (provider === 'ollama' || provider === 'grokki_local') ? 180000 : 45000,
               max_tokens: ((provider === 'ollama' || provider === 'grokki_local') && hasActivePlugins && !isAgent)
-                ? 256
+                ? 2048
                 : isAgent
                 ? ((provider === 'ollama' || provider === 'grokki_local') ? 2560 : provider === 'openrouter' ? 4096 : 8192)
                 : (provider === 'openrouter' ? 2048 : 4000),
@@ -5450,8 +5450,8 @@ To allow me to inspect, edit, create files, or run commands on your system:
                         text: `Based on the tool results above, give me a complete, motivating answer to my query: "${prompt}".
 Rules:
 - Keep it brief, concise, and focused. No unnecessary padding.
-- Format in clean, readable GitHub-style Markdown (headings ###, bold text, bullet points).
-- ALWAYS PROVIDE CLICKABLE LINKS: Include clickable Markdown links (e.g. [Open in Classroom](url), [Open Email](url), [Open in Drive](url), [Watch on YouTube](url)) whenever links are available in the tool results so I can easily click to check them!
+- Format in clean, readable GitHub-style Markdown. Whenever listing 3+ structured items with multiple attributes (files, emails, calendar events, repos, issues, deployments, assignments, or metrics), ALWAYS use a clean Markdown table (\`| Column | Column |\`) instead of a long numbered or bulleted list, escaping any \`|\` inside cell titles.
+- ALWAYS PROVIDE CLICKABLE LINKS: Put concise clickable links (e.g. [Open ↗](url)) in a dedicated Link column when using tables, or inline when mentioning a single item.
 - For schoolwork/assignments: highlight urgent deadlines due this week. If there are none due this week, tell me good job! Group open practice/lab items neatly without repeating "Due: No due date".`,
                       }],
                     },
@@ -10025,6 +10025,49 @@ Your Mission:
       success: true,
       consensus: consensusText || 'Consensus generation completed.',
     };
+  }
+
+  async generateChatTitle(userMessage = '', assistantReply = '') {
+    const cleanUser = String(userMessage || '').replace(/\s+/g, ' ').trim().slice(0, 500);
+    const cleanReply = String(assistantReply || '')
+      .replace(/<think>[\s\S]*?<\/think>/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 400);
+    if (!cleanUser) return { success: false, title: '' };
+
+    const systemPrompt =
+      'You generate concise 2 to 5 word conversation titles in Title Case (like ChatGPT or Claude). Never copy casual greetings or full sentences verbatim (e.g. "Hola Amigoo" -> "Friendly Greeting", "List my most recently edited files in Google Drive" -> "Recent Google Drive Files"). Output ONLY the plain title — no quotes, no markdown, no emojis, no trailing punctuation.';
+    const userPrompt = cleanReply
+      ? `User: "${cleanUser}"\nAssistant: "${cleanReply}"\n\nTitle:`
+      : `User: "${cleanUser}"\n\nTitle:`;
+
+    try {
+      const raw = await Promise.race([
+        this.generateAcademicLLM(systemPrompt, userPrompt, 48),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000)),
+      ]);
+      if (!raw || typeof raw !== 'string') return { success: false, title: '' };
+      let title = raw
+        .replace(/<think>[\s\S]*?<\/think>/gi, '')
+        .replace(/<think>[\s\S]*/gi, '')
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .find(Boolean) || '';
+      title = title
+        .replace(/^title\s*:\s*/i, '')
+        .replace(/^["'`*#\-\s]+|["'`*#.\s!?]+$/g, '')
+        .trim();
+      if (title.length > 42) {
+        const cut = title.slice(0, 42);
+        const lastSpace = cut.lastIndexOf(' ');
+        title = (lastSpace > 18 ? cut.slice(0, lastSpace) : cut).trim();
+      }
+      if (!title || title.length < 2) return { success: false, title: '' };
+      return { success: true, title };
+    } catch (_) {
+      return { success: false, title: '' };
+    }
   }
 }
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Conversation, ChatMessage, ChatLockMethod } from '../types/jarvis';
 
 const STORAGE_KEY = 'grokki_conversations';
@@ -84,6 +84,9 @@ export function deriveSmartTitle(prompt: string, attachedFileName?: string): str
 }
 
 export function useConversations() {
+  const autoTitledIdsRef = useRef<Set<string>>(new Set());
+  const manuallyRenamedIdsRef = useRef<Set<string>>(new Set());
+
   const [pendingConvoMeta, setPendingConvoMeta] = useState<{
     mode?: 'chat' | 'agent';
     workspaceRoot?: string;
@@ -176,13 +179,20 @@ export function useConversations() {
     }
   }, [activeId]);
 
-  const deleteConversation = useCallback((id: string) => {
+  const deleteConversation = useCallback((id: string, fallbackMode?: 'chat' | 'agent') => {
     setConversations((prev) => {
+      const deleted = prev.find((c) => c.id === id);
+      const targetMode: 'chat' | 'agent' =
+        fallbackMode || (deleted?.mode === 'agent' ? 'agent' : 'chat');
       const remaining = prev.filter((c) => c.id !== id);
       setActiveId((currActive) => {
         if (currActive === id) {
-          const nextUnarchived = remaining.find((c) => !c.isArchived);
-          const nextId = nextUnarchived?.id || generateId();
+          const nextId = generateId();
+          setPendingConvoMeta({
+            mode: targetMode,
+            workspaceRoot: undefined,
+            workspaceName: undefined,
+          });
           try {
             localStorage.setItem(ACTIVE_CONVO_KEY, nextId);
           } catch (e) {}
@@ -197,6 +207,7 @@ export function useConversations() {
   const renameConversation = useCallback((id: string, newTitle: string) => {
     const trimmed = newTitle.trim();
     if (!trimmed) return;
+    manuallyRenamedIdsRef.current.add(id);
     setConversations((prev) =>
       prev.map((c) => (c.id === id ? { ...c, title: trimmed, updatedAt: Date.now() } : c))
     );
@@ -297,7 +308,7 @@ export function useConversations() {
         if (convo.id !== targetId) return convo;
         const nextMsgs = updater(convo.messages);
         let nextTitle = convo.title;
-        // If title is default, derive from first user message
+        // If title is default, derive temporary placeholder from first user message
         if (convo.title === 'New Chat' || convo.title === 'New Agent Session') {
           const firstUser = nextMsgs.find((m) => m.role === 'user');
           if (firstUser) {
@@ -307,6 +318,36 @@ export function useConversations() {
             nextTitle = deriveSmartTitle(firstUser.content, fileName);
           }
         }
+
+        // Trigger AI-generated concise title once the first assistant reply finishes
+        if (
+          !autoTitledIdsRef.current.has(targetId) &&
+          !manuallyRenamedIdsRef.current.has(targetId) &&
+          typeof window !== 'undefined' &&
+          window.jarvisAPI?.generateChatTitle
+        ) {
+          const firstUser = nextMsgs.find((m) => m.role === 'user' && (m.content || '').trim());
+          const firstAssistant = nextMsgs.find(
+            (m) => m.role === 'assistant' && !m.isStreaming && (m.content || '').trim().length > 2
+          );
+          if (firstUser && firstAssistant) {
+            autoTitledIdsRef.current.add(targetId);
+            window.jarvisAPI
+              .generateChatTitle({
+                userMessage: firstUser.content,
+                assistantReply: firstAssistant.content,
+              })
+              .then((res) => {
+                if (res?.success && res.title && !manuallyRenamedIdsRef.current.has(targetId)) {
+                  setConversations((curr) =>
+                    curr.map((c) => (c.id === targetId ? { ...c, title: res.title! } : c))
+                  );
+                }
+              })
+              .catch(() => {});
+          }
+        }
+
         return {
           ...convo,
           title: nextTitle,

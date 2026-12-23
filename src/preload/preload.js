@@ -262,6 +262,7 @@ try {
       return () => ipcRenderer.removeListener('ollama:pull-progress', handler);
     },
     getSystemInfo: () => ipcRenderer.invoke('dashboard:get-system-info'),
+    generateChatTitle: (payload) => ipcRenderer.invoke('jarvis:generate-chat-title', payload),
     getAppVersion: () => ipcRenderer.invoke('app:get-version'),
     checkForUpdates: () => ipcRenderer.invoke('app:check-for-updates'),
     downloadUpdate: (data) => ipcRenderer.invoke('app:download-update', data),

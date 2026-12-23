@@ -334,6 +334,53 @@ const SERVICE_PROFILES = {
       },
     ],
   },
+
+  youtube: {
+    name: 'YouTube',
+    baseUrl: 'https://www.youtube.com',
+    requireCredential: false,
+    isYouTube: true,
+    authHeader: () => ({
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+      'Accept-Language': 'en-US,en;q=0.9',
+    }),
+    tools: [
+      {
+        name: 'get_trending_videos',
+        description: 'Get currently trending and popular YouTube videos with titles, channels, view counts, duration, and clickable links.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            category: { type: 'string', description: 'Optional topic/category (e.g. tech, gaming, music, news, general)' },
+            limit: { type: 'number', description: 'Number of videos to return (default 10, max 20)' },
+          },
+        },
+      },
+      {
+        name: 'search_youtube',
+        description: 'Search YouTube videos by query and return titles, channels, views, duration, publish dates, and URLs.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            query: { type: 'string', description: 'Search query for YouTube videos' },
+            limit: { type: 'number', description: 'Number of results (default 10, max 20)' },
+          },
+          required: ['query'],
+        },
+      },
+      {
+        name: 'get_video_transcript',
+        description: 'Fetch the text transcript / captions of a specific YouTube video URL or video ID.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            url: { type: 'string', description: 'Full YouTube video URL or 11-character video ID' },
+          },
+          required: ['url'],
+        },
+      },
+    ],
+  },
 };
 
 function getPrimaryCredential(env = {}, preferredKey) {
@@ -352,7 +399,7 @@ async function createBuiltinRestClient(serverId, srvConfig = {}) {
   const env = srvConfig.env || {};
   const token = getPrimaryCredential(env, profile?.envKey);
 
-  if (!token && srvConfig.requireCredential !== false) {
+  if (!token && srvConfig.requireCredential !== false && profile?.requireCredential !== false) {
     throw new Error(`Missing API key or access token for ${srvConfig.name || serverId}.`);
   }
 
@@ -659,6 +706,92 @@ async function createBuiltinRestClient(serverId, srvConfig = {}) {
             permalink: `https://www.reddit.com${c.data.permalink}`,
           }));
           return { content: [{ type: 'text', text: JSON.stringify(posts, null, 2) }] };
+        }
+      }
+
+      // YouTube real search, trending & transcript handlers (zero API key required)
+      if (serviceKey === 'youtube') {
+        const ytHeaders = {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+          'Accept-Language': 'en-US,en;q=0.9',
+        };
+        const extractVideosFromHtml = (html, limit = 10) => {
+          const match = html.match(/var ytInitialData = (\{[\s\S]*?\});<\/script>/);
+          if (!match) return [];
+          let data;
+          try { data = JSON.parse(match[1]); } catch (_) { return []; }
+          const vids = [];
+          const seen = new Set();
+          const walk = (node) => {
+            if (!node || typeof node !== 'object' || vids.length >= limit) return;
+            if (node.videoRenderer && node.videoRenderer.videoId) {
+              const v = node.videoRenderer;
+              if (!seen.has(v.videoId)) {
+                seen.add(v.videoId);
+                vids.push({
+                  title: v.title?.runs?.[0]?.text || v.title?.simpleText || 'Untitled',
+                  channel: v.ownerText?.runs?.[0]?.text || v.longBylineText?.runs?.[0]?.text || 'Unknown',
+                  views: v.viewCountText?.simpleText || v.shortViewCountText?.simpleText || '—',
+                  published: v.publishedTimeText?.simpleText || '—',
+                  duration: v.lengthText?.simpleText || '—',
+                  url: `https://www.youtube.com/watch?v=${v.videoId}`,
+                });
+              }
+              return;
+            }
+            for (const child of Object.values(node)) walk(child);
+          };
+          walk(data);
+          return vids;
+        };
+
+        if (name === 'get_trending_videos' || name === 'search_youtube') {
+          const limit = Math.min(20, Math.max(1, Number(args.limit) || 10));
+          const query = name === 'search_youtube'
+            ? String(args.query || 'trending').trim()
+            : (args.category && String(args.category).trim().toLowerCase() !== 'general'
+              ? `trending ${String(args.category).trim()} videos`
+              : 'trending videos today');
+          const url = name === 'get_trending_videos'
+            ? `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&sp=CAMSBAgCEAE%253D`
+            : `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+          const r = await fetch(url, { headers: ytHeaders });
+          const html = await r.text();
+          let videos = extractVideosFromHtml(html, limit);
+          if (videos.length === 0) {
+            const r2 = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, { headers: ytHeaders });
+            videos = extractVideosFromHtml(await r2.text(), limit);
+          }
+          if (videos.length === 0) {
+            return { content: [{ type: 'text', text: `No YouTube videos found for "${query}".` }], isError: true };
+          }
+          return { content: [{ type: 'text', text: JSON.stringify({ query, count: videos.length, videos }, null, 2) }] };
+        }
+
+        if (name === 'get_video_transcript') {
+          const raw = String(args.url || '').trim();
+          const idMatch = raw.match(/(?:v=|youtu\.be\/|shorts\/)([A-Za-z0-9_-]{11})/) || raw.match(/^([A-Za-z0-9_-]{11})$/);
+          const videoId = idMatch ? idMatch[1] : '';
+          if (!videoId) {
+            return { content: [{ type: 'text', text: 'Please provide a valid YouTube video URL or 11-character video ID.' }], isError: true };
+          }
+          const pageRes = await fetch(`https://www.youtube.com/watch?v=${videoId}`, { headers: ytHeaders });
+          const html = await pageRes.text();
+          const capMatch = html.match(/"captionTracks":(\[[\s\S]*?\])/);
+          if (!capMatch) {
+            return { content: [{ type: 'text', text: `No captions/transcript available for video ${videoId}.` }], isError: true };
+          }
+          const tracks = JSON.parse(capMatch[1]);
+          const track = tracks.find((t) => (t.languageCode || '').startsWith('en')) || tracks[0];
+          if (!track?.baseUrl) {
+            return { content: [{ type: 'text', text: `Could not locate transcript track for video ${videoId}.` }], isError: true };
+          }
+          const capRes = await fetch(track.baseUrl, { headers: ytHeaders });
+          const xml = await capRes.text();
+          const lines = Array.from(xml.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g))
+            .map((m) => m[1].replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/<[^>]+>/g, '').trim())
+            .filter(Boolean);
+          return { content: [{ type: 'text', text: lines.join(' ').slice(0, 12000) || 'Transcript was empty.' }] };
         }
       }
 

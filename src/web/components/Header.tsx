@@ -39,9 +39,9 @@ export const Header = React.memo<HeaderProps>(({
   const [updateState, setUpdateState] = useState<'idle' | 'checking' | 'downloading' | 'ready' | 'up-to-date'>('idle');
   const [updateInfo, setUpdateInfo] = useState<any>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const [appVersion, setAppVersion] = useState<string>('1.54.2');
+  const [appVersion, setAppVersion] = useState<string>('1.55.0');
 
-  const appVersionRef = useRef<string>('1.54.2');
+  const appVersionRef = useRef<string>('1.55.0');
   const updateStateRef = useRef<'idle' | 'checking' | 'downloading' | 'ready' | 'up-to-date'>('idle');
   const isUpdateBusyRef = useRef<boolean>(false);
 

@@ -1368,7 +1368,7 @@ export const App: React.FC = () => {
           workspaceRoot: undefined,
           workspaceName: undefined,
         })}
-        onDeleteConversation={deleteConversation}
+        onDeleteConversation={(id) => deleteConversation(id, appMode)}
         onRenameConversation={renameConversation}
         onTogglePinConversation={togglePinConversation}
         onToggleArchiveConversation={toggleArchiveConversation}

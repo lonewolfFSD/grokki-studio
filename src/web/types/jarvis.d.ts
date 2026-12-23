@@ -716,6 +716,7 @@ export interface JarvisAPI {
   stopGrokkiLocalModel?: () => Promise<{ success: boolean }>;
   onGrokkiLocalProgress?: (callback: (prog: { type: 'model' | 'runtime'; repoId?: string; fileName?: string; percent: number; status: string }) => void) => () => void;
   onConfigUpdated?: (callback: (data: JarvisConfig) => void) => void;
+  generateChatTitle?: (payload: { userMessage: string; assistantReply?: string }) => Promise<{ success: boolean; title?: string; error?: string }>;
   getAppVersion?: () => Promise<string>;
   checkForUpdates?: () => Promise<{
     updateAvailable: boolean;

@@ -1942,6 +1942,14 @@ ipcMain.on('jarvis:finish-dictation-audio', async (event, { base64Audio, mimeTyp
 });
 
 
+ipcMain.handle('jarvis:generate-chat-title', async (event, { userMessage = '', assistantReply = '' } = {}) => {
+  try {
+    return await agentBrain.generateChatTitle(userMessage, assistantReply);
+  } catch (err) {
+    return { success: false, title: '', error: err?.message || 'Title generation failed' };
+  }
+});
+
 ipcMain.handle('jarvis:send-email', async (event, { to = '', subject = '', body = '' }) => {
   try {
     const mailto = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;

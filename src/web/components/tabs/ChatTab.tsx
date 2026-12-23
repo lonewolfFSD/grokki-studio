@@ -676,7 +676,7 @@ function formatRichMarkdownHtml(rawContent: string, grounding?: GroundingMetadat
     const rawThought = thinkMatch[1].trim();
     if (rawThought) {
       const parsedThought = marked.parse(rawThought, { breaks: true, gfm: true }) as string;
-      thinkHtml = `<details class="grokki-think-accordion"><summary class="grokki-think-summary"><span>Thought process</span><svg class="grokki-think-chevron w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></summary><div class="grokki-think-body">${parsedThought}</div></details>`;
+      thinkHtml = `<details class="grokki-think-accordion"><summary class="grokki-think-summary"><span>Thought process</span><svg class="grokki-think-chevron w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></summary><div class="grokki-think-body"><div class="grokki-think-scroll">${parsedThought}</div></div></details>`;
     }
     contentToRender = rawContent.replace(/<think>[\s\S]*?<\/think>/i, '').trim();
   }
@@ -4025,11 +4025,19 @@ export const ChatTab = React.memo<ChatTabProps>(({
 
   const [liveThinkingByConvo, setLiveThinkingByConvo] = useState<Record<string, string>>({});
   const currentLiveThinking = liveThinkingByConvo[activeConversation.id] || '';
+  const liveThinkingScrollRef = useRef<HTMLDivElement | null>(null);
+  const liveThinkingAutoScrollRef = useRef<boolean>(true);
 
   useEffect(() => {
-    if (!currentLiveThinking) return;
-    scrollToBottom(false);
-  }, [currentLiveThinking, scrollToBottom]);
+    if (!currentLiveThinking) {
+      liveThinkingAutoScrollRef.current = true;
+      return;
+    }
+    const el = liveThinkingScrollRef.current;
+    if (el && liveThinkingAutoScrollRef.current) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [currentLiveThinking]);
 
   useEffect(() => {
     if (!isChatThinking) {
@@ -5748,7 +5756,18 @@ export const ChatTab = React.memo<ChatTabProps>(({
 
     setSpeakingId(id);
     try {
-      const cleanText = text.replace(/[*#`_~\[\]]/g, '').trim().slice(0, 500);
+      const replyOnly = text
+        .replace(/<think>[\s\S]*?<\/think>/gi, '')
+        .replace(/<think>[\s\S]*/gi, '')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/[*#`_~\[\]|]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const cleanText = replyOnly.slice(0, 500);
+      if (!cleanText) {
+        setSpeakingId(null);
+        return;
+      }
       const isElevenLabs = config.ttsProvider === 'elevenlabs';
       const elKey = (config.elevenlabsApiKey || '').trim();
 
@@ -8316,7 +8335,15 @@ export const ChatTab = React.memo<ChatTabProps>(({
                   )}
                   {currentLiveThinking && (
                     <div className="grokki-think-body mt-1">
-                      <div className="whitespace-pre-wrap break-words">
+                      <div
+                        ref={liveThinkingScrollRef}
+                        onScroll={(e) => {
+                          const el = e.currentTarget;
+                          const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+                          liveThinkingAutoScrollRef.current = distFromBottom <= 16;
+                        }}
+                        className="grokki-think-scroll whitespace-pre-wrap break-words"
+                      >
                         {currentLiveThinking}
                         <span className="inline-block w-1.5 h-3.5 ml-0.5 align-middle bg-gray-400 dark:bg-zinc-400 animate-pulse rounded-[1px]" />
                       </div>

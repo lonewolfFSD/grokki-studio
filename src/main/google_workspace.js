@@ -519,6 +519,7 @@ class GoogleWorkspaceManager {
     const q = query ? `name contains '${query.replace(/'/g, "\\'")}' and trashed = false` : 'trashed = false';
     const res = await drive.files.list({
       q,
+      orderBy: 'modifiedTime desc',
       pageSize: maxResults,
       fields: 'files(id, name, mimeType, webViewLink, modifiedTime, size)',
     });
@@ -528,11 +529,54 @@ class GoogleWorkspaceManager {
       return { success: true, count: 0, files: [], message: `No files found matching "${query}" on Google Drive.` };
     }
 
+    const formatDriveType = (mime = '') => {
+      const m = String(mime).toLowerCase();
+      if (m.includes('folder')) return 'Folder';
+      if (m.includes('google-apps.document')) return 'Google Doc';
+      if (m.includes('google-apps.spreadsheet')) return 'Google Sheet';
+      if (m.includes('google-apps.presentation')) return 'Google Slides';
+      if (m.includes('google-apps.form')) return 'Google Form';
+      if (m.includes('pdf')) return 'PDF';
+      if (m.includes('wordprocessingml') || m.includes('msword')) return 'Word Doc';
+      if (m.includes('spreadsheetml') || m.includes('ms-excel')) return 'Excel';
+      if (m.includes('presentationml') || m.includes('ms-powerpoint')) return 'PowerPoint';
+      if (m.startsWith('image/')) return 'Image';
+      if (m.startsWith('video/')) return 'Video';
+      if (m.startsWith('audio/')) return 'Audio';
+      if (m.startsWith('text/')) return 'Text';
+      return m.split('/').pop() || 'File';
+    };
+
+    const formatModified = (iso) => {
+      if (!iso) return '—';
+      try {
+        return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      } catch (_) {
+        return String(iso).slice(0, 10);
+      }
+    };
+
+    const escapeCell = (str) => String(str || '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
+
+    const rows = files.map((f) => {
+      const link = f.webViewLink || 'https://drive.google.com';
+      const safeName = escapeCell(f.name);
+      return `| ${safeName} | ${formatDriveType(f.mimeType)} | ${formatModified(f.modifiedTime)} | [Open ↗](${link}) |`;
+    });
+
+    const table = [
+      `Found **${files.length}** file${files.length === 1 ? '' : 's'} on Google Drive:`,
+      '',
+      '| File | Type | Modified | Link |',
+      '| :--- | :--- | :--- | :--- |',
+      ...rows,
+    ].join('\n');
+
     return {
       success: true,
       count: files.length,
       files,
-      message: `Found ${files.length} files on Google Drive:\n` + files.map((f) => `• **[${f.name}](${f.webViewLink || 'https://drive.google.com'})** (${f.mimeType.split('.').pop()}) • [Open in Drive ↗](${f.webViewLink || 'https://drive.google.com'})`).join('\n'),
+      message: table,
     };
   }
 
