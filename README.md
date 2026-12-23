@@ -1,7 +1,10 @@
 <div align="center">
   <br />
-  <img src="assets/grokki_logo.png" alt="Qiro Studio" width="76" />
-  <h1>Qiro Studio</h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/qiro_wordmark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/qiro_wordmark_light.png">
+    <img src="assets/qiro_wordmark.png" alt="Qiro Studio" width="460">
+  </picture>
   <p><strong>Local-first AI desktop workspace & autonomous Windows agent.</strong></p>
 
   <p>
