@@ -12,6 +12,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Layers01Icon } from '@hugeicons/core-free-icons';
 import { PluginBrandLogo } from '../PluginBrandLogo';
 import { ChatRightPane } from '../ChatRightPane';
+import { RichResultBlocks, isFullCardReplacementContent } from '../RichResultBlocks';
 import {
   ArrowUp,
   CornerDownLeft,
@@ -3329,7 +3330,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
       const connectedOfficialIds = new Set<string>();
       for (const off of officialList) {
         const linked = off.requiresAccount ? (accountStatuses[off.id] ?? off.accountLinked ?? false) : true;
-        if (linked && off.isEnabled) {
+        if (off.requiresAccount ? linked : off.isEnabled) {
           connectedOfficialIds.add(off.id);
         }
       }
@@ -3414,6 +3415,16 @@ export const ChatTab = React.memo<ChatTabProps>(({
 
   useEffect(() => {
     refreshChatPlugins();
+    const unsubConn = window.jarvisAPI?.onGoogleConnected?.(() => {
+      refreshChatPlugins();
+    });
+    const unsubDisc = window.jarvisAPI?.onGoogleDisconnected?.(() => {
+      refreshChatPlugins();
+    });
+    return () => {
+      unsubConn?.();
+      unsubDisc?.();
+    };
   }, [refreshChatPlugins]);
 
   useEffect(() => {
@@ -5821,16 +5832,16 @@ export const ChatTab = React.memo<ChatTabProps>(({
     if (!agentMode) {
       const positionClasses =
         placement === 'top'
-          ? 'bottom-full mb-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.75)]'
-          : 'top-full mt-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.75)]';
+          ? 'bottom-full mb-2.5'
+          : 'top-full mt-2.5';
 
       return (
         <div
-          className={`absolute left-0 right-0 bg-[#1e1e1e] border border-white/[0.08] rounded-2xl z-50 overflow-hidden flex flex-col animate-in fade-in duration-150 select-none ${positionClasses}`}
+          className={`absolute left-0 right-0 bg-white dark:bg-[#1e1e1e] border border-gray-200 dark:border-white/[0.08] rounded-2xl z-50 overflow-hidden flex flex-col animate-in fade-in duration-150 select-none ${positionClasses}`}
         >
           <div className="max-h-[300px] overflow-y-auto p-1.5 flex flex-col gap-0.5">
             {filteredChatPlugins.length === 0 ? (
-              <div className="px-3.5 py-4 text-[13px] text-zinc-400 text-left">
+              <div className="px-3.5 py-4 text-[13px] text-gray-500 dark:text-zinc-400 text-left">
                 No matching plugins found for "@{mentionQuery}"
               </div>
             ) : (
@@ -5842,7 +5853,9 @@ export const ChatTab = React.memo<ChatTabProps>(({
                     onClick={() => handleSelectChatPlugin(plugin)}
                     onMouseEnter={() => setMentionIndex(idx)}
                     className={`flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left cursor-pointer transition-colors ${
-                      isSelected ? 'bg-white/[0.08]' : 'hover:bg-white/[0.05]'
+                      isSelected
+                        ? 'bg-gray-100 dark:bg-white/[0.08]'
+                        : 'hover:bg-gray-50 dark:hover:bg-white/[0.05]'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -5856,10 +5869,10 @@ export const ChatTab = React.memo<ChatTabProps>(({
                         imgClassName="p-0"
                       />
                       <div className="flex items-baseline gap-2.5 min-w-0 flex-1">
-                        <span className="text-[13.5px] font-medium text-white shrink-0">
+                        <span className="text-[13.5px] font-medium text-gray-900 dark:text-white shrink-0">
                           {plugin.name}
                         </span>
-                        <span className="text-[13px] text-zinc-400 truncate">
+                        <span className="text-[13px] text-gray-500 dark:text-zinc-400 truncate">
                           {plugin.description}
                         </span>
                       </div>
@@ -5869,7 +5882,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
                       <button
                         type="button"
                         onClick={(e) => handleConnectPluginFromAtMenu(plugin, e)}
-                        className="text-[12.5px] font-medium text-zinc-200 hover:text-white px-2 py-0.5 rounded-md hover:bg-white/10 transition-colors cursor-pointer bg-transparent border-none shrink-0"
+                        className="text-[12.5px] font-medium text-gray-700 hover:text-gray-950 dark:text-zinc-200 dark:hover:text-white px-2 py-0.5 rounded-md hover:bg-gray-200/70 dark:hover:bg-white/10 transition-colors cursor-pointer bg-transparent border-none shrink-0"
                       >
                         Connect
                       </button>
@@ -5879,7 +5892,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
               })
             )}
           </div>
-          <div className="px-3.5 py-2 text-[12px] text-zinc-500 border-t border-white/[0.05] text-left">
+          <div className="px-3.5 py-2 text-[12px] text-gray-400 dark:text-zinc-500 border-t border-gray-200/80 dark:border-white/[0.05] text-left">
             Type to search plugins
           </div>
         </div>
@@ -7691,7 +7704,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
                         })()}
 
                         {/* Rendered Markdown Body: Animated if streaming, else Fast Cached Static (for single-brain messages) */}
-                        {!msg.dualBattle && (() => {
+                        {!msg.dualBattle && !isFullCardReplacementContent(msg.content) && (() => {
                           const hasCarousel = (msg.grounding?.relatedImages && msg.grounding.relatedImages.length > 0) ||
                             extractImagesFromMarkdown(msg.content).length > 0;
                           const weatherData = parseWeatherForecastFromMarkdown(msg.content);
@@ -7723,6 +7736,17 @@ export const ChatTab = React.memo<ChatTabProps>(({
                             />
                           );
                         })()}
+
+                        {/* Inline Audio / Video / Image Players & Interactive Data Tables */}
+                        {msg.role === 'assistant' && !msg.dualBattle && (
+                          <RichResultBlocks
+                            content={msg.content}
+                            actionsExecuted={msg.actionsExecuted}
+                            onOpenImage={(src, alt, originRect) =>
+                              openLightbox(src, alt, undefined, undefined, originRect)
+                            }
+                          />
+                        )}
 
                         {/* Claude-Style Artifact Card */}
                         {msg.role === 'assistant' && !msg.dualBattle && (() => {

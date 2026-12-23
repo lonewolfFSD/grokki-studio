@@ -433,6 +433,225 @@ class SkillsManager {
       return null;
     }
   }
+
+  /**
+   * Resolves a GitHub URL, raw URL, or `owner/repo` shorthand into candidate raw SKILL.md URLs.
+   */
+  resolveSkillUrlCandidates(rawInput = '') {
+    const input = String(rawInput || '').trim();
+    if (!input) return { candidates: [], repoApi: null, label: '' };
+
+    // Strip wrapping backticks / quotes / trailing punctuation
+    const clean = input.replace(/^[`'"<(]+|[`'">).,;]+$/g, '').trim();
+
+    // 1. Direct raw.githubusercontent.com or any direct .md/.markdown URL
+    if (/^https?:\/\/raw\.githubusercontent\.com\//i.test(clean)) {
+      return { candidates: [clean], repoApi: null, label: clean };
+    }
+
+    // 2. GitHub blob URL -> convert to raw
+    const blobMatch = clean.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i);
+    if (blobMatch) {
+      const [, owner, rawRepo, branch, filePath] = blobMatch;
+      const repo = rawRepo.replace(/\.git$/i, '');
+      const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${filePath}`;
+      return { candidates: [rawUrl], repoApi: null, label: clean };
+    }
+
+    // 3. GitHub tree/folder URL -> try SKILL.md inside that folder
+    const treeMatch = clean.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/tree\/([^/]+)\/(.+?)\/?$/i);
+    if (treeMatch) {
+      const [, owner, rawRepo, branch, folderPath] = treeMatch;
+      const repo = rawRepo.replace(/\.git$/i, '');
+      return {
+        candidates: [
+          `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${folderPath}/SKILL.md`,
+          `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${folderPath}/skill.md`,
+        ],
+        repoApi: `https://api.github.com/repos/${owner}/${repo}/contents/${folderPath}?ref=${branch}`,
+        label: `${owner}/${repo}/${folderPath}`,
+      };
+    }
+
+    // 4. GitHub repo root URL OR owner/repo shorthand
+    let owner = '';
+    let repo = '';
+    const repoUrlMatch = clean.match(/^https?:\/\/github\.com\/([^/]+)\/([^/#?]+)(?:\.git)?\/?(?:[#?].*)?$/i);
+    const shorthandMatch = !/^https?:\/\//i.test(clean) && clean.match(/^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/);
+    if (repoUrlMatch) {
+      owner = repoUrlMatch[1];
+      repo = repoUrlMatch[2].replace(/\.git$/i, '');
+    } else if (shorthandMatch) {
+      owner = shorthandMatch[1];
+      repo = shorthandMatch[2].replace(/\.git$/i, '');
+    }
+
+    if (owner && repo) {
+      return {
+        candidates: [
+          `https://raw.githubusercontent.com/${owner}/${repo}/main/SKILL.md`,
+          `https://raw.githubusercontent.com/${owner}/${repo}/master/SKILL.md`,
+          `https://raw.githubusercontent.com/${owner}/${repo}/main/skill.md`,
+          `https://raw.githubusercontent.com/${owner}/${repo}/main/skills/SKILL.md`,
+        ],
+        repoApi: `https://api.github.com/repos/${owner}/${repo}/contents`,
+        label: `${owner}/${repo}`,
+      };
+    }
+
+    // 5. Any other HTTP(S) URL
+    if (/^https?:\/\//i.test(clean)) {
+      const isMd = /\.(md|markdown)(\?.*)?$/i.test(clean);
+      return {
+        candidates: isMd ? [clean] : [clean, `${clean.replace(/\/+$/, '')}/SKILL.md`],
+        repoApi: null,
+        label: clean,
+      };
+    }
+
+    return { candidates: [], repoApi: null, label: clean };
+  }
+
+  /**
+   * Installs a SKILL.md playbook directly from a URL (GitHub/raw/HTTPS), `owner/repo`, or pasted markdown.
+   */
+  async installSkillFromUrl(urlOrSpec = '') {
+    const input = String(urlOrSpec || '').trim();
+    if (!input) {
+      return {
+        success: false,
+        message: 'Please provide a GitHub link, raw `SKILL.md` URL, `owner/repo`, or paste the `SKILL.md` content to install.',
+      };
+    }
+
+    // Support direct pasted SKILL.md content
+    if (input.startsWith('---') && input.includes('\n---')) {
+      const imported = this.importSkillContent(input, 'custom-skill.md');
+      if (!imported.success) {
+        return { success: false, message: `Could not install pasted skill: ${imported.error}` };
+      }
+      const s = imported.skill;
+      return {
+        success: true,
+        skill: s,
+        message: `Installed skill **${s.title || s.name}** (\`/${s.id}\`).\n\n- **Description:** ${s.description || 'Custom agent skill'}\n- **Saved to:** \`${path.join(this.skillsDir, `${s.id}.md`)}\`\n\nYou can invoke it anytime with \`/${s.id}\`.`,
+      };
+    }
+
+    const { candidates, repoApi, label } = this.resolveSkillUrlCandidates(input);
+    if (candidates.length === 0) {
+      return {
+        success: false,
+        message: `Couldn't recognize a valid skill URL or \`owner/repo\` from \`${input}\`.\n\nTry:\n- \`https://github.com/owner/repo/blob/main/skills/name/SKILL.md\`\n- \`https://raw.githubusercontent.com/owner/repo/main/SKILL.md\`\n- \`owner/repo\``,
+      };
+    }
+
+    const fetchFn = global.fetch || require('node-fetch');
+    const fetchTextWithTimeout = async (url) => {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 12000);
+      try {
+        const res = await fetchFn(url, {
+          headers: { 'User-Agent': 'Grokki-Studio-SkillsInstaller/1.0' },
+          signal: controller.signal,
+        });
+        if (!res.ok) return null;
+        const ct = String(res.headers.get('content-type') || '').toLowerCase();
+        const text = await res.text();
+        if (!text || text.trim().length < 20) return null;
+        // Reject HTML error/login pages masquerading as 200
+        if (ct.includes('text/html') && /<!doctype html|<html\b/i.test(text.slice(0, 300))) {
+          return null;
+        }
+        return text;
+      } catch (_) {
+        return null;
+      } finally {
+        clearTimeout(t);
+      }
+    };
+
+    let fetchedText = null;
+    let sourceUrl = '';
+
+    for (const url of candidates) {
+      const txt = await fetchTextWithTimeout(url);
+      if (txt) {
+        fetchedText = txt;
+        sourceUrl = url;
+        break;
+      }
+    }
+
+    // Fallback: inspect GitHub folder/repo contents via API for a SKILL.md
+    if (!fetchedText && repoApi) {
+      try {
+        const apiText = await fetchTextWithTimeout(repoApi);
+        if (apiText) {
+          const items = JSON.parse(apiText);
+          if (Array.isArray(items)) {
+            const directSkill = items.find((it) => it.type === 'file' && /^skill\.md$/i.test(it.name) && it.download_url);
+            if (directSkill) {
+              fetchedText = await fetchTextWithTimeout(directSkill.download_url);
+              sourceUrl = directSkill.download_url;
+            } else {
+              // Check top-level subdirs (e.g. skills/<name>/SKILL.md)
+              const subDir = items.find((it) => it.type === 'dir' && it.name === 'skills');
+              if (subDir && subDir.url) {
+                const subApi = await fetchTextWithTimeout(subDir.url);
+                if (subApi) {
+                  const subItems = JSON.parse(subApi);
+                  if (Array.isArray(subItems)) {
+                    const mdFile = subItems.find((it) => it.type === 'file' && /^skill\.md$/i.test(it.name) && it.download_url);
+                    if (mdFile) {
+                      fetchedText = await fetchTextWithTimeout(mdFile.download_url);
+                      sourceUrl = mdFile.download_url;
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (!fetchedText) {
+      return {
+        success: false,
+        message: `Could not fetch a valid \`SKILL.md\` from **${label}**.\n\nMake sure the link points directly to a public \`SKILL.md\` file (or GitHub folder/repo containing one) and that your network can reach GitHub.`,
+      };
+    }
+
+    // Derive fallback ID from URL path (prefer parent folder name when filename is SKILL.md)
+    let fallbackFile = 'installed-skill.md';
+    try {
+      const u = new URL(sourceUrl);
+      const parts = u.pathname.split('/').filter(Boolean);
+      const last = parts[parts.length - 1] || '';
+      if (/^skill\.md$/i.test(last) && parts.length >= 2) {
+        fallbackFile = `${parts[parts.length - 2]}.md`;
+      } else if (last) {
+        fallbackFile = last;
+      }
+    } catch (_) {}
+
+    const imported = this.importSkillContent(fetchedText, fallbackFile);
+    if (!imported.success) {
+      return {
+        success: false,
+        message: `Fetched skill from ${sourceUrl}, but could not parse it: ${imported.error}`,
+      };
+    }
+
+    const s = imported.skill;
+    return {
+      success: true,
+      skill: s,
+      sourceUrl,
+      message: `Installed skill **${s.title || s.name}** (\`/${s.id}\`).\n\n- **Description:** ${s.description || 'Imported agent skill'}\n- **Source:** [View SKILL.md](${sourceUrl})\n- **Saved to:** \`${path.join(this.skillsDir, `${s.id}.md`)}\`\n\nInvoke it anytime with \`/${s.id}\` (or mention its workflow in chat).`,
+    };
+  }
 }
 
 module.exports = new SkillsManager();

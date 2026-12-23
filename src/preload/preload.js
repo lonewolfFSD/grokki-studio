@@ -448,6 +448,10 @@ try {
     // Grokki Local Engine (HuggingFace GGUF + llama.cpp, no Ollama required)
     getGrokkiLocalStatus: () => ipcRenderer.invoke('grokki-local:status'),
     searchHfGgufModels: (query, limit) => ipcRenderer.invoke('grokki-local:search', { query, limit }),
+
+    // Inline Chat Media Helpers (Audio / Video / Image playback & Explorer reveal)
+    readMediaDataUrl: (filePath) => ipcRenderer.invoke('jarvis:read-media-data-url', filePath),
+    revealInFolder: (filePath) => ipcRenderer.invoke('jarvis:reveal-in-folder', filePath),
     getHfGgufFiles: (repoId) => ipcRenderer.invoke('grokki-local:repo-files', { repoId }),
     downloadHfGgufModel: (repoId, filePath) => ipcRenderer.invoke('grokki-local:download-model', { repoId, filePath }),
     cancelHfGgufDownload: () => ipcRenderer.invoke('grokki-local:cancel-download'),

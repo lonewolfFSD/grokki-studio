@@ -1402,6 +1402,60 @@ ipcMain.handle('jarvis:read-image-data-url', async (event, filePath) => {
   }
 });
 
+ipcMain.handle('jarvis:read-media-data-url', async (event, filePath) => {
+  try {
+    if (!filePath || typeof filePath !== 'string') return null;
+    const resolvedPath = path.resolve(filePath);
+    if (!fs.existsSync(resolvedPath)) return null;
+    const stat = fs.statSync(resolvedPath);
+    // Cap at 50 MB to keep renderer memory safe
+    if (!stat.isFile() || stat.size > 50 * 1024 * 1024) return null;
+    const ext = path.extname(resolvedPath).toLowerCase();
+    const mimeMap = {
+      '.mp3': 'audio/mpeg',
+      '.wav': 'audio/wav',
+      '.ogg': 'audio/ogg',
+      '.m4a': 'audio/mp4',
+      '.aac': 'audio/aac',
+      '.flac': 'audio/flac',
+      '.mp4': 'video/mp4',
+      '.webm': 'video/webm',
+      '.mov': 'video/quicktime',
+      '.m4v': 'video/mp4',
+      '.png': 'image/png',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.webp': 'image/webp',
+      '.gif': 'image/gif',
+      '.svg': 'image/svg+xml',
+    };
+    const mime = mimeMap[ext];
+    if (!mime) return null;
+    const buffer = fs.readFileSync(resolvedPath);
+    return {
+      dataUrl: `data:${mime};base64,${buffer.toString('base64')}`,
+      mime,
+      size: stat.size,
+      fileName: path.basename(resolvedPath),
+    };
+  } catch (err) {
+    console.warn('[main] Failed to read media data URL:', err.message);
+    return null;
+  }
+});
+
+ipcMain.handle('jarvis:reveal-in-folder', async (event, filePath) => {
+  try {
+    if (!filePath || typeof filePath !== 'string') return { success: false };
+    const resolvedPath = path.resolve(filePath);
+    if (!fs.existsSync(resolvedPath)) return { success: false, error: 'File not found' };
+    shell.showItemInFolder(resolvedPath);
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+});
+
 ipcMain.handle('jarvis:open-url', async (event, url) => {
   if (!url || typeof url !== 'string') {
     return { success: false, error: 'Invalid URL parameter' };
@@ -4188,6 +4242,10 @@ ipcMain.handle('office:save-file-dialog', async (event, payload = {}) => {
 ipcMain.handle('jarvis:connect-google', async () => {
   const googleWorkspace = require('./google_workspace');
   return await googleWorkspace.startAuthFlow((profile) => {
+    try {
+      const { pluginsManager } = require('./plugins_manager');
+      pluginsManager.togglePlugin('google-workspace', true);
+    } catch (_) {}
     if (dashboardWindow && !dashboardWindow.isDestroyed() && dashboardWindow.webContents) {
       dashboardWindow.webContents.send('google:connected', profile);
     }
@@ -4976,6 +5034,10 @@ ipcMain.handle('jarvis:open-skills-folder', async () => {
   }
   await shell.openPath(skillsDir);
   return { success: true, path: skillsDir };
+});
+
+ipcMain.handle('jarvis:install-skill-from-url', async (event, urlOrSpec) => {
+  return await skillsManager.installSkillFromUrl(urlOrSpec);
 });
 
 ipcMain.handle('jarvis:import-skill-file', async (event, { content, fileName } = {}) => {

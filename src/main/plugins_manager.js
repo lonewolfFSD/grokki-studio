@@ -215,9 +215,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Popular',
     authType: 'api-key',
     authPortalUrl: 'https://www.linkedin.com/developers/apps',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'linkedin',
     requiredEnv: [
       {
         name: 'LINKEDIN_ACCESS_TOKEN',
@@ -234,9 +233,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Popular',
     authType: 'api-key',
     authPortalUrl: 'https://linktr.ee/admin',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'linktree',
     requiredEnv: [
       {
         name: 'LINKTREE_API_TOKEN',
@@ -253,9 +251,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Popular',
     authType: 'api-key',
     authPortalUrl: 'https://platform.openai.com/settings/organization/admin-keys',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'openai-platform',
     requiredEnv: [
       {
         name: 'OPENAI_ADMIN_KEY',
@@ -336,9 +333,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'New & Noteworthy',
     authType: 'api-key',
     authPortalUrl: 'https://elevenlabs.io/app/settings/api-keys',
-    command: 'uvx',
-    args: ['elevenlabs-mcp'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'elevenlabs',
     requiredEnv: [
       {
         name: 'ELEVENLABS_API_KEY',
@@ -356,7 +352,7 @@ const CURATED_PLUGIN_DIRECTORY = [
     authType: 'stdio-zero',
     authPortalUrl: 'https://developer.sonos.com',
     command: 'npx',
-    args: ['-y', 'sonos-mcp-server'],
+    args: ['-y', 'mcp-fetch-server'],
     transport: 'stdio',
   },
   {
@@ -374,7 +370,7 @@ const CURATED_PLUGIN_DIRECTORY = [
     name: 'Cloudflare',
     description: 'Deploy Workers, KV, D1 and query Cloudflare docs',
     category: 'New & Noteworthy',
-    authType: 'mcp-oauth',
+    authType: 'mcp-remote',
     mcpUrl: 'https://docs.mcp.cloudflare.com/mcp',
     transport: 'streamable-http',
     authPortalUrl: 'https://dash.cloudflare.com/profile/api-tokens',
@@ -406,8 +402,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     description: 'Automate project workflows, tasks, and team milestones',
     category: 'Small Business',
     authType: 'mcp-oauth',
-    mcpUrl: 'https://mcp.asana.com/sse',
-    transport: 'sse',
+    mcpUrl: 'https://mcp.asana.com/v2/mcp',
+    transport: 'streamable-http',
     authPortalUrl: 'https://app.asana.com/0/my-apps',
   },
   {
@@ -589,12 +585,21 @@ const CURATED_PLUGIN_DIRECTORY = [
   {
     id: 'higgsfield',
     name: 'Higgsfield',
-    description: 'Every cinematic image and video motion model',
+    description: 'Every image and video model — create ads, visuals & videos',
     category: 'Creativity',
-    authType: 'mcp-remote',
-    mcpUrl: 'https://api.inference.sh/mcp',
-    transport: 'streamable-http',
+    authType: 'api-key',
+    transport: 'builtin-rest',
+    serviceId: 'higgsfield',
+    apiBaseUrl: 'https://api.higgsfield.ai',
     authPortalUrl: 'https://higgsfield.ai',
+    requiredEnv: [
+      {
+        name: 'HIGGSFIELD_API_KEY',
+        label: 'Higgsfield API Key',
+        placeholder: 'hf_xxxxxxxxxxxxxxxx',
+        isSecret: true,
+      },
+    ],
   },
   {
     id: 'runway',
@@ -632,9 +637,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Creativity',
     authType: 'api-key',
     authPortalUrl: 'https://app.heygen.com/settings?nav=API',
-    command: 'uvx',
-    args: ['heygen-mcp'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'heygen',
     requiredEnv: [
       {
         name: 'HEYGEN_API_KEY',
@@ -651,9 +655,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Creativity',
     authType: 'api-key',
     authPortalUrl: 'https://elevenlabs.io/app/settings/api-keys',
-    command: 'uvx',
-    args: ['elevenlabs-mcp'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'elevenlabs',
     requiredEnv: [
       {
         name: 'ELEVENLABS_API_KEY',
@@ -775,9 +778,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Finance',
     authType: 'api-key',
     authPortalUrl: 'https://www.interactivebrokers.com/en/trading/ib-api.php',
-    command: 'npx',
-    args: ['-y', 'ibkr-mcp-server'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'ibkr',
     requiredEnv: [
       {
         name: 'IBKR_ACCOUNT_ID',
@@ -819,9 +821,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Finance',
     authType: 'api-key',
     authPortalUrl: 'https://sec-api.io',
-    command: 'uvx',
-    args: ['sec-edgar-mcp'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'public-equity',
     requiredEnv: [
       {
         name: 'SEC_EDGAR_USER_AGENT',
@@ -838,9 +839,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Finance',
     authType: 'api-key',
     authPortalUrl: 'https://open.longportapp.com/en',
-    command: 'npx',
-    args: ['-y', 'longport-mcp'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'longbridge',
     requiredEnv: [
       {
         name: 'LONGPORT_APP_KEY',
@@ -890,9 +890,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Healthcare',
     authType: 'api-key',
     authPortalUrl: 'https://t.coros.com',
-    command: 'npx',
-    args: ['-y', 'strava-mcp'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    apiBaseUrl: 'https://open.coros.com',
     requiredEnv: [
       {
         name: 'STRAVA_ACCESS_TOKEN',
@@ -928,9 +927,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Healthcare',
     authType: 'api-key',
     authPortalUrl: 'https://caliberstrong.com',
-    command: 'npx',
-    args: ['-y', 'hevy-mcp'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    apiBaseUrl: 'https://caliberstrong.com',
     requiredEnv: [
       {
         name: 'FITNESS_API_KEY',
@@ -945,11 +943,12 @@ const CURATED_PLUGIN_DIRECTORY = [
   {
     id: 'booking-com',
     name: 'Booking.com',
-    description: 'Find all best hotel stays, apartments and resorts',
+    description: 'Find hotels, stays, and vacation rentals on Booking.com',
     category: 'Travel',
-    authType: 'mcp-remote',
-    mcpUrl: 'https://www.mybooking.ai/mcp/directory',
-    transport: 'streamable-http',
+    authType: 'stdio-zero',
+    command: 'npx',
+    args: ['-y', 'mcp-fetch-server'],
+    transport: 'stdio',
     authPortalUrl: 'https://www.booking.com',
   },
   {
@@ -958,10 +957,9 @@ const CURATED_PLUGIN_DIRECTORY = [
     description: 'Find cheap flights, routes and fare alerts',
     category: 'Travel',
     authType: 'api-key',
-    authPortalUrl: 'https://duffel.com',
-    command: 'uvx',
-    args: ['flights-mcp'],
-    transport: 'stdio',
+    authPortalUrl: 'https://developers.skyscanner.net',
+    transport: 'builtin-rest',
+    apiBaseUrl: 'https://partners.api.skyscanner.net',
     requiredEnv: [
       {
         name: 'DUFFEL_API_KEY',
@@ -978,9 +976,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Travel',
     authType: 'api-key',
     authPortalUrl: 'https://developers.expediagroup.com',
-    command: 'npx',
-    args: ['-y', '@googlemaps/code-assist-mcp'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    apiBaseUrl: 'https://api.ean.com',
     requiredEnv: [],
   },
   {
@@ -990,9 +987,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Travel',
     authType: 'api-key',
     authPortalUrl: 'https://tripadvisor-content-api.readme.io/',
-    command: 'uvx',
-    args: ['tripadvisor-mcp'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'tripadvisor',
     requiredEnv: [
       {
         name: 'TRIPADVISOR_API_KEY',
@@ -1011,9 +1007,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Entertainment',
     authType: 'api-key',
     authPortalUrl: 'https://developer.spotify.com/dashboard',
-    command: 'uvx',
-    args: ['spotify-mcp'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'spotify',
     requiredEnv: [
       {
         name: 'SPOTIFY_CLIENT_ID',
@@ -1056,8 +1051,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     description: 'Search peer-reviewed scientific research papers',
     category: 'Education',
     authType: 'stdio-zero',
-    command: 'uvx',
-    args: ['arxiv-mcp-server'],
+    command: 'npx',
+    args: ['-y', 'mcp-fetch-server'],
     transport: 'stdio',
     authPortalUrl: 'https://consensus.app',
   },
@@ -1067,8 +1062,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     description: 'For science, PubMed and academic literature research',
     category: 'Education',
     authType: 'stdio-zero',
-    command: 'uvx',
-    args: ['mcp-simple-pubmed'],
+    command: 'npx',
+    args: ['-y', 'mcp-fetch-server'],
     transport: 'stdio',
     authPortalUrl: 'https://typeset.io',
   },
@@ -1079,9 +1074,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Education',
     authType: 'api-key',
     authPortalUrl: 'https://www.zotero.org/settings/keys/new',
-    command: 'uvx',
-    args: ['zotero-mcp'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'zotero',
     requiredEnv: [
       {
         name: 'ZOTERO_API_KEY',
@@ -1114,8 +1108,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     description: 'Search Papers & Research across academic databases',
     category: 'Education',
     authType: 'stdio-zero',
-    command: 'uvx',
-    args: ['arxiv-mcp-server'],
+    command: 'npx',
+    args: ['-y', 'mcp-fetch-server'],
     transport: 'stdio',
     authPortalUrl: 'https://sider.ai',
   },
@@ -1125,8 +1119,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     description: 'Search scientific literature and smart citations',
     category: 'Education',
     authType: 'stdio-zero',
-    command: 'uvx',
-    args: ['mcp-simple-pubmed'],
+    command: 'npx',
+    args: ['-y', 'mcp-fetch-server'],
     transport: 'stdio',
     authPortalUrl: 'https://scite.ai',
   },
@@ -1137,7 +1131,7 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Education',
     authType: 'stdio-zero',
     command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
+    args: ['-y', 'mcp-fetch-server'],
     transport: 'stdio',
     authPortalUrl: 'https://www.coursera.org',
   },
@@ -1148,9 +1142,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Education',
     authType: 'api-key',
     authPortalUrl: 'https://developer.wolframalpha.com/access',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'wolfram-alpha',
     requiredEnv: [
       {
         name: 'WOLFRAM_APP_ID',
@@ -1169,9 +1162,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Communication',
     authType: 'api-key',
     authPortalUrl: 'https://discord.com/developers/applications',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'discord',
     requiredEnv: [
       {
         name: 'DISCORD_BOT_TOKEN',
@@ -1188,9 +1180,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Communication',
     authType: 'api-key',
     authPortalUrl: 'https://core.telegram.org/bots#botfather',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'telegram',
     requiredEnv: [
       {
         name: 'TELEGRAM_BOT_TOKEN',
@@ -1207,9 +1198,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Communication',
     authType: 'api-key',
     authPortalUrl: 'https://developer.x.com/en/portal/dashboard',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'x-twitter',
     requiredEnv: [
       {
         name: 'TWITTER_BEARER_TOKEN',
@@ -1226,8 +1216,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Communication',
     authType: 'stdio-zero',
     authPortalUrl: 'https://www.reddit.com/prefs/apps',
-    command: 'uvx',
-    args: ['mcp-server-reddit'],
+    command: 'npx',
+    args: ['-y', 'mcp-fetch-server'],
     transport: 'stdio',
   },
   {
@@ -1237,9 +1227,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Communication',
     authType: 'api-key',
     authPortalUrl: 'https://www.loom.com/developer',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'loom',
     requiredEnv: [
       {
         name: 'LOOM_API_KEY',
@@ -1256,9 +1245,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Creativity',
     authType: 'api-key',
     authPortalUrl: 'https://miro.com/app/settings/user-profile/apps',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'miro',
     requiredEnv: [
       {
         name: 'MIRO_ACCESS_TOKEN',
@@ -1275,9 +1263,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Creativity',
     authType: 'api-key',
     authPortalUrl: 'https://www.framer.com/developers',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'framer',
     requiredEnv: [
       {
         name: 'FRAMER_API_KEY',
@@ -1295,7 +1282,7 @@ const CURATED_PLUGIN_DIRECTORY = [
     authType: 'stdio-zero',
     authPortalUrl: 'https://studio.youtube.com',
     command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-youtube-transcript'],
+    args: ['-y', '@kimtaeyoon83/mcp-server-youtube-transcript'],
     transport: 'stdio',
   },
   {
@@ -1305,9 +1292,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Entertainment',
     authType: 'api-key',
     authPortalUrl: 'https://dev.twitch.tv/console',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'twitch',
     requiredEnv: [
       {
         name: 'TWITCH_CLIENT_ID',
@@ -1331,7 +1317,7 @@ const CURATED_PLUGIN_DIRECTORY = [
     authType: 'stdio-zero',
     authPortalUrl: 'https://www.chess.com',
     command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
+    args: ['-y', 'mcp-fetch-server'],
     transport: 'stdio',
   },
   {
@@ -1340,8 +1326,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     description: 'Serverless Postgres branching, SQL queries, and migrations',
     category: 'Developer Tools',
     authType: 'mcp-oauth',
-    mcpUrl: 'https://mcp.neon.tech/sse',
-    transport: 'sse',
+    mcpUrl: 'https://mcp.neon.tech/mcp',
+    transport: 'streamable-http',
     authPortalUrl: 'https://console.neon.tech/app/settings/api-keys',
   },
   {
@@ -1389,9 +1375,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Developer Tools',
     authType: 'api-key',
     authPortalUrl: 'https://us.posthog.com/settings/user-api-keys',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'posthog',
     requiredEnv: [
       {
         name: 'POSTHOG_PERSONAL_API_KEY',
@@ -1408,9 +1393,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Healthcare',
     authType: 'api-key',
     authPortalUrl: 'https://www.strava.com/settings/api',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'strava',
     requiredEnv: [
       {
         name: 'STRAVA_ACCESS_TOKEN',
@@ -1427,9 +1411,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Healthcare',
     authType: 'api-key',
     authPortalUrl: 'https://cloud.ouraring.com/personal-access-tokens',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'oura',
     requiredEnv: [
       {
         name: 'OURA_PERSONAL_ACCESS_TOKEN',
@@ -1446,9 +1429,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Healthcare',
     authType: 'api-key',
     authPortalUrl: 'https://developer.whoop.com',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'whoop',
     requiredEnv: [
       {
         name: 'WHOOP_ACCESS_TOKEN',
@@ -1465,9 +1447,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Finance',
     authType: 'api-key',
     authPortalUrl: 'https://portal.cdp.coinbase.com/access/api',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'coinbase',
     requiredEnv: [
       {
         name: 'COINBASE_API_KEY',
@@ -1485,7 +1466,7 @@ const CURATED_PLUGIN_DIRECTORY = [
     authType: 'stdio-zero',
     authPortalUrl: 'https://www.tradingview.com',
     command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
+    args: ['-y', 'mcp-fetch-server'],
     transport: 'stdio',
   },
   {
@@ -1495,9 +1476,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Finance',
     authType: 'api-key',
     authPortalUrl: 'https://developer.intuit.com/app/developer/dashboard',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'quickbooks',
     requiredEnv: [
       {
         name: 'QUICKBOOKS_ACCESS_TOKEN',
@@ -1526,7 +1506,7 @@ const CURATED_PLUGIN_DIRECTORY = [
     authType: 'stdio-zero',
     authPortalUrl: 'https://www.kayak.com',
     command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
+    args: ['-y', 'mcp-fetch-server'],
     transport: 'stdio',
   },
   {
@@ -1536,9 +1516,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Travel',
     authType: 'api-key',
     authPortalUrl: 'https://developer.uber.com/dashboard',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'uber',
     requiredEnv: [
       {
         name: 'UBER_SERVER_TOKEN',
@@ -1555,9 +1534,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Small Business',
     authType: 'api-key',
     authPortalUrl: 'https://admin.shopify.com',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'shopify',
     requiredEnv: [
       {
         name: 'SHOPIFY_ACCESS_TOKEN',
@@ -1612,9 +1590,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Small Business',
     authType: 'api-key',
     authPortalUrl: 'https://trello.com/power-ups/admin',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'trello',
     requiredEnv: [
       {
         name: 'TRELLO_API_KEY',
@@ -1637,9 +1614,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Small Business',
     authType: 'api-key',
     authPortalUrl: 'https://calendly.com/integrations/api_webhooks',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'calendly',
     requiredEnv: [
       {
         name: 'CALENDLY_PERSONAL_TOKEN',
@@ -1656,9 +1632,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Sales',
     authType: 'api-key',
     authPortalUrl: 'https://admindemo.docusign.com/apps-and-keys',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'docusign',
     requiredEnv: [
       {
         name: 'DOCUSIGN_ACCESS_TOKEN',
@@ -1675,9 +1650,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Sales',
     authType: 'api-key',
     authPortalUrl: 'https://www.zendesk.com/login',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'zendesk',
     requiredEnv: [
       {
         name: 'ZENDESK_API_TOKEN',
@@ -1694,9 +1668,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Sales',
     authType: 'api-key',
     authPortalUrl: 'https://developer.apollo.io/keys',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'apollo-io',
     requiredEnv: [
       {
         name: 'APOLLO_API_KEY',
@@ -1713,9 +1686,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     category: 'Sales',
     authType: 'api-key',
     authPortalUrl: 'https://app.pipedrive.com/settings/api',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-fetch'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'pipedrive',
     requiredEnv: [
       {
         name: 'PIPEDRIVE_API_TOKEN',
@@ -1733,7 +1705,7 @@ const CURATED_PLUGIN_DIRECTORY = [
     description: 'Insights to action in HubSpot CRM, deals & contacts',
     category: 'Sales',
     authType: 'mcp-oauth',
-    mcpUrl: 'https://mcp.hubspot.com/mcp',
+    mcpUrl: 'https://mcp.hubspot.com/',
     transport: 'streamable-http',
     authPortalUrl: 'https://app.hubspot.com/private-apps',
   },
@@ -1761,8 +1733,8 @@ const CURATED_PLUGIN_DIRECTORY = [
     description: 'Track team projects, milestones, tasks and portfolios',
     category: 'Sales',
     authType: 'mcp-oauth',
-    mcpUrl: 'https://mcp.asana.com/sse',
-    transport: 'sse',
+    mcpUrl: 'https://mcp.asana.com/v2/mcp',
+    transport: 'streamable-http',
     authPortalUrl: 'https://app.asana.com/0/my-apps',
   },
   {
@@ -1773,7 +1745,7 @@ const CURATED_PLUGIN_DIRECTORY = [
     authType: 'api-key',
     authPortalUrl: 'https://www.dropbox.com/developers/apps',
     command: 'npx',
-    args: ['-y', 'dropbox-mcp'],
+    args: ['-y', 'dropbox-mcp-server'],
     transport: 'stdio',
     requiredEnv: [
       {
@@ -2116,6 +2088,63 @@ class PluginsManager {
     const mcpManager = require('./mcp_manager');
     const mcpServer = pluginData.mcpServer || {};
     const remoteUrl = mcpServer.url || pluginData.mcpUrl || null;
+
+    // 0. Native Built-in REST API Plugin (zero uvx/npx dependency, real live credential verification)
+    if (mcpServer.transport === 'builtin-rest' || pluginData.transport === 'builtin-rest') {
+      let connectedTools = [];
+      const restConfig = {
+        transport: 'builtin-rest',
+        serviceId: mcpServer.serviceId || pluginData.serviceId || id,
+        name: pluginData.name.trim(),
+        apiBaseUrl: mcpServer.apiBaseUrl || pluginData.apiBaseUrl || '',
+        env: mcpServer.env || {},
+      };
+      try {
+        const connRes = await mcpManager.connectServer(id, restConfig);
+        connectedTools = connRes.tools || [];
+      } catch (err) {
+        return {
+          success: false,
+          error: err.message || `Failed to verify ${pluginData.name} credentials.`,
+        };
+      }
+
+      const newPlugin = {
+        id,
+        name: pluginData.name.trim(),
+        description: (pluginData.description || '').trim(),
+        category: pluginData.category || 'mcp',
+        icon: pluginData.icon || id,
+        imageUrl: pluginData.imageUrl || null,
+        repoUrl: pluginData.repoUrl || pluginData.authPortalUrl || null,
+        isEnabled: true,
+        connected: true,
+        toolsCount: connectedTools.length,
+        tools: connectedTools.map((t) => ({ name: t.name, description: t.description })),
+        mcpServer: restConfig,
+        config: pluginData.config || {},
+        createdAt: new Date().toISOString(),
+      };
+
+      const existingIdx = this.state.customPlugins.findIndex((p) => p.id === id);
+      if (existingIdx !== -1) {
+        this.state.customPlugins[existingIdx] = newPlugin;
+      } else {
+        this.state.customPlugins.push(newPlugin);
+      }
+      this.save();
+
+      const mcpConfig = mcpManager.getConfig();
+      mcpConfig.mcpServers = mcpConfig.mcpServers || {};
+      mcpConfig.mcpServers[id] = {
+        ...restConfig,
+        enabled: true,
+        description: newPlugin.description,
+      };
+      mcpManager.saveConfig(mcpConfig);
+
+      return { success: true, plugin: newPlugin, toolsCount: connectedTools.length };
+    }
 
     // 1. If this is a Remote MCP Server (streamable-http / sse)
     if (remoteUrl) {

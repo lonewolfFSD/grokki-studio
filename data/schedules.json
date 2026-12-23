@@ -1,0 +1,18 @@
+[
+  {
+    "id": "sched_mxzn1yb3_w05k",
+    "name": "What to watch",
+    "prompt": "Recommend 3 great movies or shows to watch tonight with brief spoiler-free pitches.",
+    "mode": "chat",
+    "workspaceRoot": "",
+    "intervalMinutes": 10080,
+    "dailyTime": null,
+    "runOnceAt": null,
+    "enabled": true,
+    "createdAt": 1798000465647,
+    "lastRunAt": 1798000467647,
+    "lastStatus": "completed",
+    "lastResult": "<think>\nThe user wants a movie/show recommendation list for an evening of entertainment. The request is straightforward—three titles with short, spoiler‑free pitches. I’ll pick three highly regarded, genre‑mixing options (a sci‑fi classic, a dramatic series, and a modern comedy) that offer distinct vibes but are all engaging enough to keep the night interesting. For each entry I’ll give a one‑sentence hook, mention the main appeal, and maybe a quick “why watch it?” note. I’ll format in clean markdown with bullet points and bold for the title. No extra fluff or unnecessary detail beyond what’s asked.\n\nLet me draft:\n\n1. **The Matrix** – A 1999 action‑sci‑fi film about an undercover agent who discovers a simulated reality; great plot twists and visual style.\n2. **Breaking Bad** – A 2008 crime drama following a high school chemistry teacher turned meth manufacturer; compelling character arcs and tension.\n3. **Spider-Man: Across the Spider‑Verse** – A 2023 animated superhero film that blends multiple dimensions, featuring vibrant art and fun storytelling.\n\nAdd short “why it matters” for each. Keep it concise (maybe ~70-80 words total). Use markdown bullets and bold for titles. That shou",
+    "nextRunAt": 1798605300757
+  }
+]

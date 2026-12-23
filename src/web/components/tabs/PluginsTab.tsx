@@ -15,6 +15,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { GrokkiPlugin, JarvisConfig } from '../../types/jarvis';
 import { PluginBrandLogo } from '../PluginBrandLogo';
+import { getPluginDetailMeta, formatAuthTypeLabel } from '../../data/pluginDetails';
 
 interface PluginsTabProps {
   config?: JarvisConfig;
@@ -53,7 +54,9 @@ interface RegistryPluginItem {
   mcpUrl?: string | null;
   command?: string | null;
   args?: string[];
-  transport?: 'stdio' | 'streamable-http' | 'sse';
+  transport?: 'stdio' | 'streamable-http' | 'sse' | 'builtin-rest';
+  serviceId?: string;
+  apiBaseUrl?: string;
   requiredEnv?: CredentialField[];
   requiredHeaders?: CredentialField[];
 }
@@ -77,9 +80,12 @@ const STORE_CATEGORIES = [
 export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
   const [viewMode, setViewMode] = useState<MainViewMode>('store');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedPluginDetail, setSelectedPluginDetail] = useState<RegistryPluginItem | null>(null);
+  const [detailMenuOpen, setDetailMenuOpen] = useState(false);
   const [officialPlugins, setOfficialPlugins] = useState<GrokkiPlugin[]>([]);
   const [customPlugins, setCustomPlugins] = useState<GrokkiPlugin[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   // Live Registry & Search State
   const [registrySearch, setRegistrySearch] = useState('');
@@ -100,6 +106,10 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
 
   // Configure Connected Plugin Drawer State
   const [configuringPlugin, setConfiguringPlugin] = useState<GrokkiPlugin | null>(null);
+  const [editCredValues, setEditCredValues] = useState<Record<string, string>>({});
+  const [revealCredKeys, setRevealCredKeys] = useState<Record<string, boolean>>({});
+  const [isUpdatingCreds, setIsUpdatingCreds] = useState(false);
+  const [updateCredError, setUpdateCredError] = useState<string | null>(null);
 
   // Custom Add Form State
   const [addCustomMode, setAddCustomMode] = useState<AddCustomMode>('remote');
@@ -272,7 +282,7 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
       if (item.officialPluginId) {
         const off = officialPlugins.find((p) => p.id === item.officialPluginId);
         if (!off) return false;
-        return off.requiresAccount ? Boolean(off.accountLinked && off.isEnabled) : Boolean(off.isEnabled);
+        return off.requiresAccount ? Boolean(off.accountLinked) : Boolean(off.isEnabled);
       }
       return customPlugins.some((p) => p.id === item.id && p.isEnabled);
     },
@@ -357,6 +367,27 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
     };
   }, [connectingItem]);
 
+  useEffect(() => {
+    const unsubConn = window.jarvisAPI?.onGoogleConnected?.(async () => {
+      if (window.jarvisAPI?.togglePlugin) {
+        try {
+          await window.jarvisAPI.togglePlugin('google-workspace', true);
+        } catch {}
+      }
+      await fetchPlugins();
+      setIsConnecting(false);
+      setConnectingItem((prev) => (prev?.authType === 'google-oauth' ? null : prev));
+      showNotice('Connected to Google Workspace!');
+    });
+    const unsubDisc = window.jarvisAPI?.onGoogleDisconnected?.(async () => {
+      await fetchPlugins();
+    });
+    return () => {
+      unsubConn?.();
+      unsubDisc?.();
+    };
+  }, [fetchPlugins]);
+
   // Execute the REAL OAuth Redirect / API Token / MCP Connection
   const handleConfirmConnect = async (useManualToken = false) => {
     if (!connectingItem) return;
@@ -364,22 +395,31 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
     setConnectError(null);
 
     try {
-      // 1. Google OAuth Flow (Gmail / Google Drive)
+      // 1. Google OAuth Flow (Gmail / Google Drive / Google Calendar)
       if (connectingItem.authType === 'google-oauth') {
         if (window.jarvisAPI?.connectGoogle) {
           const res = await window.jarvisAPI.connectGoogle();
           if (res?.success || res?.connected) {
-            if (window.jarvisAPI?.togglePlugin && connectingItem.officialPluginId) {
-              await window.jarvisAPI.togglePlugin(connectingItem.officialPluginId, true);
+            const statusNow = await window.jarvisAPI?.getGoogleStatus?.().catch(() => null);
+            if (statusNow?.connected) {
+              if (window.jarvisAPI?.togglePlugin && connectingItem.officialPluginId) {
+                await window.jarvisAPI.togglePlugin(connectingItem.officialPluginId, true);
+              }
+              await fetchPlugins();
+              showNotice(`Connected ${connectingItem.name} to your Google account!`);
+              setConnectingItem(null);
+              setIsConnecting(false);
+            } else {
+              // Browser opened — keep modal waiting until google:connected event fires (user clicks Allow in browser)
+              showNotice('Finish signing in with Google in your browser...');
             }
-            await fetchPlugins();
-            showNotice(`Connected ${connectingItem.name} to your Google account!`);
-            setConnectingItem(null);
           } else {
-            setConnectError(res?.error || 'Google sign-in was not completed.');
+            setConnectError(res?.error || res?.message || 'Google sign-in was not completed.');
+            setIsConnecting(false);
           }
+        } else {
+          setIsConnecting(false);
         }
-        setIsConnecting(false);
         return;
       }
 
@@ -481,6 +521,13 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
                 transport: (connectingItem.transport as any) || 'streamable-http',
                 url: connectingItem.mcpUrl,
                 headers: Object.keys(headersObj).length > 0 ? headersObj : undefined,
+              }
+            : connectingItem.transport === 'builtin-rest'
+            ? {
+                transport: 'builtin-rest',
+                serviceId: connectingItem.serviceId || connectingItem.id,
+                apiBaseUrl: connectingItem.apiBaseUrl,
+                env: Object.keys(envObj).length > 0 ? envObj : undefined,
               }
             : {
                 transport: 'stdio',
@@ -644,6 +691,171 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
     return groups;
   }, [registryServers]);
 
+  useEffect(() => {
+    if (!configuringPlugin) {
+      setEditCredValues({});
+      setRevealCredKeys({});
+      setUpdateCredError(null);
+      setIsUpdatingCreds(false);
+      return;
+    }
+    const srv = (configuringPlugin as any).mcpServer || {};
+    const initial: Record<string, string> = {};
+    if (srv.env && typeof srv.env === 'object') {
+      for (const [k, v] of Object.entries(srv.env)) {
+        initial[k] = String(v ?? '');
+      }
+    }
+    if (srv.headers && typeof srv.headers === 'object') {
+      for (const [k, v] of Object.entries(srv.headers)) {
+        initial[k] = String(v ?? '');
+      }
+    }
+    const regMatch = registryServers.find(
+      (r) => r.id === configuringPlugin.id || r.officialPluginId === configuringPlugin.id
+    );
+    if (regMatch?.requiredEnv) {
+      for (const f of regMatch.requiredEnv) {
+        if (!(f.name in initial)) initial[f.name] = '';
+      }
+    }
+    if (regMatch?.requiredHeaders) {
+      for (const f of regMatch.requiredHeaders) {
+        if (!(f.name in initial)) initial[f.name] = '';
+      }
+    }
+    setEditCredValues(initial);
+    setRevealCredKeys({});
+    setUpdateCredError(null);
+  }, [configuringPlugin, registryServers]);
+
+  const handleSaveUpdatedCredentials = async () => {
+    if (!configuringPlugin || !window.jarvisAPI?.addCustomPlugin) return;
+    setIsUpdatingCreds(true);
+    setUpdateCredError(null);
+
+    try {
+      const srv = (configuringPlugin as any).mcpServer || {};
+      const regMatch = registryServers.find(
+        (r) => r.id === configuringPlugin.id || r.officialPluginId === configuringPlugin.id
+      );
+
+      const hasRemoteUrl = Boolean(srv.url || regMatch?.mcpUrl);
+      const nextEnv: Record<string, string> = {};
+      const nextHeaders: Record<string, string> = {};
+
+      if (hasRemoteUrl) {
+        for (const [k, v] of Object.entries(editCredValues)) {
+          const trimmed = v.trim();
+          if (!trimmed) continue;
+          nextHeaders[k] =
+            k.toLowerCase() === 'authorization' && !trimmed.toLowerCase().startsWith('bearer ')
+              ? `Bearer ${trimmed}`
+              : trimmed;
+        }
+      } else {
+        for (const [k, v] of Object.entries(editCredValues)) {
+          if (v.trim()) nextEnv[k] = v.trim();
+        }
+      }
+
+      const res: any = await window.jarvisAPI.addCustomPlugin({
+        id: configuringPlugin.id,
+        name: configuringPlugin.name,
+        description: configuringPlugin.description,
+        category: configuringPlugin.category,
+        icon: configuringPlugin.id,
+        imageUrl: configuringPlugin.imageUrl || undefined,
+        repoUrl: (configuringPlugin as any).repoUrl || regMatch?.authPortalUrl || undefined,
+        authType: hasRemoteUrl ? 'api-key' : regMatch?.authType || 'api-key',
+        authPortalUrl: regMatch?.authPortalUrl,
+        mcpUrl: srv.url || regMatch?.mcpUrl || undefined,
+        mcpServer: hasRemoteUrl
+          ? {
+              transport: srv.transport || regMatch?.transport || 'streamable-http',
+              url: srv.url || regMatch?.mcpUrl,
+              headers: nextHeaders,
+            }
+          : srv.transport === 'builtin-rest' || regMatch?.transport === 'builtin-rest'
+          ? {
+              transport: 'builtin-rest',
+              serviceId: srv.serviceId || regMatch?.serviceId || configuringPlugin.id,
+              apiBaseUrl: srv.apiBaseUrl || regMatch?.apiBaseUrl,
+              env: nextEnv,
+            }
+          : {
+              transport: 'stdio',
+              command: srv.command || regMatch?.command || 'npx',
+              args: srv.args || regMatch?.args || ['-y', configuringPlugin.id],
+              env: nextEnv,
+            },
+      } as any);
+
+      if (res?.success) {
+        await fetchPlugins();
+        if (res.plugin) setConfiguringPlugin(res.plugin);
+        showNotice(`Updated ${configuringPlugin.name} credentials!`);
+      } else {
+        setUpdateCredError(res?.error || `Failed to verify new credentials for ${configuringPlugin.name}.`);
+      }
+    } catch (err: any) {
+      setUpdateCredError(err?.message || 'Failed to update credentials.');
+    } finally {
+      setIsUpdatingCreds(false);
+    }
+  };
+
+  // Open dedicated Plugin Detail page
+  const handleOpenPluginDetail = (item: RegistryPluginItem) => {
+    setSelectedPluginDetail(item);
+    setDetailMenuOpen(false);
+    requestAnimationFrame(() => {
+      scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  };
+
+  const handleOpenInstalledPluginDetail = (plugin: GrokkiPlugin) => {
+    const existing = registryServers.find(
+      (s) => s.id === plugin.id || s.officialPluginId === plugin.id
+    );
+    if (existing) {
+      handleOpenPluginDetail(existing);
+      return;
+    }
+    handleOpenPluginDetail({
+      id: plugin.id,
+      name: plugin.name,
+      description: plugin.description,
+      category: plugin.category === 'official' ? 'For You' : plugin.category || 'Developer Tools',
+      imageUrl: plugin.imageUrl,
+      officialPluginId: plugin.category === 'official' ? plugin.id : undefined,
+      authType: plugin.category === 'official' ? 'native' : 'mcp-remote',
+    });
+  };
+
+  const handleCopyExamplePrompt = async (promptText: string, pluginName: string) => {
+    try {
+      await navigator.clipboard.writeText(promptText);
+      showNotice(`Copied ${pluginName} prompt — paste in Chat to try`);
+    } catch {
+      showNotice(`Prompt ready: "${promptText.slice(0, 48)}..."`);
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && selectedPluginDetail && !connectingItem && !configuringPlugin) {
+        if (detailMenuOpen) {
+          setDetailMenuOpen(false);
+        } else {
+          setSelectedPluginDetail(null);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedPluginDetail, connectingItem, configuringPlugin, detailMenuOpen]);
+
   // Render a single ChatGPT-style Plugin Row
   const renderPluginRow = (item: RegistryPluginItem) => {
     const connected = isConnectedPlugin(item);
@@ -651,7 +863,7 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
     return (
       <div
         key={item.id}
-        onClick={(e) => handleInitiateConnect(item, e)}
+        onClick={() => handleOpenPluginDetail(item)}
         className="group flex items-center justify-between px-3.5 py-3 rounded-2xl hover:bg-black/[0.04] dark:hover:bg-white/[0.04] transition-colors cursor-pointer"
       >
         <div className="flex items-center gap-3.5 min-w-0 pr-3">
@@ -714,56 +926,479 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
         </div>
       )}
 
-      {/* TOP HEADER BAR (Matches ChatGPT Plugins Header) */}
+      {/* TOP HEADER BAR (Breadcrumb in Detail View, or Store Header Pills) */}
       <div className="px-6 py-3.5 flex items-center justify-between gap-4 bg-white dark:bg-[#070709] shrink-0">
-        {/* Left: [ Plugins ] [ Skills ] Toggle Pills */}
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              setViewMode('store');
-              setSelectedCategory(null);
-            }}
-            className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-black/10 dark:bg-white/15 text-gray-900 dark:text-white cursor-pointer"
-          >
-            Plugins
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigateTab?.('skills')}
-            className="px-3.5 py-1.5 rounded-full text-xs font-medium text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white transition-colors cursor-pointer"
-          >
-            Skills
-          </button>
-        </div>
+        {selectedPluginDetail ? (
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedPluginDetail(null);
+                setDetailMenuOpen(false);
+              }}
+              className="flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white transition-colors cursor-pointer shrink-0"
+            >
+              <HugeiconsIcon icon={ArrowLeft01Icon} size={14} strokeWidth={2} />
+              <span>Plugins</span>
+            </button>
+            <span className="text-xs text-gray-300 dark:text-zinc-600 select-none">&rsaquo;</span>
+            <span className="text-xs font-semibold text-gray-900 dark:text-white truncate">
+              {selectedPluginDetail.name}
+            </span>
+          </div>
+        ) : (
+          /* Left: [ Plugins ] [ Skills ] Toggle Pills */
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode('store');
+                setSelectedCategory(null);
+              }}
+              className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-black/10 dark:bg-white/15 text-gray-900 dark:text-white cursor-pointer"
+            >
+              Plugins
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab?.('skills')}
+              className="px-3.5 py-1.5 rounded-full text-xs font-medium text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white transition-colors cursor-pointer"
+            >
+              Skills
+            </button>
+          </div>
+        )}
 
         {/* Right: Connected Filter & Add Custom Button */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setViewMode(viewMode === 'installed' ? 'store' : 'installed')}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-              viewMode === 'installed'
-                ? 'bg-black/10 dark:bg-white/15 text-gray-900 dark:text-white font-semibold'
-                : 'text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white'
-            }`}
-          >
-            Connected ({activeConnectedCount})
-          </button>
+        {!selectedPluginDetail && (
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setViewMode(viewMode === 'installed' ? 'store' : 'installed')}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                viewMode === 'installed'
+                  ? 'bg-black/10 dark:bg-white/15 text-gray-900 dark:text-white font-semibold'
+                  : 'text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white'
+              }`}
+            >
+              Connected ({activeConnectedCount})
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setViewMode(viewMode === 'custom-add' ? 'store' : 'custom-add')}
-            className="flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-900 dark:bg-white text-white dark:text-gray-950 hover:opacity-90 transition-opacity cursor-pointer"
-          >
-            <span>Add</span>
-            <HugeiconsIcon icon={Add01Icon} size={13} strokeWidth={2.5} />
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => setViewMode(viewMode === 'custom-add' ? 'store' : 'custom-add')}
+              className="flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-900 dark:bg-white text-white dark:text-gray-950 hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <span>Add</span>
+              <HugeiconsIcon icon={Add01Icon} size={13} strokeWidth={2.5} />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* MAIN SCROLLABLE BODY */}
-      <div className="flex-1 overflow-y-auto px-6 pb-16">
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-6 pb-16">
+        {selectedPluginDetail ? (
+          (() => {
+            const detailItem = selectedPluginDetail;
+            const detailMeta = getPluginDetailMeta(detailItem);
+            const detailConnected = isConnectedPlugin(detailItem);
+            const matchedLivePlugin =
+              officialPlugins.find(
+                (p) => p.id === (detailItem.officialPluginId || detailItem.id)
+              ) || customPlugins.find((p) => p.id === detailItem.id);
+            const liveTools: Array<{ name: string; description?: string }> = Array.isArray(
+              (matchedLivePlugin as any)?.tools
+            )
+              ? (matchedLivePlugin as any).tools
+              : [];
+
+            return (
+              <div
+                className="max-w-2xl mx-auto w-full flex flex-col gap-7 pt-5 pb-10 select-text"
+                onClick={() => detailMenuOpen && setDetailMenuOpen(false)}
+              >
+                {/* HERO HEADER */}
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <PluginBrandLogo
+                      id={detailItem.id}
+                      name={detailItem.name}
+                      imageUrl={detailItem.imageUrl}
+                      className="w-14 h-14 rounded-2xl shadow-sm"
+                    />
+                    <div className="min-w-0">
+                      <h1 className="text-xl font-semibold tracking-tight text-gray-950 dark:text-white truncate">
+                        {detailItem.name}
+                      </h1>
+                      <p className="text-xs text-gray-500 dark:text-zinc-400 mt-0.5 truncate">
+                        By {detailMeta.author} &bull; {detailMeta.tagline}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Right Actions: Overflow Menu + Connect / Connected CTA */}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDetailMenuOpen((v) => !v);
+                        }}
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                        title="More options"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                          <circle cx="3" cy="8" r="1.25" />
+                          <circle cx="8" cy="8" r="1.25" />
+                          <circle cx="13" cy="8" r="1.25" />
+                        </svg>
+                      </button>
+
+                      {detailMenuOpen && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="absolute right-0 mt-1.5 w-48 rounded-xl bg-white dark:bg-[#17181f] border border-gray-200 dark:border-white/10 py-1 z-30"
+                        >
+                          {detailItem.authPortalUrl && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDetailMenuOpen(false);
+                                handleOpenExternal(detailItem.authPortalUrl);
+                              }}
+                              className="w-full px-3 py-2 text-left text-xs text-gray-700 dark:text-zinc-200 hover:bg-black/5 dark:hover:bg-white/[0.06] flex items-center justify-between cursor-pointer"
+                            >
+                              <span>Open Website</span>
+                              <HugeiconsIcon icon={ArrowUpRight01Icon} size={13} strokeWidth={2} />
+                            </button>
+                          )}
+                          {detailConnected && matchedLivePlugin && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDetailMenuOpen(false);
+                                setConfiguringPlugin(matchedLivePlugin);
+                              }}
+                              className="w-full px-3 py-2 text-left text-xs text-gray-700 dark:text-zinc-200 hover:bg-black/5 dark:hover:bg-white/[0.06] cursor-pointer"
+                            >
+                              Edit Key / Manage
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setDetailMenuOpen(false);
+                              try {
+                                await navigator.clipboard.writeText(detailItem.id);
+                                showNotice(`Copied plugin ID: ${detailItem.id}`);
+                              } catch {}
+                            }}
+                            className="w-full px-3 py-2 text-left text-xs text-gray-700 dark:text-zinc-200 hover:bg-black/5 dark:hover:bg-white/[0.06] cursor-pointer"
+                          >
+                            Copy Plugin ID
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={(e) => handleInitiateConnect(detailItem, e)}
+                      className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                        detailConnected
+                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20'
+                          : 'bg-gray-950 dark:bg-white text-white dark:text-gray-950 hover:opacity-90'
+                      }`}
+                    >
+                      {detailConnected ? (
+                        <>
+                          <HugeiconsIcon icon={Tick02Icon} size={14} strokeWidth={2.5} />
+                          <span>Connected</span>
+                        </>
+                      ) : (
+                        <>
+                          <HugeiconsIcon icon={Add01Icon} size={14} strokeWidth={2.5} />
+                          <span>Connect</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {/* AMBIENT GRADIENT EXAMPLE PROMPTS SHOWCASE */}
+                <div className="relative overflow-hidden rounded-2xl p-6 sm:p-8 border border-black/[0.06] dark:border-white/[0.08]">
+                  {/* Light Mode Ambient Backdrop */}
+                  <div
+                    className="absolute inset-0 dark:hidden pointer-events-none"
+                    style={{ background: detailMeta.bannerStyleLight }}
+                  />
+                  {/* Dark Mode Ambient Backdrop */}
+                  <div
+                    className="absolute inset-0 hidden dark:block pointer-events-none"
+                    style={{ background: detailMeta.bannerStyleDark }}
+                  />
+
+                  <div className="relative z-10 flex flex-col gap-3 max-w-lg mx-auto">
+                    {detailMeta.examplePrompts.map((promptText, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => handleCopyExamplePrompt(promptText, detailItem.name)}
+                        title="Click to copy prompt"
+                        className="group w-full text-left flex items-center justify-between gap-3.5 px-4 py-3.5 rounded-2xl bg-white/80 hover:bg-white/95 dark:bg-black/45 dark:hover:bg-black/60 backdrop-blur-md border border-black/[0.07] dark:border-white/[0.09] shadow-xs dark:shadow-lg transition-all cursor-pointer"
+                      >
+                        <p className="text-[13px] leading-snug text-gray-800 dark:text-zinc-100">
+                          <span className="inline-flex items-center gap-1.5 mr-1.5 align-middle">
+                            <PluginBrandLogo
+                              id={detailItem.id}
+                              name={detailItem.name}
+                              imageUrl={detailItem.imageUrl}
+                              className="w-4 h-4 rounded-sm"
+                            />
+                            <span
+                              className="font-semibold dark:hidden"
+                              style={{ color: detailMeta.accentTextLight }}
+                            >
+                              {detailItem.name}
+                            </span>
+                            <span
+                              className="font-semibold hidden dark:inline"
+                              style={{ color: detailMeta.accentTextDark }}
+                            >
+                              {detailItem.name}
+                            </span>
+                          </span>
+                          <span>{promptText}</span>
+                        </p>
+
+                        <span className="w-7 h-7 rounded-full border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.05] group-hover:bg-black/10 dark:group-hover:bg-white/15 flex items-center justify-center shrink-0 text-gray-600 dark:text-zinc-300 transition-colors">
+                          <svg
+                            width="13"
+                            height="13"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M3.5 8h9" />
+                            <path d="M8.5 3.5L13 8l-4.5 4.5" />
+                          </svg>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* OVERVIEW & CAPABILITY BULLETS */}
+                <div className="flex flex-col gap-3.5 text-[13.5px] leading-relaxed text-gray-700 dark:text-zinc-200">
+                  <p>{detailMeta.overview}</p>
+
+                  {detailMeta.highlights && detailMeta.highlights.length > 0 && (
+                    <div className="flex flex-col gap-2">
+                      <p className="font-medium text-gray-900 dark:text-white">
+                        With {detailItem.name}, you can:
+                      </p>
+                      <ul className="flex flex-col gap-2 pl-1">
+                        {detailMeta.highlights.map((bullet, idx) => (
+                          <li key={idx} className="flex items-start gap-2.5">
+                            <span className="text-gray-400 dark:text-zinc-500 mt-[2px] select-none">
+                              &bull;
+                            </span>
+                            <span>{bullet}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {detailMeta.footerNote && !detailConnected && (
+                    <p className="text-[13px] text-gray-500 dark:text-zinc-400 pt-0.5">
+                      {detailMeta.footerNote}
+                    </p>
+                  )}
+                </div>
+
+                {/* SKILLS / APPS SECTION */}
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center gap-2 pb-2.5 border-b border-gray-200 dark:border-white/10">
+                    <h2 className="text-sm font-semibold text-gray-950 dark:text-white">
+                      {detailMeta.sectionTitle || 'Skills'}
+                    </h2>
+                    <span className="text-xs font-medium text-gray-400 dark:text-zinc-500">
+                      {detailMeta.skills.length}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col divide-y divide-gray-100 dark:divide-white/[0.04]">
+                    {detailMeta.skills.map((skill, idx) => (
+                      <div key={idx} className="flex items-center gap-3.5 py-3">
+                        {skill.usePluginLogo ? (
+                          <PluginBrandLogo
+                            id={detailItem.id}
+                            name={detailItem.name}
+                            imageUrl={detailItem.imageUrl}
+                            className="w-8 h-8 rounded-lg"
+                          />
+                        ) : skill.id ? (
+                          <PluginBrandLogo
+                            id={skill.id}
+                            name={skill.name}
+                            className="w-8 h-8 rounded-lg"
+                          />
+                        ) : (
+                          <div
+                            className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border border-black/[0.06] dark:border-white/[0.08]"
+                            style={{
+                              backgroundColor: `${skill.accentColor || '#6366f1'}18`,
+                              color: skill.accentColor || '#6366f1',
+                            }}
+                          >
+                            <HugeiconsIcon icon={PuzzleIcon} size={15} strokeWidth={2} />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="text-[13.5px] font-medium text-gray-900 dark:text-zinc-100 truncate">
+                            {skill.name}
+                          </div>
+                          <div className="text-xs text-gray-500 dark:text-zinc-400 mt-0.5 line-clamp-2">
+                            {skill.description}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* LIVE DISCOVERED MCP TOOLS (WHEN CONNECTED) */}
+                {detailConnected && liveTools.length > 0 && (
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-center gap-2 pb-2.5 border-b border-gray-200 dark:border-white/10">
+                      <h2 className="text-sm font-semibold text-gray-950 dark:text-white">
+                        Live Tools
+                      </h2>
+                      <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                        {liveTools.length}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {liveTools.map((tool) => (
+                        <div
+                          key={tool.name}
+                          className="p-3 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-gray-200/80 dark:border-white/[0.07]"
+                        >
+                          <div className="flex items-center gap-1.5">
+                            <HugeiconsIcon
+                              icon={ComputerTerminal01Icon}
+                              size={13}
+                              strokeWidth={2}
+                              className="text-gray-400 dark:text-zinc-500 shrink-0"
+                            />
+                            <span className="text-xs font-mono font-semibold text-gray-900 dark:text-white truncate">
+                              {tool.name}
+                            </span>
+                          </div>
+                          {tool.description && (
+                            <p className="text-[11px] text-gray-500 dark:text-zinc-400 mt-1 line-clamp-2">
+                              {tool.description}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* INFORMATION SECTION */}
+                <div className="flex flex-col gap-2">
+                  <div className="pb-2.5 border-b border-gray-200 dark:border-white/10">
+                    <h2 className="text-sm font-semibold text-gray-950 dark:text-white">
+                      Information
+                    </h2>
+                  </div>
+
+                  <div className="flex flex-col divide-y divide-gray-100 dark:divide-white/[0.05] text-xs">
+                    <div className="flex items-center justify-between py-2.5 gap-4">
+                      <span className="text-gray-500 dark:text-zinc-400">Category</span>
+                      <span className="font-medium text-gray-900 dark:text-zinc-100">
+                        {detailItem.category}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between py-2.5 gap-4">
+                      <span className="text-gray-500 dark:text-zinc-400">Developer</span>
+                      <span className="font-medium text-gray-900 dark:text-zinc-100">
+                        {detailMeta.author}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between py-2.5 gap-4">
+                      <span className="text-gray-500 dark:text-zinc-400">Connection</span>
+                      <span className="font-medium text-gray-900 dark:text-zinc-100">
+                        {formatAuthTypeLabel(detailItem)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between py-2.5 gap-4">
+                      <span className="text-gray-500 dark:text-zinc-400">Status</span>
+                      <span
+                        className={`font-medium flex items-center gap-1.5 ${
+                          detailConnected
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-gray-600 dark:text-zinc-400'
+                        }`}
+                      >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            detailConnected ? 'bg-emerald-500' : 'bg-gray-400 dark:bg-zinc-600'
+                          }`}
+                        />
+                        {detailConnected ? 'Connected' : 'Not connected'}
+                      </span>
+                    </div>
+                    {detailItem.mcpUrl && (
+                      <div className="flex items-center justify-between py-2.5 gap-4">
+                        <span className="text-gray-500 dark:text-zinc-400 shrink-0">Endpoint</span>
+                        <span className="font-mono text-[11px] text-gray-700 dark:text-zinc-300 truncate">
+                          {detailItem.mcpUrl}
+                        </span>
+                      </div>
+                    )}
+                    {detailItem.command && (
+                      <div className="flex items-center justify-between py-2.5 gap-4">
+                        <span className="text-gray-500 dark:text-zinc-400 shrink-0">Runner</span>
+                        <span className="font-mono text-[11px] text-gray-700 dark:text-zinc-300 truncate">
+                          {[detailItem.command, ...(detailItem.args || [])].join(' ')}
+                        </span>
+                      </div>
+                    )}
+                    {detailItem.authPortalUrl && (
+                      <div className="flex items-center justify-between py-2.5 gap-4">
+                        <span className="text-gray-500 dark:text-zinc-400 shrink-0">Website</span>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenExternal(detailItem.authPortalUrl)}
+                          className="inline-flex items-center gap-1 font-medium text-gray-900 dark:text-zinc-100 hover:underline truncate cursor-pointer"
+                        >
+                          <span className="truncate">
+                            {detailItem.authPortalUrl.replace(/^https?:\/\//, '').split('/')[0]}
+                          </span>
+                          <HugeiconsIcon
+                            icon={ArrowUpRight01Icon}
+                            size={13}
+                            strokeWidth={2}
+                            className="shrink-0"
+                          />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })()
+        ) : (
         <div className="max-w-3xl mx-auto w-full flex flex-col gap-6 pt-2">
           {/* Search Input Bar (Centered like ChatGPT) */}
           {viewMode === 'store' && (
@@ -869,8 +1504,8 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
                   .map((plugin) => (
                     <div
                       key={plugin.id}
-                      onClick={() => setConfiguringPlugin(plugin)}
-                      className="flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50/50 dark:bg-[#111217] cursor-pointer"
+                      onClick={() => handleOpenInstalledPluginDetail(plugin)}
+                      className="flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50/50 dark:bg-[#111217] hover:bg-gray-100/70 dark:hover:bg-[#161820] transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0 pr-3">
                         <PluginBrandLogo id={plugin.id} name={plugin.name} className="w-10 h-10" />
@@ -883,15 +1518,25 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
                           </span>
                         </div>
                       </div>
-                      <HugeiconsIcon icon={Tick02Icon} size={16} strokeWidth={2.5} className="text-emerald-500 shrink-0" />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setConfiguringPlugin(plugin);
+                        }}
+                        className="p-1.5 rounded-lg text-emerald-500 hover:bg-emerald-500/10 shrink-0 cursor-pointer"
+                        title={`Manage ${plugin.name}`}
+                      >
+                        <HugeiconsIcon icon={Tick02Icon} size={16} strokeWidth={2.5} />
+                      </button>
                     </div>
                   ))}
 
                 {customPlugins.map((plugin) => (
                   <div
                     key={plugin.id}
-                    onClick={() => setConfiguringPlugin(plugin)}
-                    className="flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50/50 dark:bg-[#111217] cursor-pointer"
+                    onClick={() => handleOpenInstalledPluginDetail(plugin)}
+                    className="flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50/50 dark:bg-[#111217] hover:bg-gray-100/70 dark:hover:bg-[#161820] transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0 pr-3">
                       <PluginBrandLogo
@@ -1116,6 +1761,7 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
             </div>
           )}
         </div>
+        )}
       </div>
 
       {/* =====================================================================
@@ -1394,6 +2040,122 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
               <p className="text-xs text-gray-600 dark:text-zinc-300 leading-relaxed">
                 {configuringPlugin.description}
               </p>
+
+              {/* Editable Credentials / API Keys Section */}
+              {(() => {
+                const regMatch = registryServers.find(
+                  (r) => r.id === configuringPlugin.id || r.officialPluginId === configuringPlugin.id
+                );
+                const credKeys = Object.keys(editCredValues);
+                const canEditCreds = configuringPlugin.category !== 'official' && credKeys.length > 0;
+                const isOAuthRemote =
+                  configuringPlugin.category !== 'official' &&
+                  Boolean((configuringPlugin as any).mcpServer?.url) &&
+                  regMatch?.authType === 'mcp-oauth';
+
+                if (!canEditCreds && !isOAuthRemote) return null;
+
+                return (
+                  <div className="flex flex-col gap-3 p-3.5 rounded-2xl bg-gray-50 dark:bg-white/[0.03] border border-gray-200/80 dark:border-white/[0.08]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-gray-900 dark:text-white">
+                        Credentials &amp; API Keys
+                      </span>
+                      {regMatch?.authPortalUrl && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenExternal(regMatch.authPortalUrl)}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white cursor-pointer"
+                        >
+                          <span>Get key</span>
+                          <HugeiconsIcon icon={ArrowUpRight01Icon} size={12} strokeWidth={2} />
+                        </button>
+                      )}
+                    </div>
+
+                    {credKeys.map((keyName) => {
+                      const fieldMeta =
+                        regMatch?.requiredEnv?.find((f) => f.name === keyName) ||
+                        regMatch?.requiredHeaders?.find((f) => f.name === keyName);
+                      const isSecret = fieldMeta ? fieldMeta.isSecret !== false : /key|token|secret|pass|auth/i.test(keyName);
+                      const isRevealed = Boolean(revealCredKeys[keyName]);
+
+                      return (
+                        <div key={keyName} className="flex flex-col gap-1">
+                          <div className="flex items-center justify-between">
+                            <label className="text-[11px] font-medium text-gray-700 dark:text-zinc-300">
+                              {fieldMeta?.label || keyName}
+                            </label>
+                            {isSecret && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setRevealCredKeys((prev) => ({
+                                    ...prev,
+                                    [keyName]: !prev[keyName],
+                                  }))
+                                }
+                                className="text-[10.5px] text-gray-400 hover:text-gray-700 dark:hover:text-zinc-200 cursor-pointer"
+                              >
+                                {isRevealed ? 'Hide' : 'Show'}
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            type={isSecret && !isRevealed ? 'password' : 'text'}
+                            value={editCredValues[keyName] || ''}
+                            placeholder={fieldMeta?.placeholder || keyName}
+                            onChange={(e) =>
+                              setEditCredValues((prev) => ({
+                                ...prev,
+                                [keyName]: e.target.value,
+                              }))
+                            }
+                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#090a0d] border border-gray-200 dark:border-white/10 text-xs font-mono text-gray-900 dark:text-white outline-none focus:border-gray-400 dark:focus:border-white/25"
+                          />
+                        </div>
+                      );
+                    })}
+
+                    {updateCredError && (
+                      <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 dark:text-red-400 text-[11px] leading-relaxed">
+                        {updateCredError}
+                      </div>
+                    )}
+
+                    {canEditCreds && (
+                      <button
+                        type="button"
+                        disabled={isUpdatingCreds}
+                        onClick={handleSaveUpdatedCredentials}
+                        className="w-full py-2 px-3 rounded-xl bg-gray-950 dark:bg-white text-white dark:text-gray-950 text-xs font-semibold flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
+                      >
+                        {isUpdatingCreds && (
+                          <HugeiconsIcon icon={RefreshCwIcon} size={13} strokeWidth={2.2} className="animate-spin" />
+                        )}
+                        <span>{isUpdatingCreds ? 'Verifying & Saving...' : 'Save & Reconnect'}</span>
+                      </button>
+                    )}
+
+                    {isOAuthRemote && regMatch && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfiguringPlugin(null);
+                          setConnectingItem(regMatch);
+                          setCredentialValues({});
+                          setCustomBearerToken('');
+                          setShowManualTokenInput(false);
+                          setConnectError(null);
+                        }}
+                        className="w-full py-2 px-3 rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.05] hover:bg-gray-100 dark:hover:bg-white/10 text-gray-800 dark:text-zinc-200 text-xs font-medium cursor-pointer"
+                      >
+                        Re-authorize Account / Switch Token
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
 
               {/* Discovered Live Tools */}
               {Array.isArray((configuringPlugin as any).tools) &&

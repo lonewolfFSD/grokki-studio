@@ -1291,7 +1291,7 @@ export const Sidebar = React.memo<SidebarProps>(({
               <div
                 ref={filterMenuRef}
                 style={{ top: `${menuPos.top}px`, left: `${menuPos.left}px` }}
-                className="fixed z-[9999] w-[176px] rounded-xl bg-[#222225] text-gray-200 border border-white/[0.09] shadow-2xl p-1 flex flex-col gap-0.5 select-none animate-in fade-in zoom-in-95 duration-100"
+                className="fixed z-[9999] w-[176px] rounded-xl bg-white dark:bg-[#222225] text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-white/[0.09] shadow-lg dark:shadow-2xl p-1 flex flex-col gap-0.5 select-none animate-in fade-in zoom-in-95 duration-100"
               >
                 {/* Group by option */}
                 <div
@@ -1299,12 +1299,12 @@ export const Sidebar = React.memo<SidebarProps>(({
                   onClick={() => setActiveSubmenu((prev) => (prev === 'group' ? null : 'group'))}
                   className={`h-[28px] px-2.5 rounded-lg text-[12.5px] cursor-pointer flex items-center justify-between transition-colors ${
                     activeSubmenu === 'group'
-                      ? 'bg-white/[0.12] text-white font-medium'
-                      : 'text-gray-200 hover:bg-white/[0.08] hover:text-white'
+                      ? 'bg-gray-100 dark:bg-white/[0.12] text-gray-900 dark:text-white font-medium'
+                      : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.08] hover:text-gray-900 dark:hover:text-white'
                   }`}
                 >
                   <span>Group by</span>
-                  <div className="flex items-center gap-1 text-gray-400 text-[12px]">
+                  <div className="flex items-center gap-1 text-gray-500 dark:text-gray-400 text-[12px]">
                     <span>{getGroupByLabel()}</span>
                     <HugeiconsIcon icon={ChevronRightIcon} size={12} strokeWidth={2} className="text-gray-400" />
                   </div>
@@ -1316,18 +1316,18 @@ export const Sidebar = React.memo<SidebarProps>(({
                   onClick={() => setActiveSubmenu((prev) => (prev === 'sort' ? null : 'sort'))}
                   className={`h-[28px] px-2.5 rounded-lg text-[12.5px] cursor-pointer flex items-center justify-between transition-colors ${
                     activeSubmenu === 'sort'
-                      ? 'bg-white/[0.12] text-white font-medium'
-                      : 'text-gray-200 hover:bg-white/[0.08] hover:text-white'
+                      ? 'bg-gray-100 dark:bg-white/[0.12] text-gray-900 dark:text-white font-medium'
+                      : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.08] hover:text-gray-900 dark:hover:text-white'
                   }`}
                 >
                   <span>Sort by</span>
-                  <div className="flex items-center gap-1 text-gray-400 text-[12px]">
+                  <div className="flex items-center gap-1 text-gray-500 dark:text-gray-400 text-[12px]">
                     <span>{getSortByLabel()}</span>
                     <HugeiconsIcon icon={ChevronRightIcon} size={12} strokeWidth={2} className="text-gray-400" />
                   </div>
                 </div>
 
-                <div className="my-0.5 border-t border-white/[0.08]" />
+                <div className="my-0.5 border-t border-gray-200/80 dark:border-white/[0.08]" />
 
                 {/* Archived only boolean toggle */}
                 <div
@@ -1337,7 +1337,7 @@ export const Sidebar = React.memo<SidebarProps>(({
                     setIsFilterOpen(false);
                     setActiveSubmenu(null);
                   }}
-                  className="h-[28px] px-2.5 rounded-lg text-[12.5px] text-gray-200 hover:bg-white/[0.08] hover:text-white cursor-pointer flex items-center justify-between transition-colors"
+                  className="h-[28px] px-2.5 rounded-lg text-[12.5px] text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.08] hover:text-gray-900 dark:hover:text-white cursor-pointer flex items-center justify-between transition-colors"
                 >
                   <span>Archived only</span>
                   {showArchivedOnly && (
@@ -1354,7 +1354,7 @@ export const Sidebar = React.memo<SidebarProps>(({
                     top: `${menuPos.top}px`,
                     left: `${menuPos.left + 172}px`,
                   }}
-                  className="fixed z-[9999] w-[156px] rounded-xl bg-[#222225] text-gray-200 border border-white/[0.09] shadow-2xl p-1 flex flex-col gap-0.5 select-none animate-in fade-in zoom-in-95 duration-100"
+                  className="fixed z-[9999] w-[156px] rounded-xl bg-white dark:bg-[#222225] text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-white/[0.09] shadow-lg dark:shadow-2xl p-1 flex flex-col gap-0.5 select-none animate-in fade-in zoom-in-95 duration-100"
                 >
                   {[
                     { id: 'date', label: 'Date' },
@@ -1369,7 +1369,7 @@ export const Sidebar = React.memo<SidebarProps>(({
                         setIsFilterOpen(false);
                         setActiveSubmenu(null);
                       }}
-                      className="h-[28px] px-2.5 rounded-lg text-[12.5px] text-gray-200 hover:bg-white/[0.08] hover:text-white cursor-pointer flex items-center justify-between transition-colors"
+                      className="h-[28px] px-2.5 rounded-lg text-[12.5px] text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.08] hover:text-gray-900 dark:hover:text-white cursor-pointer flex items-center justify-between transition-colors"
                     >
                       <span>{item.label}</span>
                       {groupBy === item.id && (
@@ -1378,7 +1378,7 @@ export const Sidebar = React.memo<SidebarProps>(({
                     </div>
                   ))}
 
-                  <div className="my-1 border-t border-white/[0.08]" />
+                  <div className="my-1 border-t border-gray-200/80 dark:border-white/[0.08]" />
 
                   <div
                     onClick={() => {
@@ -1386,7 +1386,7 @@ export const Sidebar = React.memo<SidebarProps>(({
                       setIsFilterOpen(false);
                       setActiveSubmenu(null);
                     }}
-                    className="h-[28px] px-2.5 rounded-lg text-[12.5px] text-gray-200 hover:bg-white/[0.08] hover:text-white cursor-pointer flex items-center justify-between transition-colors"
+                    className="h-[28px] px-2.5 rounded-lg text-[12.5px] text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.08] hover:text-gray-900 dark:hover:text-white cursor-pointer flex items-center justify-between transition-colors"
                   >
                     <span>None</span>
                     {groupBy === 'none' && (
@@ -1404,7 +1404,7 @@ export const Sidebar = React.memo<SidebarProps>(({
                     top: `${menuPos.top + 28}px`,
                     left: `${menuPos.left + 172}px`,
                   }}
-                  className="fixed z-[9999] w-[156px] rounded-xl bg-[#222225] text-gray-200 border border-white/[0.09] shadow-2xl p-1 flex flex-col gap-0.5 select-none animate-in fade-in zoom-in-95 duration-100"
+                  className="fixed z-[9999] w-[156px] rounded-xl bg-white dark:bg-[#222225] text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-white/[0.09] shadow-lg dark:shadow-2xl p-1 flex flex-col gap-0.5 select-none animate-in fade-in zoom-in-95 duration-100"
                 >
                   {[
                     { id: 'name', label: 'Name' },
@@ -1418,7 +1418,7 @@ export const Sidebar = React.memo<SidebarProps>(({
                         setIsFilterOpen(false);
                         setActiveSubmenu(null);
                       }}
-                      className="h-[28px] px-2.5 rounded-lg text-[12.5px] text-gray-200 hover:bg-white/[0.08] hover:text-white cursor-pointer flex items-center justify-between transition-colors"
+                      className="h-[28px] px-2.5 rounded-lg text-[12.5px] text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.08] hover:text-gray-900 dark:hover:text-white cursor-pointer flex items-center justify-between transition-colors"
                     >
                       <span>{item.label}</span>
                       {sortBy === item.id && (

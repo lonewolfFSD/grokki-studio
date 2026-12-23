@@ -792,5 +792,166 @@
     "category": "fact",
     "mode": "chat",
     "created_at": 1797942976305
+  },
+  {
+    "id": "mem_1798000217347_3ljf",
+    "memory": "User knows about TON (Telegram’s blockchain) and wants future discussions on it.",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798000217347
+  },
+  {
+    "id": "mem_1798000217347_2tw1",
+    "memory": "User likes quick, companion‑like answers with bold, tables, and lists.",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798000217347
+  },
+  {
+    "id": "mem_1798000217347_96w3",
+    "memory": "User appreciates images of black holes and wants them in replies.",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798000217347
+  },
+  {
+    "id": "mem_1798000524625_wstx",
+    "memory": "User wants spoiler‑free pitches for movies or shows to watch tonight.",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798000524625
+  },
+  {
+    "id": "mem_1798000524625_sxs7",
+    "memory": "User enjoys sci‑fi, crime dramas, and animated films.",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798000524625
+  },
+  {
+    "id": "mem_1798000524625_5nd2",
+    "memory": "User plans to watch a movie or show tonight for entertainment.",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798000524625
+  },
+  {
+    "id": "mem_1798015448210_s8dk",
+    "memory": "User is developing a subtle sci‑fi UI chime sound effect for their app’s onboarding",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798015448210
+  },
+  {
+    "id": "mem_1798015448211_gl20",
+    "memory": "User’s email address is itsarijit01@gmail.com",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798015448211
+  },
+  {
+    "id": "mem_1798015448211_6icj",
+    "memory": "User has completed onboarding as a workspace_admin seat",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798015448211
+  },
+  {
+    "id": "mem_1798016038109_nf5w",
+    "memory": "User creates sci‑fi UI chime sound effects for app onboarding",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798016038109
+  },
+  {
+    "id": "mem_1798016038109_eobw",
+    "memory": "User prefers using ElevenLabs for generating audio effects",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798016038109
+  },
+  {
+    "id": "mem_1798016038109_ihzz",
+    "memory": "User saves generated audio files to E:\\Grokki Studio\\data\\generated_audio",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798016038109
+  },
+  {
+    "id": "mem_1798017859190_axep",
+    "memory": "User's dad name is Arjun",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798017859190
+  },
+  {
+    "id": "mem_1798017859190_7suc",
+    "memory": "User studies BCA at ADBU University",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798017859190
+  },
+  {
+    "id": "mem_1798018221848_sv0x",
+    "memory": "User checks for new unread mails regularly",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798018221848
+  },
+  {
+    "id": "mem_1798018221848_cai0",
+    "memory": "User received 2 new unread emails on 2025‑09‑17 at 14:38 including one from ITz Ajxx about College Portal Update",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798018221848
+  },
+  {
+    "id": "mem_1798018221848_f9pz",
+    "memory": "User marked the first email as read and replied, while the second email about University Admissions remains unread",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798018221848
+  },
+  {
+    "id": "mem_1798018862550_k2as",
+    "memory": "User prefers real‑time updates on their email inbox.",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798018862550
+  },
+  {
+    "id": "mem_1798018862551_eoqe",
+    "memory": "User is actively managing project‑related communications (HR, IT, Marketing).",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798018862551
+  },
+  {
+    "id": "mem_1798018862551_c5iq",
+    "memory": "User appreciates friendly, conversational responses.",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798018862551
+  },
+  {
+    "id": "mem_1798019031689_ubeu",
+    "memory": "User has no unread primary emails right now",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798019031689
+  },
+  {
+    "id": "mem_1798019031689_ihdt",
+    "memory": "User checks their email inbox regularly",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798019031689
+  },
+  {
+    "id": "mem_1798019031689_tnvp",
+    "memory": "User prefers to monitor the primary mail folder",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798019031689
   }
 ]

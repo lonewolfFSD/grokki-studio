@@ -6,10 +6,76 @@
 
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
+const { execFileSync } = require('child_process');
 const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
 const { StdioClientTransport } = require('@modelcontextprotocol/sdk/client/stdio.js');
 const { StreamableHTTPClientTransport } = require('@modelcontextprotocol/sdk/client/streamableHttp.js');
 const { SSEClientTransport } = require('@modelcontextprotocol/sdk/client/sse.js');
+const { createBuiltinRestClient } = require('./builtin_rest_mcp');
+
+function resolveStdioCommand(rawCommand, rawArgs = []) {
+  const args = Array.isArray(rawArgs) ? [...rawArgs] : [];
+  if (process.platform !== 'win32') {
+    return { command: rawCommand, args };
+  }
+
+  const lower = String(rawCommand || '').trim().toLowerCase();
+
+  if (lower === 'npx' || lower === 'npm') {
+    const exeName = `${lower}.cmd`;
+    const candidates = [
+      path.join(process.env.ProgramFiles || 'C:\\Program Files', 'nodejs', exeName),
+      path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'nodejs', exeName),
+      path.join(process.env.APPDATA || '', 'npm', exeName),
+    ];
+    for (const c of candidates) {
+      if (c && fs.existsSync(c)) {
+        return { command: c, args };
+      }
+    }
+    return { command: exeName, args };
+  }
+
+  if (lower === 'uvx' || lower === 'uv') {
+    const exeName = `${lower}.exe`;
+    const home = os.homedir();
+    const candidates = [
+      path.join(home, '.local', 'bin', exeName),
+      path.join(process.env.LOCALAPPDATA || '', 'Programs', 'uv', exeName),
+      path.join(home, '.cargo', 'bin', exeName),
+    ];
+    for (const c of candidates) {
+      if (c && fs.existsSync(c)) {
+        return { command: c, args };
+      }
+    }
+
+    // Check PATH via where.exe
+    try {
+      const found = execFileSync('where.exe', [lower], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .find(Boolean);
+      if (found) return { command: found, args };
+    } catch (_) {}
+
+    // Fallback: check if `python -m uv` is installed
+    try {
+      execFileSync('python', ['-m', 'uv', '--version'], { stdio: 'ignore', timeout: 4000 });
+      if (lower === 'uvx') {
+        return { command: 'python', args: ['-m', 'uv', 'tool', 'run', ...args] };
+      }
+      return { command: 'python', args: ['-m', 'uv', ...args] };
+    } catch (_) {}
+
+    throw new Error(
+      `Python 'uvx' runtime is not installed on this PC. Install uv once (winget install astral-sh.uv) or use a remote/built-in plugin.`
+    );
+  }
+
+  return { command: rawCommand, args };
+}
 
 class McpManager {
   constructor() {
@@ -128,6 +194,20 @@ class McpManager {
     let client = createClient();
     let transport = null;
 
+    if (srvConfig.transport === 'builtin-rest') {
+      const restConn = await createBuiltinRestClient(serverId, srvConfig);
+      this.clients.set(serverId, {
+        id: serverId,
+        client: restConn.client,
+        transport: restConn.transport,
+        config: srvConfig,
+        tools: restConn.tools,
+      });
+      console.log(`[MCP] Connected built-in REST plugin "${serverId}" with ${restConn.tools.length} tool(s).`);
+      await this.refreshCombinedTools();
+      return { success: true, tools: restConn.tools };
+    }
+
     if (srvConfig.url) {
       const targetUrl = new URL(srvConfig.url);
       const headers = { ...(srvConfig.headers || {}) };
@@ -156,16 +236,39 @@ class McpManager {
         }
       }
     } else if (srvConfig.command) {
-      const command = srvConfig.command;
-      const args = Array.isArray(srvConfig.args) ? srvConfig.args : [];
+      const resolved = resolveStdioCommand(srvConfig.command, srvConfig.args || []);
       const env = { ...process.env, ...(srvConfig.env || {}) };
 
       transport = new StdioClientTransport({
-        command,
-        args,
+        command: resolved.command,
+        args: resolved.args,
         env,
+        stderr: 'pipe',
       });
-      await client.connect(transport);
+
+      let stderrBuf = '';
+      if (transport.stderr) {
+        transport.stderr.on('data', (chunk) => {
+          stderrBuf += chunk.toString('utf8');
+          if (stderrBuf.length > 2000) stderrBuf = stderrBuf.slice(-2000);
+        });
+      }
+
+      try {
+        await client.connect(transport);
+      } catch (connErr) {
+        try {
+          await transport.close();
+        } catch (_) {}
+        const cleanStderr = stderrBuf
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter((l) => l && !/^npm (warn|notice)/i.test(l))
+          .slice(-3)
+          .join(' | ');
+        const detail = cleanStderr ? `${connErr.message} — ${cleanStderr}` : connErr.message;
+        throw new Error(detail);
+      }
     } else {
       throw new Error(`Invalid MCP config for "${serverId}": missing url or command.`);
     }

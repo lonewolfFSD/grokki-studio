@@ -40,7 +40,9 @@ function shouldAutoSearchWeb(prompt = '', history = []) {
     /\b(?:username|user|roll\s*(?:no|number)?)\s*[:=]/i.test(p) ||
     /^[A-Z0-9_\-]+\s+[A-Z0-9_\-]+\s+password\s*:/i.test(raw) ||
     /\b(?:what(?:'s|\s+is)|\bhow(?:'s|\s+is|\s+about)|\bcheck|\bget|\bfetch|\bview|\bshow|\bsee|\btrack)\s+(?:my\s+)?(?:college|university|adbu|campus|student|class)?\s*(?:erp|portal|attendance|grades?|marks?|cgpa)\b/i.test(p) ||
-    /^(what's\s+my\s+attendance|my\s+attendance)$/i.test(p)
+    /^(what's\s+my\s+attendance|my\s+attendance)$/i.test(p) ||
+    /\b(?:install|add|import)\s+(?:this\s+|the\s+|a\s+)?skill\b/i.test(p) ||
+    /\bnpx\s+skills\s+add\b/i.test(p)
   ) {
     return false;
   }
@@ -1909,6 +1911,17 @@ STRICT OPERATIONAL DIRECTIVES:
             },
           },
           {
+            name: 'install_skill',
+            description: 'Installs an Open Agent Skill (SKILL.md) into Grokki from a GitHub URL, raw SKILL.md URL, folder URL, `owner/repo` shorthand, `npx skills add` command, or pasted SKILL.md markdown.',
+            parameters: {
+              type: 'OBJECT',
+              properties: {
+                url: { type: 'STRING', description: 'The skill URL (GitHub blob/tree/repo URL or raw SKILL.md URL), owner/repo shorthand, or pasted SKILL.md content.' },
+              },
+              required: ['url'],
+            },
+          },
+          {
             name: 'access_university_portal',
             description: 'Access any university or college ERP or student portal (e.g. ADBU ERP, TCS iON, CollPoll, Moodle, Blackboard, custom portals) using student credentials (username/roll no, password, portal URL) to fetch and compile a comprehensive student attendance, marks, and academic report. Clearly mentions local privacy and anti-bot crawling limitations.',
             parameters: {
@@ -2412,6 +2425,30 @@ STRICT OPERATIONAL DIRECTIVES:
   checkFastIntent(prompt) {
     const raw = (prompt || '').trim();
     const p = raw.toLowerCase();
+
+    // 0a. Install Agent Skill from URL / GitHub / `npx skills add` / owner/repo
+    const npxSkillMatch = raw.match(/npx\s+skills\s+add\s+([^\s]+)/i);
+    if (npxSkillMatch && npxSkillMatch[1]) {
+      return {
+        tool: 'install_skill',
+        args: { url: npxSkillMatch[1].trim() },
+      };
+    }
+    const installSkillCmdMatch = raw.match(/^(?:please\s+|can\s+you\s+)?(?:install|add|import)\s+(?:this\s+|the\s+|a\s+)?skill\b[\s:,-]*(.+)$/i);
+    if (installSkillCmdMatch && installSkillCmdMatch[1]) {
+      const rest = installSkillCmdMatch[1].trim();
+      const urlMatch = rest.match(/(https?:\/\/[^\s"'<>]+)/i);
+      const shorthandMatch = !urlMatch && rest.match(/\b([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)\b/);
+      if (urlMatch) {
+        return { tool: 'install_skill', args: { url: urlMatch[1].trim() } };
+      }
+      if (shorthandMatch) {
+        return { tool: 'install_skill', args: { url: shorthandMatch[1].trim() } };
+      }
+    }
+    if (/^\/install-skill\s+(.+)/i.test(raw)) {
+      return { tool: 'install_skill', args: { url: raw.replace(/^\/install-skill\s+/i, '').trim() } };
+    }
 
     // 0. University Credential Submission Fast Interceptor (NEVER web search passwords!)
     const parsedCreds = this.parsePortalCredentials(prompt);
@@ -3531,12 +3568,47 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
       return { reply: errMsg, actions: [], model: `${provider}:mcp-auth` };
     }
 
-    // When Deep Search / Live Grounding is active (and no @Plugin is invoked), or when @Plugin is invoked in Chat mode, or on pure greetings/thanks, omit coding/desktop tools
-    const toolsDecl = ((isWebSearchActive && !hasActivePlugins) || (hasActivePlugins && !isAgent) || (isConversationalPrompt && !hasActivePlugins))
+    // Map official native plugins (Gmail, Google Drive, Calendar, WhatsApp, Obsidian) to their built-in tool names
+    const NATIVE_PLUGIN_TOOL_MAP = {
+      gmail: ['check_emails', 'send_email_gmail'],
+      'google-drive': ['search_google_drive', 'upload_to_google_drive', 'read_google_sheet', 'append_to_google_sheet', 'find_and_update_google_sheet', 'update_google_sheet_cell', 'create_google_doc'],
+      'google-calendar': ['get_calendar_agenda', 'calendar_schedule_event', 'get_google_tasks', 'add_google_task'],
+      'google-workspace': ['check_emails', 'send_email_gmail', 'search_google_drive', 'get_calendar_agenda', 'calendar_schedule_event', 'read_google_sheet', 'create_google_doc', 'get_google_tasks', 'get_classroom_assignments', 'get_classroom_announcements', 'search_google_contact'],
+      whatsapp: ['get_whatsapp_recent_messages', 'send_whatsapp_file_or_message', 'get_whatsapp_status', 'save_whatsapp_contact_alias'],
+      obsidian: ['search_obsidian_vault', 'create_obsidian_note'],
+    };
+
+    const getNativeToolsForActivePlugins = (activePluginsList = []) => {
+      const wantedNames = new Set();
+      for (const p of activePluginsList) {
+        const pid = String(p?.id || p?.officialPluginId || '').toLowerCase().trim();
+        const pname = String(p?.name || '').toLowerCase().trim();
+        const mapped =
+          NATIVE_PLUGIN_TOOL_MAP[pid] ||
+          (pname.includes('gmail') ? NATIVE_PLUGIN_TOOL_MAP.gmail : null) ||
+          (pname.includes('google drive') ? NATIVE_PLUGIN_TOOL_MAP['google-drive'] : null) ||
+          (pname.includes('google calendar') ? NATIVE_PLUGIN_TOOL_MAP['google-calendar'] : null) ||
+          (pname.includes('google workspace') ? NATIVE_PLUGIN_TOOL_MAP['google-workspace'] : null) ||
+          (pname.includes('whatsapp') ? NATIVE_PLUGIN_TOOL_MAP.whatsapp : null) ||
+          (pname.includes('obsidian') ? NATIVE_PLUGIN_TOOL_MAP.obsidian : null);
+        if (mapped) mapped.forEach((n) => wantedNames.add(n));
+      }
+      if (wantedNames.size === 0) return undefined;
+      const allDecls = this.getRelevantTools('gmail drive calendar whatsapp obsidian open_app', 'gemini', { ...context, forceAllTools: true });
+      const declList = allDecls?.[0]?.functionDeclarations || [];
+      const filtered = declList.filter((d) => wantedNames.has(d.name));
+      return filtered.length > 0 ? [{ functionDeclarations: filtered }] : undefined;
+    };
+
+    // When Deep Search / Live Grounding is active (and no @Plugin is invoked), or on pure greetings/thanks, omit coding/desktop tools.
+    // When @Plugin is invoked in Chat mode (!isAgent), load ONLY the exact native tools for invoked native plugins (e.g. Gmail -> check_emails) plus MCP tools.
+    const toolsDecl = (isWebSearchActive && !hasActivePlugins) || (isConversationalPrompt && !hasActivePlugins)
       ? undefined
+      : (hasActivePlugins && !isAgent)
+      ? getNativeToolsForActivePlugins(context?.activePlugins || [])
       : this.getRelevantTools(prompt, provider, context);
     let tools = toolsDecl ? convertGeminiToolsToOpenAI(toolsDecl) : undefined;
-    let loadedMcpToolNames = [];
+    let loadedMcpToolNames = tools ? tools.map((t) => t.function?.name).filter(Boolean) : [];
     if (hasActivePlugins) {
       try {
         const isSmallLocal = provider === 'ollama' || provider === 'grokki_local' || provider === 'groq';
@@ -3544,7 +3616,7 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
         const mcpTools = mcpManager.getOpenAIToolDefinitions(prompt, context?.activePlugins || [], mcpLimit, isSmallLocal);
         if (mcpTools && mcpTools.length > 0) {
           tools = (tools || []).concat(mcpTools);
-          loadedMcpToolNames = mcpTools.map((t) => t.function?.name).filter(Boolean);
+          loadedMcpToolNames = loadedMcpToolNames.concat(mcpTools.map((t) => t.function?.name).filter(Boolean));
         }
       } catch (_) {}
     }
@@ -3552,9 +3624,9 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
     if (hasActivePlugins) {
       const pluginNames = context.activePlugins.map((p) => p.name).join(', ');
       const exactListNote = loadedMcpToolNames.length > 0
-        ? ` Exact available MCP tool names: ${loadedMcpToolNames.join(', ')}. You MUST ONLY call tool names from this exact list.`
+        ? ` Exact available plugin tool names: ${loadedMcpToolNames.join(', ')}. You MUST ONLY call tool names from this exact list.`
         : '';
-      const pluginRule = `\nCONNECTED PLUGINS ACTIVE (${pluginNames}): You have live connected MCP tools (prefixed with mcp__) for ${pluginNames}. ALWAYS call the appropriate mcp__ tool(s) to fetch real data or perform actions on ${pluginNames}. To check or list items (e.g. deployments, projects, emails), call the list_* or get_* tool first with {} if you do not have an ID yet. NEVER pass null for required string parameters, and NEVER refuse or tell the user to contact support.${exactListNote}`;
+      const pluginRule = `\nCONNECTED PLUGINS ACTIVE (${pluginNames}): You have live connected tools for ${pluginNames}. ALWAYS call the appropriate tool(s) to fetch real data or perform actions on ${pluginNames}. NEVER fabricate, invent, or guess emails, files, events, messages, or records — ONLY report real data returned by tool calls. NEVER pass null for required string parameters, and NEVER refuse or tell the user to contact support.${exactListNote}`;
       if ((provider === 'ollama' || provider === 'grokki_local') && !isAgent) {
         // Keep system prompt & history ultra-lean for local Ollama so prompt-eval finishes quickly
         messages[0].content = `You are Grokki. ${pluginRule.trim()}`;
@@ -3944,22 +4016,97 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
           }
         }
 
-        // If the model ignored connected @Plugin MCP tools on step 1 (e.g. asked for an account URL),
-        // automatically invoke the top-ranked zero-required-parameter MCP discovery tool so real data is fetched.
+        // If the model ignored connected @Plugin tools (MCP or native Gmail/Drive/Calendar/WhatsApp/Obsidian) on step 1,
+        // pick the plugin tool that best matches the user's intent so real live data is ALWAYS fetched (never hallucinated!).
         if (toolCalls.length === 0 && currentStep === 1 && hasActivePlugins && Array.isArray(tools) && tools.length > 0) {
-          const safeMcpTool = tools.find((t) => {
+          const pluginToolsList = tools.filter((t) => {
             const fnName = t?.function?.name || '';
-            const req = t?.function?.parameters?.required;
-            return fnName.startsWith('mcp__') && (!Array.isArray(req) || req.length === 0);
+            return fnName.startsWith('mcp__') || loadedMcpToolNames.includes(fnName);
           });
-          if (safeMcpTool) {
-            console.log(`[AgentBrain] Model skipped MCP tools on step 1; auto-invoking ${safeMcpTool.function.name}({})`);
+          const cleanedUserPrompt = String(prompt || '')
+            .replace(/^\s*(?:@?[A-Za-z0-9._-]+\s*:\s*)/, '')
+            .trim();
+          const lowerPrompt = cleanedUserPrompt.toLowerCase();
+          const promptWords = lowerPrompt.split(/[^a-z0-9]+/).filter((w) => w.length >= 2);
+
+          // Intent-based scoring across all loaded plugin tools
+          let bestTool = null;
+          let bestArgs = {};
+          let bestScore = -1;
+
+          for (const t of pluginToolsList) {
+            const fnName = t?.function?.name || '';
+            const rawName = fnName.replace(/^mcp__[^_]+__/, '').toLowerCase();
+            const desc = String(t?.function?.description || '').toLowerCase();
+            const req = Array.isArray(t?.function?.parameters?.required) ? t.function.parameters.required : [];
+            const props = t?.function?.parameters?.properties || {};
+
+            // Only auto-invoke tools with 0 required params OR 1 required string param that maps cleanly to the user prompt
+            const canAutoFill =
+              req.length === 0 ||
+              (req.length === 1 &&
+                /^(text|prompt|query|q|input|message|search|keyword|description)$/i.test(req[0]) &&
+                (!props[req[0]]?.type || props[req[0]].type === 'string'));
+            if (!canAutoFill) continue;
+
+            let score = 0;
+
+            // Strong semantic intent bonuses
+            if (/(sound\s*effect|sfx|chime|whoosh|beep|ding|jingle|audio\s*effect|ambient\s*sound|noise)/i.test(lowerPrompt)) {
+              if (/sound|sfx/.test(rawName)) score += 50;
+            }
+            if (/(voiceover|voice\s*over|text\s*to\s*speech|\btts\b|speak|narrat|read\s+aloud|say\s+)/i.test(lowerPrompt)) {
+              if (/text_to_speech|tts|speak/.test(rawName)) score += 50;
+            }
+            if (/(email|emails|mail|mails|inbox|unread|gmail)/i.test(lowerPrompt)) {
+              if (/check_emails|list_email|get_email/.test(rawName)) score += 50;
+            }
+            if (/(calendar|schedule|agenda|meeting|event|events|today|tomorrow)/i.test(lowerPrompt)) {
+              if (/calendar_agenda|list_events|get_calendar/.test(rawName)) score += 50;
+            }
+            if (/(drive|file|files|doc|docs|sheet|sheets|folder)/i.test(lowerPrompt)) {
+              if (/search_google_drive|read_google_sheet/.test(rawName)) score += 45;
+            }
+            if (/(whatsapp|chat|chats|message|messages)/i.test(lowerPrompt)) {
+              if (/whatsapp_recent|list_chats/.test(rawName)) score += 45;
+            }
+            if (/(obsidian|vault|note|notes)/i.test(lowerPrompt)) {
+              if (/search_obsidian/.test(rawName)) score += 45;
+            }
+            if (/(list|show|available|my).*(voice|avatar|model|playlist|project|repo|issue|file|email)/i.test(lowerPrompt)) {
+              if (/^(list|get|check)_/.test(rawName)) score += 20;
+            }
+            if (/(account|quota|usage|subscription|profile|user\s*info|billing)/i.test(lowerPrompt)) {
+              if (/user|profile|account/.test(rawName)) score += 35;
+            }
+
+            // Keyword overlap with tool name & description
+            for (const w of promptWords) {
+              const stem = w.endsWith('s') && w.length > 3 ? w.slice(0, -1) : w;
+              if (rawName.includes(stem)) score += 12;
+              else if (desc.includes(stem)) score += 4;
+            }
+
+            // Prefer action/content tools over generic account info when user asks to create/generate/make
+            if (/\b(create|generate|make|build|produce|render|search|find)\b/i.test(lowerPrompt) && /user_info|get_me|profile/.test(rawName)) {
+              score -= 10;
+            }
+
+            if (score > bestScore) {
+              bestScore = score;
+              bestTool = t;
+              bestArgs = req.length === 1 ? { [req[0]]: cleanedUserPrompt } : {};
+            }
+          }
+
+          if (bestTool) {
+            console.log(`[AgentBrain] Model skipped plugin tools on step 1; auto-invoking ${bestTool.function.name}(${JSON.stringify(bestArgs).slice(0, 120)})`);
             toolCalls.push({
-              id: `auto_mcp_${Date.now()}`,
+              id: `auto_plugin_${Date.now()}`,
               type: 'function',
               function: {
-                name: safeMcpTool.function.name,
-                arguments: {},
+                name: bestTool.function.name,
+                arguments: bestArgs,
               },
             });
             replyText = '';
@@ -4231,8 +4378,9 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
           });
         }
 
-        // On local Ollama in Chat mode, once MCP tool(s) succeed, format any plugin's structured JSON directly instead of waiting 60-180s for a slow local LLM rewrite
-        if ((provider === 'ollama' || provider === 'grokki_local') && !isAgent && stepToolResults.some((s) => s.name.startsWith('mcp__') && s.result?.success !== false)) {
+        // On local Ollama/Grokki Local in Chat mode, once plugin tool(s) (MCP or native Gmail/Drive/Calendar/WhatsApp/Obsidian) succeed,
+        // format any structured JSON/text directly instead of waiting 60-180s for a slow local LLM rewrite
+        if ((provider === 'ollama' || provider === 'grokki_local') && !isAgent && stepToolResults.some((s) => (s.name.startsWith('mcp__') || (hasActivePlugins && loadedMcpToolNames.includes(s.name))) && s.result?.success !== false)) {
           const findPrimaryArray = (obj, depth = 0) => {
             if (Array.isArray(obj)) return { key: 'items', arr: obj };
             if (!obj || typeof obj !== 'object' || depth > 3) return null;
@@ -7117,6 +7265,11 @@ Rules:
         } else {
           return { success: false, message: `Could not open ${args.name}: application was not found or failed to start.` };
         }
+      }
+
+      case 'install_skill': {
+        const skillsManager = require('./skills_manager');
+        return await skillsManager.installSkillFromUrl(args.url || args.source || args.skill_url || '');
       }
 
       case 'access_university_portal':
