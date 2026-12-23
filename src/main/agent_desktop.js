@@ -1,5 +1,5 @@
 /**
- * Grokki Agent Desktop — Native UI Automation Bridge
+ * Qiro Agent Desktop — Native UI Automation Bridge
  * Powered by vercel-labs/agent-desktop
  * 
  * Provides zero-token accessibility tree inspection, background programmatic

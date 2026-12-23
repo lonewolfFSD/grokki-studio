@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Grokki settings sheet UI layer (GlideSelect + Voice Stepper + Segmented).
+   Qiro settings sheet UI layer (GlideSelect + Voice Stepper + Segmented).
    The native <select> / checkbox / button elements stay in the DOM with their
    original ids, so app.js keeps reading and writing them exactly as before.
    This file only mirrors their state into custom controls and writes user

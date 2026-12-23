@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Grokki Studio</title>
+  <title>Qiro Studio</title>
   <!-- Google Fonts & Font Awesome -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -45,9 +45,9 @@
         <!-- Brand Header -->
         <div class="brand-row flex items-center justify-between pb-3.5 border-b border-[#e4e4eb] dark:border-[#1e2029] mb-3.5">
           <div class="brand-left flex items-center gap-2.5">
-            <img src="./grokki_logo.png" alt="Grokki Studio" class="brand-mark w-6 h-6 rounded-md object-contain flex-shrink-0" />
-            <img src="./grokki_wordmark.png" alt="Grokki Studio" class="hidden dark:block h-5 w-auto max-w-[130px] object-contain select-none" />
-            <img src="./grokki_wordmark_light.png" alt="Grokki Studio" class="block dark:hidden h-5 w-auto max-w-[130px] object-contain select-none" />
+            <img src="./grokki_logo.png" alt="Qiro Studio" class="brand-mark w-6 h-6 rounded-md object-contain flex-shrink-0" />
+            <img src="./grokki_wordmark.png" alt="Qiro Studio" class="hidden dark:block h-5 w-auto max-w-[130px] object-contain select-none" />
+            <img src="./grokki_wordmark_light.png" alt="Qiro Studio" class="block dark:hidden h-5 w-auto max-w-[130px] object-contain select-none" />
           </div>
           <span class="version-tag text-[11px] font-semibold px-2 py-0.5 rounded-md bg-gray-100 dark:bg-[#1a1c24] text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-[#1e2029] font-mono">v1.54.2</span>
         </div>
@@ -144,7 +144,7 @@
           <div class="panel-header flex flex-col gap-1.5">
             <h2 id="heroGreeting" class="panel-heading text-2xl font-bold tracking-tight text-gray-900 dark:text-gray-100">Welcome back!</h2>
             <p class="panel-desc text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-              Grokki is active in your Windows system tray. Press <kbd class="key-badge font-mono text-xs px-1.5 py-0.5 rounded bg-gray-100 dark:bg-[#1a1c24] text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-[#1e2029]">Alt+Q</kbd> to summon the Dynamic Island anytime.
+              Qiro is active in your Windows system tray. Press <kbd class="key-badge font-mono text-xs px-1.5 py-0.5 rounded bg-gray-100 dark:bg-[#1a1c24] text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-[#1e2029]">Alt+Q</kbd> to summon the Dynamic Island anytime.
             </p>
           </div>
 
@@ -412,13 +412,13 @@
               <span class="text-xs font-bold text-gray-900 dark:text-gray-100">Live Voice Sandbox</span>
               <div class="flex items-center gap-1.5 text-xs">
                 <span class="text-gray-400 text-[11px] mr-1">Presets:</span>
-                <button type="button" class="voice-preset-btn px-2.5 py-1 rounded-md bg-gray-100 dark:bg-[#1a1c24] text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white border border-gray-200 dark:border-[#1e2029] text-[11px] font-medium cursor-pointer" data-text="Hey! I am Grokki, your Windows companion. How can I assist you today?">Greeting</button>
+                <button type="button" class="voice-preset-btn px-2.5 py-1 rounded-md bg-gray-100 dark:bg-[#1a1c24] text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white border border-gray-200 dark:border-[#1e2029] text-[11px] font-medium cursor-pointer" data-text="Hey! I am Qiro, your Windows companion. How can I assist you today?">Greeting</button>
                 <button type="button" class="voice-preset-btn px-2.5 py-1 rounded-md bg-gray-100 dark:bg-[#1a1c24] text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white border border-gray-200 dark:border-[#1e2029] text-[11px] font-medium cursor-pointer" data-text="I analyzed your codebase and fixed the memory leak in the audio worker.">Coding</button>
                 <button type="button" class="voice-preset-btn px-2.5 py-1 rounded-md bg-gray-100 dark:bg-[#1a1c24] text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white border border-gray-200 dark:border-[#1e2029] text-[11px] font-medium cursor-pointer" data-text="Good afternoon. You have two scheduled meetings on Google Calendar today.">Briefing</button>
               </div>
             </div>
             <div class="flex items-center gap-3">
-              <input type="text" id="inputVoiceTestText" value="Hey! I am Grokki, your Windows companion. How can I assist you today?" class="input-field flex-1 h-9 px-3 rounded-lg text-sm bg-gray-50 dark:bg-[#090a0d] border border-gray-200 dark:border-[#1e2029] text-gray-900 dark:text-gray-100 focus:border-sky-500 focus:outline-none transition-all">
+              <input type="text" id="inputVoiceTestText" value="Hey! I am Qiro, your Windows companion. How can I assist you today?" class="input-field flex-1 h-9 px-3 rounded-lg text-sm bg-gray-50 dark:bg-[#090a0d] border border-gray-200 dark:border-[#1e2029] text-gray-900 dark:text-gray-100 focus:border-sky-500 focus:outline-none transition-all">
               <button id="btnPreviewVoice" class="btn-primary btn-preview inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg text-xs font-semibold bg-gray-900 hover:bg-black dark:bg-white dark:hover:bg-gray-100 text-white dark:text-gray-900 transition-all cursor-pointer flex-shrink-0 border-none">
                 <i class="fa-solid fa-volume-high"></i>
                 <span id="btnPreviewVoiceLabel">Test Voice</span>
@@ -437,7 +437,7 @@
             </div>
             <div class="settings-row border-top flex items-center justify-between py-3.5 border-t border-[#e4e4eb] dark:border-[#1e2029]">
               <div>
-                <strong class="row-title block text-xs font-semibold text-gray-900 dark:text-gray-100 mb-0.5">Wake Word Activation ("Hey Grokki")</strong>
+                <strong class="row-title block text-xs font-semibold text-gray-900 dark:text-gray-100 mb-0.5">Wake Word Activation ("Hey Qiro")</strong>
                 <span class="row-desc text-xs text-gray-500 dark:text-gray-400">Listens continuously in background for hands-free queries.</span>
               </div>
               <input type="checkbox" id="toggleWakeWord" class="toggle-switch" checked>
@@ -580,7 +580,7 @@
             <div class="field-group flex flex-col gap-1.5 w-full">
               <label class="field-label text-xs font-semibold text-gray-900 dark:text-gray-100">User Context / Bio</label>
               <textarea id="inputUserBio" rows="2" placeholder="e.g. Software developer working on fullstack apps and automation." class="input-field textarea-field min-h-[64px] p-2.5 rounded-lg text-sm bg-gray-50 dark:bg-[#090a0d] border border-gray-200 dark:border-[#1e2029] text-gray-900 dark:text-gray-100 focus:border-sky-500 focus:outline-none resize-y leading-normal transition-all"></textarea>
-              <span class="field-helper text-[11px] text-gray-500 dark:text-gray-400">Grokki remembers this context to deliver personalized code suggestions and answers.</span>
+              <span class="field-helper text-[11px] text-gray-500 dark:text-gray-400">Qiro remembers this context to deliver personalized code suggestions and answers.</span>
             </div>
           </div>
 
@@ -661,7 +661,7 @@
         <section id="tab-google" class="tab-panel flex flex-col gap-5.5 max-w-[1040px] mx-auto w-full">
           <div class="panel-header flex flex-col gap-1.5">
             <h2 class="panel-heading text-2xl font-bold tracking-tight text-gray-900 dark:text-gray-100">Google Workspace</h2>
-            <p class="panel-desc text-sm text-gray-500 dark:text-gray-400 leading-relaxed">Connect your Google account to grant Grokki access to Gmail, Calendar, Drive, Docs, and Classroom.</p>
+            <p class="panel-desc text-sm text-gray-500 dark:text-gray-400 leading-relaxed">Connect your Google account to grant Qiro access to Gmail, Calendar, Drive, Docs, and Classroom.</p>
           </div>
 
           <!-- Connection Card -->
@@ -738,17 +738,17 @@
           <div class="card hotkey-card bg-white dark:bg-[#13141a] border border-[#e4e4eb] dark:border-[#1e2029] rounded-xl px-5 py-4 flex items-center justify-between shadow-sm">
             <div>
               <strong class="row-title block text-xs font-semibold text-gray-900 dark:text-gray-100 mb-0.5">Global Summon Hotkey</strong>
-              <span class="row-desc text-xs text-gray-500 dark:text-gray-400">Toggles Grokki Dynamic Island from anywhere in Windows.</span>
+              <span class="row-desc text-xs text-gray-500 dark:text-gray-400">Toggles Qiro Dynamic Island from anywhere in Windows.</span>
             </div>
             <input type="text" id="inputHotkey" value="Alt+Q" class="input-field font-mono hotkey-input w-28 text-center font-semibold h-9 px-3 rounded-lg text-sm bg-gray-50 dark:bg-[#090a0d] border border-gray-200 dark:border-[#1e2029] text-gray-900 dark:text-gray-100 focus:border-sky-500 focus:outline-none transition-all">
           </div>
         </section>
 
-        <!-- TAB 7: ABOUT GROKKI STUDIO -->
+        <!-- TAB 7: ABOUT QIRO STUDIO -->
         <section id="tab-about" class="tab-panel flex flex-col gap-5.5 max-w-[1040px] mx-auto w-full">
           <div class="panel-header-split flex items-end justify-between gap-4">
             <div>
-              <h2 class="panel-heading text-2xl font-bold tracking-tight text-gray-900 dark:text-gray-100">About Grokki Studio</h2>
+              <h2 class="panel-heading text-2xl font-bold tracking-tight text-gray-900 dark:text-gray-100">About Qiro Studio</h2>
               <p class="panel-desc text-sm text-gray-500 dark:text-gray-400 leading-relaxed">System architecture, version telemetry, and runtime engine specifications.</p>
             </div>
             <span class="version-tag text-xs font-semibold px-3 py-1 rounded-full bg-gray-100 dark:bg-[#1a1c24] text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-[#1e2029] font-mono">v1.52.330 • Stable Cobalt</span>
@@ -757,9 +757,9 @@
           <!-- Hero Identity Card -->
           <div class="card bg-white dark:bg-[#13141a] border border-[#e4e4eb] dark:border-[#1e2029] rounded-2xl p-6 shadow-sm flex items-center justify-between">
             <div class="flex items-center gap-4">
-              <img src="./grokki_logo.png" alt="Grokki Studio" class="w-14 h-14 rounded-2xl object-contain shadow-md flex-shrink-0" />
+              <img src="./grokki_logo.png" alt="Qiro Studio" class="w-14 h-14 rounded-2xl object-contain shadow-md flex-shrink-0" />
               <div>
-                <h3 class="text-base font-bold text-gray-900 dark:text-gray-100 m-0">Grokki Studio Desktop</h3>
+                <h3 class="text-base font-bold text-gray-900 dark:text-gray-100 m-0">Qiro Studio Desktop</h3>
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 mb-1.5">Autonomous Multimodal Operating System Assistant</p>
                 <div class="flex items-center gap-2">
                   <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">

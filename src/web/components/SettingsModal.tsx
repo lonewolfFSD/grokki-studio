@@ -328,7 +328,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         Default Agent Permission Mode
                       </strong>
                       <span className="text-[11.5px] text-gray-500 dark:text-gray-400">
-                        Controls how Grokki Agent executes terminal commands and file edits.
+                        Controls how Qiro Agent executes terminal commands and file edits.
                       </span>
                     </div>
                     <div className="flex items-center p-0.5 rounded-lg bg-gray-100 dark:bg-[#171920] border border-gray-200 dark:border-[#232632] shrink-0">

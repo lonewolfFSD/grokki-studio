@@ -24,18 +24,18 @@ const voicestudioTTS = require('./voicestudio_tts');
 const grokkiVoiceTTS = require('./grokki_voice_tts');
 const elevenlabsTTS = require('./elevenlabs_tts');
 const PocketGrokkiServer = require('./pocket_grokki_server');
-app.setName('Grokki Studio');
+app.setName('Qiro Studio');
 if (process.platform === 'win32') {
-  app.setAppUserModelId('com.grokki.studio');
+  app.setAppUserModelId('com.qiro.studio');
 }
 
-// Register grokki:// custom protocol for OAuth redirects & desktop deep links
+// Register qiro:// custom protocol for OAuth redirects & desktop deep links
 if (process.defaultApp) {
   if (process.argv.length >= 2) {
-    app.setAsDefaultProtocolClient('grokki', process.execPath, [path.resolve(process.argv[1])]);
+    app.setAsDefaultProtocolClient('qiro', process.execPath, [path.resolve(process.argv[1])]);
   }
 } else {
-  app.setAsDefaultProtocolClient('grokki');
+  app.setAsDefaultProtocolClient('qiro');
 }
 
 const { getDataDir } = require('./data_dir');
@@ -58,7 +58,7 @@ if (initialConfig.hardwareAcceleration === false) {
 // Enforce single instance so Alt+Q hotkey is never hijacked by duplicate processes
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
-  console.log('[Main] Another instance of Grokki is already running. Exiting duplicate process.');
+  console.log('[Main] Another instance of Qiro is already running. Exiting duplicate process.');
   app.quit();
   process.exit(0);
 }
@@ -156,7 +156,7 @@ function loadConfig() {
       data.omnirouterEndpoint = data.omnirouteEndpoint;
       if (data.pillTheme === 'original' || data.pillTheme === 'glass') data.pillTheme = 'grokki-blue';
       if (data.pillTheme === undefined) data.pillTheme = 'grokki-blue';
-      if (!data.wakeWord) data.wakeWord = 'Hey Grokki';
+      if (!data.wakeWord) data.wakeWord = 'Hey Qiro';
       if (data.wakeWordEnabled === undefined) data.wakeWordEnabled = true;
       if (!data.musicProvider) data.musicProvider = 'ytmusic';
       if (!data.ttsVoice) data.ttsVoice = 'expr-voice-2-f';
@@ -201,7 +201,7 @@ function loadConfig() {
       if (!data.spatialLeftHand2FingersApp) data.spatialLeftHand2FingersApp = 'whatsapp';
       if (!Array.isArray(data.spatialLeftHandGestures) || data.spatialLeftHandGestures.length === 0) {
         data.spatialLeftHandGestures = [
-          { id: 'left-finger-1', fingers: 1, type: 'app', target: data.spatialLeftHand1FingerApp || 'grokki', label: 'Grokki Island', enabled: true },
+          { id: 'left-finger-1', fingers: 1, type: 'app', target: data.spatialLeftHand1FingerApp || 'grokki', label: 'Qiro Island', enabled: true },
           { id: 'left-finger-2', fingers: 2, type: 'app', target: data.spatialLeftHand2FingersApp || 'whatsapp', label: 'WhatsApp', enabled: true },
         ];
       }
@@ -271,7 +271,7 @@ function loadConfig() {
     freellmapiApiKey: '',
     freellmapiModel: 'auto',
     freellmapiEndpoint: 'http://localhost:3001/v1',
-    wakeWord: 'Hey Grokki',
+    wakeWord: 'Hey Qiro',
     hotkey: 'Alt+Q',
     voiceEnabled: true,
     ttsEnabled: true,
@@ -501,7 +501,7 @@ function createWindow(showOnReady = false) {
 
   // Window dismiss is handled intentionally via Escape key or Alt+Q toggle.
   // We do not auto-hide on blur so the user can freely interact with File Explorer,
-  // drag and drop files onto Grokki, and use native file dialogs without Grokki vanishing.
+  // drag and drop files onto Qiro, and use native file dialogs without Qiro vanishing.
 
   // Prevent closing, hide instead
   mainWindow.on('close', (e) => {
@@ -697,7 +697,7 @@ function stopDragWatcher() {
 }
 
 function handleGlobalDragStart(files = []) {
-  // STRICT: Only auto-spawn Grokki Island if actual files are detected!
+  // STRICT: Only auto-spawn Qiro Island if actual files are detected!
   // Prevents text selection, line highlights, or empty drags from triggering the island.
   if (!Array.isArray(files) || files.length === 0) {
     return;
@@ -1000,15 +1000,15 @@ function createTray() {
   }
 
   tray = new Tray(icon);
-  tray.setToolTip('Grokki - Your AI Companion (Alt+Q)');
+  tray.setToolTip('Qiro - Your AI Companion (Alt+Q)');
 
   const contextMenu = Menu.buildFromTemplate([
     {
-      label: 'Grokki Studio & Dashboard',
+      label: 'Qiro Studio & Dashboard',
       click: () => openDashboardWindow(),
     },
     { type: 'separator' },
-    { label: 'Toggle Grokki Island (Alt+Q)', click: () => handleGlobalHotkey() },
+    { label: 'Toggle Qiro Island (Alt+Q)', click: () => handleGlobalHotkey() },
     {
       label: 'Quick Island Settings',
       click: () => {
@@ -1020,7 +1020,7 @@ function createTray() {
     },
     { type: 'separator' },
     {
-      label: 'Quit Grokki',
+      label: 'Quit Qiro',
       click: () => {
         isQuitting = true;
         app.quit();
@@ -1139,7 +1139,7 @@ async function executeOsAction(action) {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('hotkey:trigger', { action: 'show' });
       }
-      return { success: true, message: 'Opened Grokki Island' };
+      return { success: true, message: 'Opened Qiro Island' };
     }
     case 'toggle_recording': {
       return await agentBrain.executeTool('screen_capture_and_recorder', { action: 'start_recording' });
@@ -1172,7 +1172,7 @@ async function handleLeftHandGesture(fingers, payload = {}) {
         fingers: 1,
         type: 'app',
         target: config.spatialLeftHand1FingerApp || 'grokki',
-        label: 'Grokki Island',
+        label: 'Qiro Island',
         enabled: true,
       };
     } else if (fingers === 2) {
@@ -1250,7 +1250,7 @@ function openApp(appName) {
       showWindow();
       mainWindow.webContents.send('hotkey:trigger', { action: 'show' });
     }
-    return Promise.resolve({ success: true, message: 'Opened Grokki Island' });
+    return Promise.resolve({ success: true, message: 'Opened Qiro Island' });
   }
 
   // If path exists on disk (.lnk or .exe)
@@ -2009,7 +2009,7 @@ ipcMain.handle('jarvis:system-control', async (event, payload) => {
 
 let topNotchWindow = null;
 function createTopNotchWindow() {
-  // Hitodama top notch panel removed from Grokki harness (migrated to E:/Dylamic Island)
+  // Hitodama top notch panel removed from Qiro harness (migrated to E:/Dylamic Island)
 }
 
 // Dynamic Island Notification & Live Activity Broadcast Handlers & Google Workspace Notifier
@@ -4038,7 +4038,7 @@ ipcMain.handle('jarvis:select-file', async () => {
   try {
     const parentWin = (dashboardWindow && !dashboardWindow.isDestroyed() && dashboardWindow.isVisible()) ? dashboardWindow : mainWindow;
     const result = await dialog.showOpenDialog(parentWin, {
-      title: 'Select File to Share with Grokki',
+      title: 'Select File to Share with Qiro',
       properties: ['openFile'],
     });
     if (parentWin && !parentWin.isDestroyed()) {
@@ -4355,7 +4355,7 @@ ipcMain.handle('jarvis:speak', async (event, { text, voice, provider, apiKey, mo
     }
   }
 
-  // Primary: Grokki Voice (KittenTTS on-device neural engine)
+  // Primary: Qiro Voice (KittenTTS on-device neural engine)
   const gvVoice = voice || config.grokkiVoiceId || config.ttsVoice || 'expr-voice-2-f';
   try {
     const gvRes = await grokkiVoiceTTS.synthesize(text, {
@@ -4364,7 +4364,7 @@ ipcMain.handle('jarvis:speak', async (event, { text, voice, provider, apiKey, mo
     });
     if (gvRes && gvRes.success) return gvRes;
   } catch (err) {
-    console.warn('[Main] Grokki Voice synthesis error:', err);
+    console.warn('[Main] Qiro Voice synthesis error:', err);
   }
 
   // Fallback to legacy voicestudio if explicitly requested and available
@@ -4383,7 +4383,7 @@ ipcMain.handle('jarvis:speak', async (event, { text, voice, provider, apiKey, mo
     if (vsRes && vsRes.success) return vsRes;
   }
 
-  return { success: false, cleanText: text, error: 'Grokki Voice synthesis failed' };
+  return { success: false, cleanText: text, error: 'Qiro Voice synthesis failed' };
 });
 
 ipcMain.handle('jarvis:fetch-grokki-voices', async () => {
@@ -4942,7 +4942,7 @@ ipcMain.handle('jarvis:delete-ollama-model', async (event, { modelName, endpoint
   }
 });
 
-// Grokki Agent Skills Engine Handlers
+// Qiro Agent Skills Engine Handlers
 const skillsManager = require('./skills_manager');
 const taskScheduler = require('./scheduler');
 
@@ -4969,7 +4969,7 @@ taskScheduler.start(
           .trim()
           .slice(0, 180) || 'Completed';
         new Notification({
-          title: `Grokki Automation: ${job.name}`,
+          title: `Qiro Automation: ${job.name}`,
           body: cleanBody,
         }).show();
       }
@@ -5087,7 +5087,7 @@ ipcMain.handle('jarvis:generate-skill', async (event, userRequirement) => {
       return { success: false, error: 'User requirement cannot be empty.' };
     }
 
-    const systemPrompt = `You are an elite AI Skill Architect creating a production Open Agent Skill (SKILL.md format) for Grokki Agent, modeled after Claude Code and Antigravity standard skills.
+    const systemPrompt = `You are an elite AI Skill Architect creating a production Open Agent Skill (SKILL.md format) for Qiro Agent, modeled after Claude Code and Antigravity standard skills.
 
 CRITICAL TONE & PERSONA RULES (STRICT):
 1. WRITE IN DIRECT SECOND PERSON: "You are [Role]. [Core philosophy/creed]. [Direct output contract]."
@@ -5185,7 +5185,7 @@ Never cut: error handling at trust boundaries, security invariants, data loss pr
   }
 });
 
-// Grokki Plugins Engine Handlers
+// Qiro Plugins Engine Handlers
 const { pluginsManager } = require('./plugins_manager');
 
 ipcMain.handle('jarvis:get-plugins', async () => {
@@ -5202,6 +5202,10 @@ ipcMain.handle('jarvis:save-plugin-config', async (event, { pluginId, config } =
 
 ipcMain.handle('jarvis:add-custom-plugin', async (event, pluginData) => {
   return pluginsManager.addCustomPlugin(pluginData);
+});
+
+ipcMain.handle('jarvis:cancel-plugin-oauth', async () => {
+  return pluginsManager.cancelOAuthFlow();
 });
 
 ipcMain.handle('jarvis:delete-plugin', async (event, pluginId) => {
@@ -5445,7 +5449,7 @@ ipcMain.handle('jarvis:grokki-smart-reply', async (event, { to, sender, incoming
       const cfg = loadConfig();
       agentBrain.activeConfig = cfg;
       const sysPrompt =
-        'You are Grokki drafting a WhatsApp reply on behalf of the user. ' +
+        'You are Qiro drafting a WhatsApp reply on behalf of the user. ' +
         'Output ONLY the exact message text to send to the recipient. ' +
         'Do NOT wrap in quotes, do NOT add explanations or prefixes. Keep it natural, casual, and concise.';
       const usrPrompt = finalMessage
@@ -5529,7 +5533,7 @@ ipcMain.handle('jarvis:get-academic-data', async () => {
 
 
 
-// --- GROKKI PERSISTENT MEMORY IPC HANDLERS ---
+// --- QIRO PERSISTENT MEMORY IPC HANDLERS ---
 const persistentMemory = require('./persistent_memory');
 
 ipcMain.handle('jarvis:get-all-memories', async (event, filters) => {
@@ -5770,7 +5774,7 @@ ipcMain.handle('app:get-version', () => {
 ipcMain.handle('app:check-for-updates', async () => {
   try {
     const currentVersion = app.getVersion();
-    const officialRepo = 'lonewolfFSD/grokki-studio';
+    const officialRepo = 'lonewolfFSD/qiro-studio';
     const releasesWebUrl = `https://github.com/${officialRepo}/releases`;
 
     let latestRelease = null;
@@ -5780,7 +5784,7 @@ ipcMain.handle('app:check-for-updates', async () => {
       const res = await fetch(`https://api.github.com/repos/${officialRepo}/releases/latest`, {
         signal: AbortSignal.timeout(3500),
         headers: {
-          'User-Agent': 'Grokki-Studio-Desktop',
+          'User-Agent': 'Qiro-Studio-Desktop',
           'Accept': 'application/vnd.github.v3+json',
         },
       });
@@ -5795,7 +5799,7 @@ ipcMain.handle('app:check-for-updates', async () => {
         const res = await fetch(`https://api.github.com/repos/${officialRepo}/releases`, {
           signal: AbortSignal.timeout(3500),
           headers: {
-            'User-Agent': 'Grokki-Studio-Desktop',
+            'User-Agent': 'Qiro-Studio-Desktop',
             'Accept': 'application/vnd.github.v3+json',
           },
         });
@@ -5837,7 +5841,7 @@ ipcMain.handle('app:check-for-updates', async () => {
       a.name.endsWith('.exe') || a.name.endsWith('.msi')
     ) || latestRelease.assets?.[0];
 
-    const targetFileName = asset?.name || `Grokki.Studio-Setup-${latestTag.replace(/^v/, '')}.exe`;
+    const targetFileName = asset?.name || `Qiro.Studio-Setup-${latestTag.replace(/^v/, '')}.exe`;
     const tempDir = app.getPath('temp');
     const localInstallerPath = path.join(tempDir, targetFileName);
 
@@ -5878,7 +5882,7 @@ ipcMain.handle('app:check-for-updates', async () => {
 
 ipcMain.handle('app:download-update', async (event, { assetId, fileName, assetSize, downloadUrl }) => {
   try {
-    const targetFileName = fileName || 'Grokki.Studio-Setup-Update.exe';
+    const targetFileName = fileName || 'Qiro.Studio-Setup-Update.exe';
     const tempDir = app.getPath('temp');
     const localInstallerPath = path.join(tempDir, targetFileName);
 
@@ -5891,7 +5895,7 @@ ipcMain.handle('app:download-update', async (event, { assetId, fileName, assetSi
     }
 
     const targetUrl = assetId
-      ? `https://api.github.com/repos/lonewolfFSD/grokki-studio/releases/assets/${assetId}`
+      ? `https://api.github.com/repos/lonewolfFSD/qiro-studio/releases/assets/${assetId}`
       : downloadUrl;
 
     console.log('[Main] Downloading update installer from:', targetUrl, 'to:', localInstallerPath);
@@ -5909,34 +5913,46 @@ ipcMain.handle('app:download-update', async (event, { assetId, fileName, assetSi
 
     const totalBytes = Number(res.headers.get('content-length')) || assetSize || 0;
     let downloadedBytes = 0;
-    const fileStream = fs.createWriteStream(localInstallerPath);
+    const partPath = `${localInstallerPath}.part`;
+    const fileStream = fs.createWriteStream(partPath);
 
     const reader = res.body.getReader();
     let lastProgressTime = 0;
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      fileStream.write(Buffer.from(value));
-      downloadedBytes += value.length;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        fileStream.write(Buffer.from(value));
+        downloadedBytes += value.length;
 
-      const now = Date.now();
-      if (now - lastProgressTime > 250) {
-        lastProgressTime = now;
-        const percent = totalBytes > 0 ? Math.round((downloadedBytes / totalBytes) * 100) : 0;
-        event.sender.send('app:update-download-progress', {
-          percent,
-          downloaded: downloadedBytes,
-          total: totalBytes,
-        });
+        const now = Date.now();
+        if (now - lastProgressTime > 250) {
+          lastProgressTime = now;
+          const percent = totalBytes > 0 ? Math.round((downloadedBytes / totalBytes) * 100) : 0;
+          event.sender.send('app:update-download-progress', {
+            percent,
+            downloaded: downloadedBytes,
+            total: totalBytes,
+          });
+        }
       }
-    }
 
-    fileStream.end();
-    await new Promise((resolve, reject) => {
-      fileStream.on('finish', resolve);
-      fileStream.on('error', reject);
-    });
+      fileStream.end();
+      await new Promise((resolve, reject) => {
+        fileStream.on('finish', resolve);
+        fileStream.on('error', reject);
+      });
+
+      if (fs.existsSync(localInstallerPath)) {
+        try { fs.unlinkSync(localInstallerPath); } catch (_) {}
+      }
+      fs.renameSync(partPath, localInstallerPath);
+    } catch (streamErr) {
+      try { fileStream.destroy(); } catch (_) {}
+      try { if (fs.existsSync(partPath)) fs.unlinkSync(partPath); } catch (_) {}
+      throw streamErr;
+    }
 
     console.log('[Main] Update installer downloaded successfully:', localInstallerPath);
     return { success: true, downloadedPath: localInstallerPath };
@@ -5948,7 +5964,7 @@ ipcMain.handle('app:download-update', async (event, { assetId, fileName, assetSi
 
 ipcMain.on('app:restart-and-install', (event, data) => {
   try {
-    console.log('[Main] Restarting Grokki Studio to apply update...', data);
+    console.log('[Main] Restarting Qiro Studio to apply update...', data);
     const installerPath = data?.downloadedPath;
     if (installerPath && fs.existsSync(installerPath)) {
       console.log('[Main] Launching one-click in-place update installer:', installerPath);
@@ -6005,7 +6021,7 @@ ipcMain.handle('dashboard:test-ai-key', async (event, { provider, key, model, en
       const grokkiLocalEngine = require('./grokki_local_engine');
       const st = await grokkiLocalEngine.getStatus();
       if (!st.runtimeInstalled) {
-        return { success: false, error: 'Grokki Local Runtime is not installed yet. Click "Install Runtime" below.' };
+        return { success: false, error: 'Qiro Local Runtime is not installed yet. Click "Install Runtime" below.' };
       }
       if (!st.models || st.models.length === 0) {
         return { success: false, error: 'No .gguf models downloaded yet. Search HuggingFace below to download a model.' };
@@ -6292,7 +6308,7 @@ ipcMain.handle('dashboard:fetch-provider-models', async (event, { provider, key,
       const grokkiLocalEngine = require('./grokki_local_engine');
       const st = await grokkiLocalEngine.getStatus();
       if (!st.runtimeInstalled) {
-        return { success: false, error: 'Grokki Local Runtime is not installed yet. Click "Install Runtime" below.' };
+        return { success: false, error: 'Qiro Local Runtime is not installed yet. Click "Install Runtime" below.' };
       }
       if (!st.models || st.models.length === 0) {
         return { success: false, error: 'No .gguf models downloaded yet. Search HuggingFace below to download a model.' };
@@ -6521,7 +6537,7 @@ ipcMain.on('jarvis:show-window', () => {
   showWindow();
 });
 
-// Pocket Grokki (Zero-Install Mobile LAN Bridge)
+// Pocket Qiro (Zero-Install Mobile LAN Bridge)
 ipcMain.handle('jarvis:get-pocket-status', async () => {
   if (!pocketGrokkiServer) return { active: false };
   return pocketGrokkiServer.getStatus();
@@ -6573,7 +6589,7 @@ app.whenReady().then(() => {
   }
 
   const config = loadConfig();
-  // Grokki Island (Alt+Q quick companion & wake word overlay)
+  // Qiro Island (Alt+Q quick companion & wake word overlay)
   createWindow(!!config.showIslandOnStartup);
   openDashboardWindow(true);
   createTray();
@@ -6603,7 +6619,7 @@ app.whenReady().then(() => {
       console.warn('[Main] LanceDB/MCP startup error:', err?.message || err);
     }
 
-    // Initialize Pocket Grokki (Zero-Install Mobile LAN Bridge)
+    // Initialize Pocket Qiro (Zero-Install Mobile LAN Bridge)
     try {
       pocketGrokkiServer = new PocketGrokkiServer({
         agentBrain,
@@ -6611,20 +6627,20 @@ app.whenReady().then(() => {
         loadConfig
       });
       pocketGrokkiServer.start().catch((err) => {
-        console.warn('[Main] Pocket Grokki startup error:', err?.message || err);
+        console.warn('[Main] Pocket Qiro startup error:', err?.message || err);
       });
     } catch (err) {
-      console.warn('[Main] Could not initialize Pocket Grokki:', err?.message || err);
+      console.warn('[Main] Could not initialize Pocket Qiro:', err?.message || err);
     }
   }, 2500);
 
   // Initialize free background Wake Word listener
   wakeWordService = new WakeWordService({
     apiKey: config.geminiApiKey || process.env.GEMINI_API_KEY,
-    wakeWord: config.wakeWord || 'Hey Grokki',
+    wakeWord: config.wakeWord || 'Hey Qiro',
     enabled: config.wakeWordEnabled !== false,
     onWakeWord: (command) => {
-      console.log(`[Main] Wake word triggered! Command: "${command || ''}" - Summoning Grokki...`);
+      console.log(`[Main] Wake word triggered! Command: "${command || ''}" - Summoning Qiro...`);
       showWindow();
       if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
         mainWindow.webContents.send('wake-word-detected', { command: command || '' });
@@ -6635,13 +6651,13 @@ app.whenReady().then(() => {
     wakeWordService.start();
   }
 
-  // Grokki Voice (KittenTTS) engine warm-up guard
+  // Qiro Voice (KittenTTS) engine warm-up guard
   (async () => {
     try {
       await grokkiVoiceTTS.ensureWorker();
-      console.log('[Main] Grokki Voice neural worker initialized and ready.');
+      console.log('[Main] Qiro Voice neural worker initialized and ready.');
     } catch (e) {
-      console.warn('[Main] Error during Grokki Voice startup:', e.message);
+      console.warn('[Main] Error during Qiro Voice startup:', e.message);
     }
   })();
 
@@ -6666,7 +6682,7 @@ app.whenReady().then(() => {
   });
 });
 
-// Grokki Local Engine (Direct HuggingFace GGUF + llama-server, zero Ollama dependency)
+// Qiro Local Engine (Direct HuggingFace GGUF + llama-server, zero Ollama dependency)
 ipcMain.handle('grokki-local:status', async () => {
   const engine = require('./grokki_local_engine');
   return await engine.getStatus();

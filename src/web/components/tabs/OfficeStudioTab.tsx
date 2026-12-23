@@ -1122,7 +1122,7 @@ export const OfficeStudioTab: React.FC<OfficeStudioTabProps> = ({ config }) => {
       {generations.length === 0 ? (
         /* EMPTY STATE: Centered Hero + Middle Input + Clean Monochrome Circular Options Row Below */
         <div className="flex-1 flex flex-col items-center justify-center px-6 py-8 overflow-y-auto relative z-20">
-          {/* Big Grokki Studio Logo behind text */}
+          {/* Big Qiro Studio Logo behind text */}
           <motion.div
             initial={{ opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -1131,7 +1131,7 @@ export const OfficeStudioTab: React.FC<OfficeStudioTabProps> = ({ config }) => {
           >
             <img
               src={grokkiLogo}
-              alt="Grokki"
+              alt="Qiro"
               draggable={false}
               className="w-44 h-44 sm:w-60 sm:h-60 md:w-84 md:h-84 -mt-10 object-contain filter brightness-0 dark:invert"
               style={{
@@ -1154,7 +1154,7 @@ export const OfficeStudioTab: React.FC<OfficeStudioTabProps> = ({ config }) => {
                 "'Caveat', 'Dancing Script', 'Great Vibes', 'Brush Script MT', 'Segoe Script', cursive",
             }}
           >
-            Grokki{' '}
+            Qiro{' '}
             <span className="relative inline-block">
               <svg
                 viewBox="0 0 320 96"
@@ -1304,13 +1304,13 @@ export const OfficeStudioTab: React.FC<OfficeStudioTabProps> = ({ config }) => {
                   <div className="flex items-start gap-2.5">
                     <img
                       src={grokkiIcon}
-                      alt="Grokki"
+                      alt="Qiro"
                       className="w-5 h-5 rounded-full flex-shrink-0 mt-0.5 select-none"
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-baseline gap-2 mb-1.5">
                         <span className="text-[12px] font-semibold text-gray-800 dark:text-gray-200">
-                          Grokki
+                          Qiro
                         </span>
                         <span className="text-[11px] text-gray-400 dark:text-gray-500">
                           {item.timestamp}

@@ -1,5 +1,5 @@
 /**
- * Grokki Studio Controller
+ * Qiro Studio Controller
  * ElevenLabs-Inspired Minimalist SaaS UI
  */
 
@@ -167,7 +167,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     'tab-profile': 'Personalization',
     'tab-google': 'Google Workspace',
     'tab-appearance': 'Appearance',
-    'tab-about': 'About Grokki Studio',
+    'tab-about': 'About Qiro Studio',
   };
 
   navBtns.forEach((btn) => {
@@ -282,7 +282,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (icon) icon.className = 'fa-solid fa-spinner fa-spin text-[10px]';
     cardElement.classList.add('is-playing');
 
-    const sampleName = cardElement.querySelector('strong')?.innerText || 'Grokki';
+    const sampleName = cardElement.querySelector('strong')?.innerText || 'Qiro';
     const sampleText = `Hello! I am ${sampleName}, ready to assist you.`;
 
     try {
@@ -316,7 +316,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (btnPreviewVoice) {
     btnPreviewVoice.addEventListener('click', async () => {
       if (isTestingVoice) return;
-      const textToSpeak = (inputVoiceTestText.value || 'Hello, I am Grokki!').trim();
+      const textToSpeak = (inputVoiceTestText.value || 'Hello, I am Qiro!').trim();
       isTestingVoice = true;
       btnPreviewVoiceLabel.innerText = 'Speaking...';
       btnPreviewVoice.classList.add('opacity-70');

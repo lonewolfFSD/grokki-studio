@@ -3,7 +3,7 @@ const path = require('path');
 const { getDataDir } = require('./data_dir');
 
 /**
- * Grokki Persistent Memory System
+ * Qiro Persistent Memory System
  * 
  * 4 Autonomous Memory Categories:
  * - Profile: Personal preferences, communication style, tech stacks, stable facts
@@ -528,7 +528,7 @@ class PersistentMemory {
   formatRetrievedSection(memories) {
     if (!memories || memories.length === 0) return '';
 
-    let out = `\n[GROKKI PERSISTENT MEMORY CONTEXT]\n`;
+    let out = `\n[QIRO PERSISTENT MEMORY CONTEXT]\n`;
     out += `The following relevant memories are retrieved from your persistent memory system. Use this knowledge naturally so the user never has to repeat themselves. Do not cite memories robotically; speak naturally.\n\n`;
 
     const byCat = {

@@ -2,7 +2,7 @@ const { spawn } = require('child_process');
 const path = require('path');
 
 /**
- * Windows Native Offline Wake Word Service for Grokki
+ * Windows Native Offline Wake Word Service for Qiro
  * - Uses Windows built-in System.Speech.Recognition (100% free, offline, instant ~100ms response)
  * - Strict 0.70 confidence threshold + two-word cadence ignores low-frequency murmurs and mobile speakers.
  * - Pauses automatically when in Typing Mode.
@@ -10,7 +10,7 @@ const path = require('path');
 class WakeWordService {
   constructor(options = {}) {
     this.onWakeWord = options.onWakeWord || (() => {});
-    this.wakeWord = (options.wakeWord || 'Hey Grokki').trim();
+    this.wakeWord = (options.wakeWord || 'Hey Qiro').trim();
     this.enabled = options.enabled !== false; // Default TRUE
 
     this.process = null;
@@ -31,7 +31,7 @@ class WakeWordService {
 
     // Strict two-word phrases ONLY to prevent false triggers from mobile speakers or casual speech
     const phraseSet = new Set([
-      'Hey Grokki',
+      'Hey Qiro',
       'Hey Groki',
       'Hey Grok'
     ]);
@@ -64,7 +64,7 @@ class WakeWordService {
         const lines = text.split(/\r?\n/).filter(Boolean);
         for (const line of lines) {
           if (line.startsWith('READY')) {
-            console.log('[WakeWord] Native speech detector ACTIVE and listening for "Hey Grokki"!');
+            console.log('[WakeWord] Native speech detector ACTIVE and listening for "Hey Qiro"!');
           } else if (line.startsWith('WAKE:')) {
             const parts = line.split(':');
             const phrase = parts[1] || this.wakeWord;
@@ -153,7 +153,7 @@ class WakeWordService {
   }
 
   updateConfig(config = {}) {
-    const newWakeWord = (config.wakeWord || 'Hey Grokki').trim();
+    const newWakeWord = (config.wakeWord || 'Hey Qiro').trim();
     const newEnabled = config.wakeWordEnabled !== false;
 
     const needsRestart = (this.wakeWord !== newWakeWord) || (this.enabled !== newEnabled);

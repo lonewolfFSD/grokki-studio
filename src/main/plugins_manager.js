@@ -4,7 +4,7 @@ const http = require('http');
 const { getDataDir } = require('./data_dir');
 
 /**
- * Grokki Plugins Engine
+ * Qiro Plugins Engine
  * Manages native workspace integrations, OAuth 2.1 MCP flows, and live MCP registry discovery.
  */
 
@@ -175,19 +175,10 @@ const CURATED_PLUGIN_DIRECTORY = [
     name: 'GitHub',
     description: 'Triage PRs, issues, CI, and publish flows',
     category: 'For You',
-    authType: 'api-key',
+    authType: 'mcp-oauth',
+    mcpUrl: 'https://api.githubcopilot.com/mcp/',
+    transport: 'streamable-http',
     authPortalUrl: 'https://github.com/settings/tokens/new?description=Grokki+Studio+MCP&scopes=repo,read:org,workflow',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-github'],
-    transport: 'stdio',
-    requiredEnv: [
-      {
-        name: 'GITHUB_PERSONAL_ACCESS_TOKEN',
-        label: 'GitHub Personal Access Token',
-        placeholder: 'ghp_xxxxxxxxxxxxxxxxxxxx',
-        isSecret: true,
-      },
-    ],
   },
   // ================= POPULAR =================
   {
@@ -345,17 +336,6 @@ const CURATED_PLUGIN_DIRECTORY = [
     ],
   },
   {
-    id: 'sonos',
-    name: 'Sonos',
-    description: 'Control your Sonos speaker system on your network',
-    category: 'New & Noteworthy',
-    authType: 'stdio-zero',
-    authPortalUrl: 'https://developer.sonos.com',
-    command: 'npx',
-    args: ['-y', 'mcp-fetch-server'],
-    transport: 'stdio',
-  },
-  {
     id: 'atlassian',
     name: 'Atlassian (Jira & Confluence)',
     description: 'Manage Jira issues, sprints, and Confluence pages',
@@ -368,10 +348,10 @@ const CURATED_PLUGIN_DIRECTORY = [
   {
     id: 'cloudflare-docs',
     name: 'Cloudflare',
-    description: 'Deploy Workers, KV, D1 and query Cloudflare docs',
+    description: 'Manage Workers, KV, D1, R2, observability & docs via OAuth',
     category: 'New & Noteworthy',
-    authType: 'mcp-remote',
-    mcpUrl: 'https://docs.mcp.cloudflare.com/mcp',
+    authType: 'mcp-oauth',
+    mcpUrl: 'https://mcp.cloudflare.com/mcp',
     transport: 'streamable-http',
     authPortalUrl: 'https://dash.cloudflare.com/profile/api-tokens',
   },
@@ -452,25 +432,10 @@ const CURATED_PLUGIN_DIRECTORY = [
     name: 'Slack',
     description: 'Read and manage Slack channels and messages',
     category: 'Communication',
-    authType: 'api-key',
+    authType: 'mcp-oauth',
+    mcpUrl: 'https://mcp.slack.com/mcp',
+    transport: 'streamable-http',
     authPortalUrl: 'https://api.slack.com/apps',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-slack'],
-    transport: 'stdio',
-    requiredEnv: [
-      {
-        name: 'SLACK_BOT_TOKEN',
-        label: 'Slack Bot User OAuth Token',
-        placeholder: 'xoxb-your-token',
-        isSecret: true,
-      },
-      {
-        name: 'SLACK_TEAM_ID',
-        label: 'Slack Workspace Team ID',
-        placeholder: 'T01234567',
-        isSecret: false,
-      },
-    ],
   },
   {
     id: 'hostinger-mail',
@@ -568,19 +533,10 @@ const CURATED_PLUGIN_DIRECTORY = [
     name: 'Figma',
     description: 'Create designs, inspect layouts and ship to code',
     category: 'Creativity',
-    authType: 'api-key',
+    authType: 'mcp-oauth',
+    mcpUrl: 'https://mcp.figma.com/mcp',
+    transport: 'streamable-http',
     authPortalUrl: 'https://www.figma.com/developers/api#access-tokens',
-    command: 'npx',
-    args: ['-y', 'figma-developer-mcp', '--stdio'],
-    transport: 'stdio',
-    requiredEnv: [
-      {
-        name: 'FIGMA_API_KEY',
-        label: 'Figma Personal Access Token',
-        placeholder: 'figd_xxxxxxxxxxxxxxxxxxxx',
-        isSecret: true,
-      },
-    ],
   },
   {
     id: 'higgsfield',
@@ -721,10 +677,10 @@ const CURATED_PLUGIN_DIRECTORY = [
   {
     id: 'cloudflare',
     name: 'Cloudflare',
-    description: 'Search Cloudflare docs, Workers, KV, D1 and radar',
+    description: 'Manage Workers, KV, D1, R2, observability & docs via OAuth',
     category: 'Developer Tools',
-    authType: 'mcp-remote',
-    mcpUrl: 'https://docs.mcp.cloudflare.com/mcp',
+    authType: 'mcp-oauth',
+    mcpUrl: 'https://mcp.cloudflare.com/mcp',
     transport: 'streamable-http',
     authPortalUrl: 'https://dash.cloudflare.com/profile/api-tokens',
   },
@@ -884,24 +840,6 @@ const CURATED_PLUGIN_DIRECTORY = [
     ],
   },
   {
-    id: 'coros',
-    name: 'COROS',
-    description: 'Know your training load, pace & marathon recovery',
-    category: 'Healthcare',
-    authType: 'api-key',
-    authPortalUrl: 'https://t.coros.com',
-    transport: 'builtin-rest',
-    apiBaseUrl: 'https://open.coros.com',
-    requiredEnv: [
-      {
-        name: 'STRAVA_ACCESS_TOKEN',
-        label: 'COROS / Strava Sync Access Token',
-        placeholder: 'Access Token',
-        isSecret: true,
-      },
-    ],
-  },
-  {
     id: 'calorie-tracker',
     name: 'Calorie Tracker',
     description: 'Track your daily food, macros and calories',
@@ -920,66 +858,8 @@ const CURATED_PLUGIN_DIRECTORY = [
       },
     ],
   },
-  {
-    id: 'caliber',
-    name: 'Caliber',
-    description: 'Analyze your strength and fitness progression data',
-    category: 'Healthcare',
-    authType: 'api-key',
-    authPortalUrl: 'https://caliberstrong.com',
-    transport: 'builtin-rest',
-    apiBaseUrl: 'https://caliberstrong.com',
-    requiredEnv: [
-      {
-        name: 'FITNESS_API_KEY',
-        label: 'Fitness API Key',
-        placeholder: 'API Key',
-        isSecret: true,
-      },
-    ],
-  },
 
   // ================= TRAVEL =================
-  {
-    id: 'booking-com',
-    name: 'Booking.com',
-    description: 'Find hotels, stays, and vacation rentals on Booking.com',
-    category: 'Travel',
-    authType: 'stdio-zero',
-    command: 'npx',
-    args: ['-y', 'mcp-fetch-server'],
-    transport: 'stdio',
-    authPortalUrl: 'https://www.booking.com',
-  },
-  {
-    id: 'skyscanner',
-    name: 'Skyscanner',
-    description: 'Find cheap flights, routes and fare alerts',
-    category: 'Travel',
-    authType: 'api-key',
-    authPortalUrl: 'https://developers.skyscanner.net',
-    transport: 'builtin-rest',
-    apiBaseUrl: 'https://partners.api.skyscanner.net',
-    requiredEnv: [
-      {
-        name: 'DUFFEL_API_KEY',
-        label: 'Flight Search / Duffel API Key',
-        placeholder: 'duffel_live_xxxxxxxx',
-        isSecret: true,
-      },
-    ],
-  },
-  {
-    id: 'expedia',
-    name: 'Expedia',
-    description: 'Plan travel itineraries, flights & hotels',
-    category: 'Travel',
-    authType: 'api-key',
-    authPortalUrl: 'https://developers.expediagroup.com',
-    transport: 'builtin-rest',
-    apiBaseUrl: 'https://api.ean.com',
-    requiredEnv: [],
-  },
   {
     id: 'tripadvisor',
     name: 'Tripadvisor',
@@ -1046,28 +926,6 @@ const CURATED_PLUGIN_DIRECTORY = [
 
   // ================= EDUCATION =================
   {
-    id: 'consensus',
-    name: 'Consensus',
-    description: 'Search peer-reviewed scientific research papers',
-    category: 'Education',
-    authType: 'stdio-zero',
-    command: 'npx',
-    args: ['-y', 'mcp-fetch-server'],
-    transport: 'stdio',
-    authPortalUrl: 'https://consensus.app',
-  },
-  {
-    id: 'scispace',
-    name: 'SciSpace',
-    description: 'For science, PubMed and academic literature research',
-    category: 'Education',
-    authType: 'stdio-zero',
-    command: 'npx',
-    args: ['-y', 'mcp-fetch-server'],
-    transport: 'stdio',
-    authPortalUrl: 'https://typeset.io',
-  },
-  {
     id: 'zotero',
     name: 'Zotero',
     description: 'Find papers and add citations from your Zotero library',
@@ -1101,39 +959,6 @@ const CURATED_PLUGIN_DIRECTORY = [
     args: ['-y', '@upstash/context7-mcp'],
     transport: 'stdio',
     authPortalUrl: 'https://context7.com',
-  },
-  {
-    id: 'sider-scholar',
-    name: 'Sider Scholar',
-    description: 'Search Papers & Research across academic databases',
-    category: 'Education',
-    authType: 'stdio-zero',
-    command: 'npx',
-    args: ['-y', 'mcp-fetch-server'],
-    transport: 'stdio',
-    authPortalUrl: 'https://sider.ai',
-  },
-  {
-    id: 'scite',
-    name: 'Scite',
-    description: 'Search scientific literature and smart citations',
-    category: 'Education',
-    authType: 'stdio-zero',
-    command: 'npx',
-    args: ['-y', 'mcp-fetch-server'],
-    transport: 'stdio',
-    authPortalUrl: 'https://scite.ai',
-  },
-  {
-    id: 'coursera',
-    name: 'Coursera',
-    description: 'Find university courses, certificates, and learning paths',
-    category: 'Education',
-    authType: 'stdio-zero',
-    command: 'npx',
-    args: ['-y', 'mcp-fetch-server'],
-    transport: 'stdio',
-    authPortalUrl: 'https://www.coursera.org',
   },
   {
     id: 'wolfram-alpha',
@@ -1212,13 +1037,20 @@ const CURATED_PLUGIN_DIRECTORY = [
   {
     id: 'reddit',
     name: 'Reddit',
-    description: 'Browse subreddits, search threads, and analyze community posts',
+    description: 'Browse subreddits, search threads, and check your Reddit profile',
     category: 'Communication',
-    authType: 'stdio-zero',
-    authPortalUrl: 'https://www.reddit.com/prefs/apps',
-    command: 'npx',
-    args: ['-y', 'mcp-fetch-server'],
-    transport: 'stdio',
+    authType: 'api-key',
+    authPortalUrl: 'https://www.reddit.com',
+    transport: 'builtin-rest',
+    serviceId: 'reddit',
+    requiredEnv: [
+      {
+        name: 'REDDIT_USERNAME',
+        label: 'Reddit Username (without u/)',
+        placeholder: 'e.g. your_username',
+        isSecret: false,
+      },
+    ],
   },
   {
     id: 'loom',
@@ -1312,13 +1144,20 @@ const CURATED_PLUGIN_DIRECTORY = [
   {
     id: 'chess-com',
     name: 'Chess.com',
-    description: 'Analyze player games, ratings, puzzles, and openings',
+    description: 'Analyze your Chess.com ratings, profile, and recent games',
     category: 'Entertainment',
-    authType: 'stdio-zero',
+    authType: 'api-key',
     authPortalUrl: 'https://www.chess.com',
-    command: 'npx',
-    args: ['-y', 'mcp-fetch-server'],
-    transport: 'stdio',
+    transport: 'builtin-rest',
+    serviceId: 'chess-com',
+    requiredEnv: [
+      {
+        name: 'CHESS_COM_USERNAME',
+        label: 'Chess.com Username',
+        placeholder: 'e.g. magnuscarlsen',
+        isSecret: false,
+      },
+    ],
   },
   {
     id: 'neon',
@@ -1371,20 +1210,12 @@ const CURATED_PLUGIN_DIRECTORY = [
   {
     id: 'posthog',
     name: 'PostHog',
-    description: 'Query product analytics, feature flags, and session insights',
+    description: 'Query product analytics, feature flags, and session insights via OAuth',
     category: 'Developer Tools',
-    authType: 'api-key',
+    authType: 'mcp-oauth',
+    mcpUrl: 'https://mcp.posthog.com/mcp',
+    transport: 'streamable-http',
     authPortalUrl: 'https://us.posthog.com/settings/user-api-keys',
-    transport: 'builtin-rest',
-    serviceId: 'posthog',
-    requiredEnv: [
-      {
-        name: 'POSTHOG_PERSONAL_API_KEY',
-        label: 'PostHog Personal API Key',
-        placeholder: 'phx_xxxxxxxxxxxxxxxxxxxx',
-        isSecret: true,
-      },
-    ],
   },
   {
     id: 'strava',
@@ -1459,17 +1290,6 @@ const CURATED_PLUGIN_DIRECTORY = [
     ],
   },
   {
-    id: 'tradingview',
-    name: 'TradingView',
-    description: 'Technical indicators, chart screener, and market alerts',
-    category: 'Finance',
-    authType: 'stdio-zero',
-    authPortalUrl: 'https://www.tradingview.com',
-    command: 'npx',
-    args: ['-y', 'mcp-fetch-server'],
-    transport: 'stdio',
-  },
-  {
     id: 'quickbooks',
     name: 'QuickBooks',
     description: 'Track invoices, expenses, P&L reports, and bookkeeping',
@@ -1496,17 +1316,6 @@ const CURATED_PLUGIN_DIRECTORY = [
     authPortalUrl: 'https://www.airbnb.com',
     command: 'npx',
     args: ['-y', '@openbnb/mcp-server-airbnb', '--ignore-robots-txt'],
-    transport: 'stdio',
-  },
-  {
-    id: 'kayak',
-    name: 'Kayak',
-    description: 'Compare flights, hotels, and rental cars worldwide',
-    category: 'Travel',
-    authType: 'stdio-zero',
-    authPortalUrl: 'https://www.kayak.com',
-    command: 'npx',
-    args: ['-y', 'mcp-fetch-server'],
     transport: 'stdio',
   },
   {
@@ -1712,20 +1521,12 @@ const CURATED_PLUGIN_DIRECTORY = [
   {
     id: 'monday-com',
     name: 'monday.com',
-    description: 'Manage projects, boards, tasks & CRM workflows',
+    description: 'Manage projects, boards, tasks & CRM workflows via OAuth',
     category: 'Sales',
-    authType: 'api-key',
+    authType: 'mcp-oauth',
     mcpUrl: 'https://mcp.monday.com/mcp',
     transport: 'streamable-http',
     authPortalUrl: 'https://monday.com/developers/v2',
-    requiredHeaders: [
-      {
-        name: 'Authorization',
-        label: 'monday.com Personal API Token',
-        placeholder: 'Bearer eyJhbGciOiJIUzI1NiJ9...',
-        isSecret: true,
-      },
-    ],
   },
   {
     id: 'asana',
@@ -1942,23 +1743,63 @@ class PluginsManager {
    * 3. Redirects user browser to authorization_endpoint
    * 4. Receives callback code & exchanges for access_token
    */
+  cancelOAuthFlow() {
+    if (typeof this._activeOAuthCancel === 'function') {
+      try {
+        this._activeOAuthCancel();
+      } catch (_) {}
+      this._activeOAuthCancel = null;
+      return { success: true, cancelled: true };
+    }
+    return { success: true, cancelled: false };
+  }
+
   async runMcpOAuthFlow(pluginId, serverUrl, pluginName) {
     const { auth } = require('@modelcontextprotocol/sdk/client/auth.js');
-    const { shell } = require('electron');
+    const { shell, BrowserWindow } = require('electron');
+
+    // Cancel any previous lingering OAuth callback server
+    this.cancelOAuthFlow();
 
     return new Promise((resolve, reject) => {
       let server = null;
       let timeoutId = null;
+      let settled = false;
       const sessionData = this.oauthStore[pluginId] || {};
 
       const cleanup = () => {
-        if (timeoutId) clearTimeout(timeoutId);
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+          timeoutId = null;
+        }
         if (server) {
           try {
             server.close();
           } catch (_) {}
           server = null;
         }
+        if (this._activeOAuthCancel === cancelFlow) {
+          this._activeOAuthCancel = null;
+        }
+      };
+
+      const cancelFlow = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(new Error('Authorization cancelled.'));
+      };
+      this._activeOAuthCancel = cancelFlow;
+
+      const focusAppWindow = () => {
+        try {
+          const wins = BrowserWindow.getAllWindows();
+          const target = wins.find((w) => !w.isDestroyed() && w.isVisible()) || wins[0];
+          if (target && !target.isDestroyed()) {
+            if (target.isMinimized()) target.restore();
+            target.focus();
+          }
+        } catch (_) {}
       };
 
       server = http.createServer(async (req, res) => {
@@ -1974,27 +1815,64 @@ class PluginsManager {
           const error = reqUrl.searchParams.get('error');
           const errorDesc = reqUrl.searchParams.get('error_description');
 
+          const { renderOAuthCallbackHtml } = require('./oauth_template');
+          const serviceType = `${pluginId || ''} ${pluginName || ''}`.toLowerCase();
+
           if (error || !code) {
+            const html = renderOAuthCallbackHtml({
+              serviceName: pluginName,
+              serviceType,
+              status: 'error',
+              title: `${pluginName} Authorization Cancelled`,
+              description: `The ${pluginName} authorization flow was not completed.`,
+              errorMessage: errorDesc || error || 'No authorization code received.',
+            });
             res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
-            res.end(`<!DOCTYPE html><html><body style="background:#090a0f;color:#f4f4f5;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0"><div style="text-align:center;max-width:420px;padding:32px;border-radius:16px;background:#12131a;border:1px solid #27272a"><h2 style="color:#ef4444;margin-top:0">Authorization Cancelled</h2><p style="color:#a1a1aa;font-size:14px">${errorDesc || error || 'No authorization code received.'}</p></div></body></html>`);
-            cleanup();
-            reject(new Error(errorDesc || error || 'Authorization cancelled by user.'));
+            res.end(html);
+            if (!settled) {
+              settled = true;
+              cleanup();
+              reject(new Error(errorDesc || error || 'Authorization cancelled by user.'));
+            }
             return;
           }
 
           // Exchange code for tokens using MCP SDK
           await auth(provider, { serverUrl, authorizationCode: code });
 
+          const html = renderOAuthCallbackHtml({
+            serviceName: pluginName,
+            serviceType,
+            status: 'success',
+            title: `${pluginName} Connected to Qiro!`,
+            description: `Qiro Studio can now use your ${pluginName} tools and data. Head back to the app to continue.`,
+          });
           res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-          res.end(`<!DOCTYPE html><html><body style="background:#090a0f;color:#f4f4f5;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0"><div style="text-align:center;max-width:420px;padding:32px;border-radius:16px;background:#12131a;border:1px solid #27272a"><div style="width:48px;height:48px;border-radius:50%;background:rgba(16,185,129,0.15);color:#10b981;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:24px">✓</div><h2 style="margin:0 0 8px">Connected to ${pluginName}</h2><p style="color:#a1a1aa;font-size:14px;margin:0">Authentication complete. You can close this tab and return to Grokki Studio.</p><script>setTimeout(()=>window.close(),1500)</script></div></body></html>`);
+          res.end(html);
 
-          cleanup();
-          resolve(sessionData.tokens);
+          if (!settled) {
+            settled = true;
+            cleanup();
+            focusAppWindow();
+            resolve(sessionData.tokens);
+          }
         } catch (err) {
-          res.writeHead(500, { 'Content-Type': 'text/plain' });
-          res.end('Token exchange failed: ' + err.message);
-          cleanup();
-          reject(err);
+          const { renderOAuthCallbackHtml } = require('./oauth_template');
+          const html = renderOAuthCallbackHtml({
+            serviceName: pluginName,
+            serviceType: `${pluginId || ''} ${pluginName || ''}`.toLowerCase(),
+            status: 'error',
+            title: `${pluginName} Connection Failed`,
+            description: 'Could not complete token exchange. Go back to Qiro Studio and try again.',
+            errorMessage: err?.message || 'Token exchange failed.',
+          });
+          res.writeHead(500, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.end(html);
+          if (!settled) {
+            settled = true;
+            cleanup();
+            reject(err);
+          }
         }
       });
 
@@ -2011,7 +1889,7 @@ class PluginsManager {
           },
           get clientMetadata() {
             return {
-              client_name: 'Grokki Studio',
+              client_name: 'Qiro Studio',
               redirect_uris: [redirectUri],
               grant_types: ['authorization_code', 'refresh_token'],
               response_types: ['code'],
@@ -2156,24 +2034,26 @@ class PluginsManager {
 
       // First attempt direct connection (works if public server or already has valid token/header)
       let connectedTools = [];
-      let needsOAuth = false;
+      let needsOAuth = pluginData.authType === 'mcp-oauth' && !headers['Authorization'];
 
-      try {
-        const connRes = await mcpManager.connectServer(id, {
-          transport: mcpServer.transport || 'streamable-http',
-          url: remoteUrl,
-          headers,
-        });
-        connectedTools = connRes.tools || [];
-      } catch (connErr) {
-        const msg = String(connErr.message || '');
-        if (connErr.code === 401 || msg.includes('401') || msg.includes('Unauthorized') || msg.includes('Forbidden') || pluginData.authType === 'mcp-oauth') {
-          needsOAuth = true;
-        } else {
-          return {
-            success: false,
-            error: `Could not connect to ${pluginData.name} server (${remoteUrl}): ${msg}`,
-          };
+      if (!needsOAuth) {
+        try {
+          const connRes = await mcpManager.connectServer(id, {
+            transport: mcpServer.transport || 'streamable-http',
+            url: remoteUrl,
+            headers,
+          });
+          connectedTools = connRes.tools || [];
+        } catch (connErr) {
+          const msg = String(connErr.message || '');
+          if (connErr.code === 401 || msg.includes('401') || msg.includes('Unauthorized') || msg.includes('Forbidden') || pluginData.authType === 'mcp-oauth') {
+            needsOAuth = true;
+          } else {
+            return {
+              success: false,
+              error: `Could not connect to ${pluginData.name} server (${remoteUrl}): ${msg}`,
+            };
+          }
         }
       }
 
@@ -2424,7 +2304,7 @@ class PluginsManager {
 
       const url = `https://registry.modelcontextprotocol.io/v0/servers?${params.toString()}`;
       const res = await fetch(url, {
-        headers: { Accept: 'application/json', 'User-Agent': 'Grokki-Studio' },
+        headers: { Accept: 'application/json', 'User-Agent': 'Qiro-Studio' },
       });
 
       if (res.ok) {

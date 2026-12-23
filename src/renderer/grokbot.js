@@ -1,5 +1,5 @@
 /**
- * Grokki - The Animated Cute Companion
+ * Qiro - The Animated Cute Companion
  * Features:
  * - Jelly spring physics (squash & stretch on clicks and jumps)
  * - Hyper-expressive eye motions: curious head tilts, saccades, micro-twitches, winks
@@ -75,7 +75,7 @@ class Grokbot {
     });
   }
 
-  // Cute reaction when clicking or poking Grokki
+  // Cute reaction when clicking or poking Qiro
   poke() {
     if (this.sound) this.sound.playPoke();
     if (this.orb && typeof this.orb.pulse === 'function') {

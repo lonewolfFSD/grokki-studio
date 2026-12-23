@@ -23,7 +23,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('[Grokki Studio ErrorBoundary caught error]:', error, errorInfo);
+    console.error('[Qiro Studio ErrorBoundary caught error]:', error, errorInfo);
   }
 
   public render() {
@@ -37,7 +37,7 @@ export class ErrorBoundary extends Component<Props, State> {
             Something went wrong in {this.props.fallbackTabName || 'this section'}
           </h3>
           <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md mb-6 leading-relaxed">
-            {this.state.error?.message || 'An unexpected rendering error occurred. The rest of Grokki Studio is still operational.'}
+            {this.state.error?.message || 'An unexpected rendering error occurred. The rest of Qiro Studio is still operational.'}
           </p>
           <button
             type="button"

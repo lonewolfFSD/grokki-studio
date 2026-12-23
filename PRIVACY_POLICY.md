@@ -1,15 +1,15 @@
-# Privacy Policy for Grokki Studio
+# Privacy Policy for Qiro Studio
 
 **Last Updated:** October 22, 2026  
 **Effective Date:** October 22, 2026
 
-Your privacy and digital sovereignty are foundational principles of **Grokki Studio** ("Grokki", "Software", "we", "us", or "our"). This Privacy Policy describes how Grokki Studio handles data, credentials, and information when you use our Windows desktop application.
+Your privacy and digital sovereignty are foundational principles of **Qiro Studio** ("Qiro", "Software", "we", "us", or "our"). This Privacy Policy describes how Qiro Studio handles data, credentials, and information when you use our Windows desktop application.
 
 ---
 
 ## 1. Core Privacy Philosophy: Local-First & Zero Surveillance
 
-Grokki Studio is built as a **local-first desktop application**:
+Qiro Studio is built as a **local-first desktop application**:
 - **No Central Tracking Servers**: We do not operate remote telemetry collectors, ad networks, tracking pixels, or user activity surveillance servers.
 - **No Data Harvesting**: We do not collect, aggregate, or sell your personal data, chat histories, code snippets, or system usage patterns.
 - **User Ownership**: Your configuration, conversations, integrations, and workspace notes reside directly on your local device.
@@ -18,9 +18,9 @@ Grokki Studio is built as a **local-first desktop application**:
 
 ## 2. What Information We Do NOT Collect
 
-To be clear on what Grokki Studio does **not** do:
+To be clear on what Qiro Studio does **not** do:
 - We do **not** record, capture, or transmit keystrokes outside of user-directed prompt inputs.
-- We do **not** stream continuous background video or screen recordings to any remote Grokki servers.
+- We do **not** stream continuous background video or screen recordings to any remote Qiro servers.
 - We do **not** log or store your third-party API keys on external servers.
 - We do **not** monetize personal data or run user-profiling algorithms.
 
@@ -68,7 +68,7 @@ You maintain complete sovereignty over your data:
 
 1. **Delete Conversations**: Click the *Clear All Conversations* button in Studio Settings to permanently erase all locally stored chat histories.
 2. **Remove Integrations**: Disconnect Google Workspace, clear Notion tokens, or delete API keys from the settings UI at any time.
-3. **Uninstalling**: Uninstalling Grokki Studio and removing the `%APPDATA%\grokki-studio` directory completely removes all local preferences, database caches, and logs from your machine.
+3. **Uninstalling**: Uninstalling Qiro Studio and removing the `%APPDATA%\Qiro Studio` directory completely removes all local preferences, database caches, and logs from your machine.
 
 ---
 
@@ -77,13 +77,13 @@ You maintain complete sovereignty over your data:
 We take multiple architectural precautions to protect your local environment:
 - **Electron Security**: Node integration is disabled in untrusted renderer contexts, context isolation is enforced, and web security is active.
 - **HTTPS Only**: All outgoing API requests to third-party model providers and OAuth services strictly utilize encrypted TLS/HTTPS connections.
-- **Zero Third-Party Ad Scripts**: Grokki Studio contains no third-party web trackers, advertising SDKs, or analytics beacons.
+- **Zero Third-Party Ad Scripts**: Qiro Studio contains no third-party web trackers, advertising SDKs, or analytics beacons.
 
 ---
 
 ## 7. Children's Privacy
 
-Grokki Studio is not intended for use by children under the age of 13. We do not knowingly collect or solicit personal data from children.
+Qiro Studio is not intended for use by children under the age of 13. We do not knowingly collect or solicit personal data from children.
 
 ---
 
@@ -96,5 +96,5 @@ We may update this Privacy Policy periodically to reflect new software capabilit
 ## 9. Contact & Inquiries
 
 For questions or security concerns regarding this Privacy Policy:
-- **Security & Privacy Reports**: Open an issue on our GitHub repository: [https://github.com/lonewolfFSD/grokki-studio/issues](https://github.com/lonewolfFSD/grokki-studio/issues)
-- **Community Discussions**: [https://github.com/lonewolfFSD/grokki-studio/discussions](https://github.com/lonewolfFSD/grokki-studio/discussions)
+- **Security & Privacy Reports**: Open an issue on our GitHub repository: [https://github.com/lonewolfFSD/qiro-studio/issues](https://github.com/lonewolfFSD/qiro-studio/issues)
+- **Community Discussions**: [https://github.com/lonewolfFSD/qiro-studio/discussions](https://github.com/lonewolfFSD/qiro-studio/discussions)

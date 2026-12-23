@@ -340,7 +340,7 @@ CRITICAL GROUNDING & PRESENTATION INSTRUCTIONS:
      | TIME / DAY | CONDITION | TEMPERATURE | CHANCE OF RAIN | WIND SPEED |
    - Use standard condition names (e.g. "Sunny", "Partly Cloudy", "Patchy Rain", "Heavy Rain", "Thunderstorm", "Clear").
    - Include clear values for temperature (e.g. "29 °C"), chance of rain (e.g. "40%"), and wind speed (e.g. "12 km/h").
-   - This empowers Grokki's visual weather engine to render an interactive horizontal forecast carousel with weather icons for the user.
+   - This empowers Qiro's visual weather engine to render an interactive horizontal forecast carousel with weather icons for the user.
 6. UNIVERSITY & ACADEMIC COURSE OFFERINGS:
    - When answering queries about courses, programs, degrees, or departments offered by a university:
    - Organize the complete curriculum breakdown into a comprehensive Markdown table with standard columns:

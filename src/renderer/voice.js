@@ -1,5 +1,5 @@
 /**
- * Voice Engine for Grokki
+ * Voice Engine for Qiro
  * - Native MediaRecorder capture for multi-modal Gemini AI
  * - Zero WebSpeech upload errors (no chunked data pipe failures)
  * - Real-time Audio Level visualizer for Grokbot character

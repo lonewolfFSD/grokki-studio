@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { Minus, X, RefreshCw, RotateCcw, Check, Square } from 'lucide-react';
 import WarmTooltip, { WarmTooltipGroup } from './WarmTooltip';
 
@@ -41,9 +41,22 @@ export const Header = React.memo<HeaderProps>(({
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [appVersion, setAppVersion] = useState<string>('1.54.2');
 
-  React.useEffect(() => {
+  const appVersionRef = useRef<string>('1.54.2');
+  const updateStateRef = useRef<'idle' | 'checking' | 'downloading' | 'ready' | 'up-to-date'>('idle');
+  const isUpdateBusyRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    updateStateRef.current = updateState;
+  }, [updateState]);
+
+  useEffect(() => {
     if (window.jarvisAPI?.getAppVersion) {
-      window.jarvisAPI.getAppVersion().then(v => { if (v) setAppVersion(v); }).catch(() => {});
+      window.jarvisAPI.getAppVersion().then((v) => {
+        if (v) {
+          setAppVersion(v);
+          appVersionRef.current = v;
+        }
+      }).catch(() => {});
     }
     if (window.jarvisAPI?.onUpdateDownloadProgress) {
       const unsub = window.jarvisAPI.onUpdateDownloadProgress((prog: any) => {
@@ -53,38 +66,22 @@ export const Header = React.memo<HeaderProps>(({
     }
   }, []);
 
-  const handleCheckOrRestart = async (e: React.MouseEvent) => {
-    // If update is ready, click triggers restart to update
-    if (updateState === 'ready') {
-      try {
-        if (window.jarvisAPI?.restartAndInstallUpdate) {
-          window.jarvisAPI.restartAndInstallUpdate(updateInfo);
-        } else {
-          window.location.reload();
-        }
-      } catch (e) {
-        window.location.reload();
-      }
-      return;
+  const runUpdateCheck = useCallback(async (silent = false) => {
+    // Skip if already checking, downloading, or an update is already ready to install
+    if (isUpdateBusyRef.current) return;
+    if (updateStateRef.current === 'downloading' || updateStateRef.current === 'ready') return;
+
+    isUpdateBusyRef.current = true;
+    const currentVersion = appVersionRef.current;
+
+    if (!silent) {
+      setUpdateState('checking');
+      setToastMsg('Checking qiro-studio releases...');
     }
 
-    if (updateState === 'checking') return;
-
-    // Alt+Click shortcut to preview the wide "Restart to update" button
-    if (e.altKey) {
-      setUpdateState('ready');
-      setUpdateInfo({ latestVersion: 'v2.6.0' });
-      setToastMsg('Update v2.6.0 ready to apply');
-      setTimeout(() => setToastMsg(null), 3500);
-      return;
-    }
-
-    setUpdateState('checking');
-    setToastMsg('Checking grokki-studio releases...');
-
-    // Safety timeout: ensure checking spinner never runs longer than 4.5 seconds under any circumstance
+    // Safety timeout: ensure checking never hangs longer than 5 seconds
     const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('Update check timeout')), 4500)
+      setTimeout(() => reject(new Error('Update check timeout')), 5000)
     );
 
     try {
@@ -99,13 +96,12 @@ export const Header = React.memo<HeaderProps>(({
           ]);
         }
       } catch (ipcErr: any) {
-        console.warn('IPC check error/timeout, using direct fetch:', ipcErr);
+        if (!silent) console.warn('IPC check error/timeout, using direct fetch:', ipcErr);
       }
 
       // 2. Direct renderer fallback if IPC was not registered yet in running main process
       if (!result || result.error) {
-        const repo = 'lonewolfFSD/grokki-studio';
-        const currentVersion = appVersion;
+        const repo = 'lonewolfFSD/qiro-studio';
         try {
           const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
             signal: AbortSignal.timeout(3500),
@@ -117,12 +113,18 @@ export const Header = React.memo<HeaderProps>(({
               const latestTag = data.tag_name;
               const isNewer = compareSemverLocal(latestTag, currentVersion) > 0;
               if (isNewer) {
+                const asset = data.assets?.find((a: any) =>
+                  a.name?.endsWith('.exe') || a.name?.endsWith('.msi')
+                ) || data.assets?.[0];
                 result = {
                   updateAvailable: true,
                   latestVersion: latestTag,
                   currentVersion,
                   releasesUrl: `https://github.com/${repo}/releases`,
-                  downloadUrl: data.assets?.[0]?.browser_download_url || data.html_url,
+                  downloadUrl: asset?.browser_download_url || data.html_url,
+                  assetId: asset?.id,
+                  fileName: asset?.name,
+                  assetSize: asset?.size,
                 };
               }
             }
@@ -142,7 +144,7 @@ export const Header = React.memo<HeaderProps>(({
           setUpdateState('ready');
           setUpdateInfo(result);
           setToastMsg(`Update ${result.latestVersion || ''} ready to install!`);
-          setTimeout(() => setToastMsg(null), 3500);
+          setTimeout(() => setToastMsg(null), 4000);
         } else if (window.jarvisAPI?.downloadUpdate) {
           setUpdateState('downloading');
           setToastMsg(`Downloading update ${result.latestVersion || ''} (0%)...`);
@@ -160,6 +162,7 @@ export const Header = React.memo<HeaderProps>(({
                 downloadedPath: dlRes.downloadedPath,
               });
               setToastMsg(`Update ${result.latestVersion || ''} ready! Click Restart & Install.`);
+              setTimeout(() => setToastMsg(null), 5000);
             } else {
               setUpdateState('ready');
               setUpdateInfo(result);
@@ -176,22 +179,77 @@ export const Header = React.memo<HeaderProps>(({
           setToastMsg(`Update ${result.latestVersion || ''} available!`);
           setTimeout(() => setToastMsg(null), 3500);
         }
-      } else {
+      } else if (!silent) {
         setUpdateState('up-to-date');
-        setToastMsg(result?.message || `You're on the latest version (v${appVersion}).`);
+        setToastMsg(result?.message || `You're on the latest version (v${currentVersion}).`);
         setTimeout(() => {
           setUpdateState('idle');
           setToastMsg(null);
         }, 3000);
       }
     } catch (err: any) {
-      setUpdateState('up-to-date');
-      setToastMsg(`You're on the latest version (v${appVersion}).`);
-      setTimeout(() => {
-        setUpdateState('idle');
-        setToastMsg(null);
-      }, 3000);
+      if (!silent) {
+        setUpdateState('up-to-date');
+        setToastMsg(`You're on the latest version (v${currentVersion}).`);
+        setTimeout(() => {
+          setUpdateState('idle');
+          setToastMsg(null);
+        }, 3000);
+      }
+    } finally {
+      isUpdateBusyRef.current = false;
     }
+  }, []);
+
+  // Auto-detect updates on startup (after 5s), every 30 minutes, and when reconnecting online
+  useEffect(() => {
+    const startupTimer = setTimeout(() => {
+      runUpdateCheck(true);
+    }, 5000);
+
+    const intervalId = setInterval(() => {
+      runUpdateCheck(true);
+    }, 30 * 60 * 1000);
+
+    const handleOnline = () => {
+      runUpdateCheck(true);
+    };
+    window.addEventListener('online', handleOnline);
+
+    return () => {
+      clearTimeout(startupTimer);
+      clearInterval(intervalId);
+      window.removeEventListener('online', handleOnline);
+    };
+  }, [runUpdateCheck]);
+
+  const handleCheckOrRestart = async (e: React.MouseEvent) => {
+    // If update is ready, click triggers restart to update
+    if (updateState === 'ready') {
+      try {
+        if (window.jarvisAPI?.restartAndInstallUpdate) {
+          window.jarvisAPI.restartAndInstallUpdate(updateInfo);
+        } else {
+          window.location.reload();
+        }
+      } catch (e) {
+        window.location.reload();
+      }
+      return;
+    }
+
+    if (updateState === 'checking' || updateState === 'downloading') return;
+
+    // Alt+Click shortcut to preview the wide "Restart to update" button
+    if (e.altKey) {
+      setUpdateState('ready');
+      setUpdateInfo({ latestVersion: 'v2.6.0' });
+      setToastMsg('Update v2.6.0 ready to apply');
+      setTimeout(() => setToastMsg(null), 3500);
+      return;
+    }
+
+    await runUpdateCheck(false);
   };
 
   return (

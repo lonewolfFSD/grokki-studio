@@ -510,13 +510,13 @@ class AcademicPortalManager {
     return cache;
   }
 
-  // Text summary helper for Grokki AI responses
+  // Text summary helper for Qiro AI responses
   getSummaryForAI() {
     const cache = this.getCachedData();
     if (!cache) {
       const status = this.getStatus();
       if (!status.linked) {
-        return 'Your university portal is not linked yet. You can link it in Grokki Studio Settings under "University Portal" (currently supporting Assam Don Bosco University).';
+        return 'Your university portal is not linked yet. You can link it in Qiro Studio Settings under "University Portal" (currently supporting Assam Don Bosco University).';
       }
       return 'Your university portal (Assam Don Bosco University) is linked, but no attendance data has been synced yet. Tap "Sync Now" in Settings to fetch your records!';
     }

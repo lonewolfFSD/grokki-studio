@@ -721,7 +721,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     >
       
 
-      {/* Full-Screen Crisp Threads Shader Background (Grokki Blue) */}
+      {/* Full-Screen Crisp Threads Shader Background (Qiro Blue) */}
       <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
         <Threads
           color="#3b82f6"
@@ -758,7 +758,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           />
           <img
             src={grokkiLogo}
-            alt="Grokki"
+            alt="Qiro"
             className="relative w-14 h-14 object-contain"
             draggable={false}
           />
@@ -779,7 +779,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 className="flex flex-col items-center w-full"
               >
                 <h1 className="text-2xl sm:text-[28px] font-semibold tracking-[-0.025em] text-white text-center">
-                  Welcome to Grokki Studio
+                  Welcome to Qiro Studio
                 </h1>
                 <p className="text-[13px] text-neutral-400 text-center mt-1.5 mb-7 max-w-sm">
                   Set your name, preferred nickname, and profile icon.
@@ -917,7 +917,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' && isProfileValid) goNext();
                           }}
-                          placeholder="How Grokki should address you"
+                          placeholder="How Qiro should address you"
                           required
                           className="w-full bg-transparent text-sm font-medium text-white placeholder-neutral-600 focus:outline-none mt-0.5"
                         />
@@ -949,7 +949,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   Choose your appearance
                 </h1>
                 <p className="text-[13px] text-neutral-400 text-center mt-1.5 mb-7 max-w-sm">
-                  Select your preferred interface mode for Grokki Studio.
+                  Select your preferred interface mode for Qiro Studio.
                 </p>
 
                 <div className="w-full grid grid-cols-2 gap-3">
@@ -1458,7 +1458,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   You&apos;re all set
                 </h1>
                 <p className="text-[13px] text-neutral-400 text-center mt-1.5 mb-7 max-w-sm">
-                  Grokki Studio is personalized and ready to go.
+                  Qiro Studio is personalized and ready to go.
                 </p>
 
                 <div className="w-full flex flex-col gap-2.5">

@@ -32,12 +32,12 @@ function loadEnv() {
 
     // 5. Standard user profile & AppData locations
     process.env.APPDATA ? path.join(process.env.APPDATA, 'grokki-studio', '.env') : null,
-    process.env.APPDATA ? path.join(process.env.APPDATA, 'Grokki Studio', '.env') : null,
+    process.env.APPDATA ? path.join(process.env.APPDATA, 'Qiro Studio', '.env') : null,
     process.env.USERPROFILE ? path.join(process.env.USERPROFILE, '.grokki', '.env') : null,
 
     // 6. Project source directory on local machine
-    'E:\\Grokki Studio\\.env',
-    'E:\\Grokki Studio\\data\\.env',
+    'E:\\Qiro Studio\\.env',
+    'E:\\Qiro Studio\\data\\.env',
   ].filter(Boolean);
 
   let loadedPath = null;
@@ -81,7 +81,7 @@ function recoverEnvFromCredentialFiles(userDataDir) {
       path.resolve(__dirname, '../../data/google_credentials.json'),
       path.resolve(__dirname, '../../../data/google_credentials.json'),
       process.resourcesPath ? path.join(process.resourcesPath, 'data', 'google_credentials.json') : null,
-      'E:\\Grokki Studio\\data\\google_credentials.json',
+      'E:\\Qiro Studio\\data\\google_credentials.json',
     ].filter(Boolean);
 
     for (const f of candidateFiles) {
@@ -107,7 +107,7 @@ function recoverEnvFromCredentialFiles(userDataDir) {
       path.resolve(__dirname, '../../data/github_credentials.json'),
       path.resolve(__dirname, '../../../data/github_credentials.json'),
       process.resourcesPath ? path.join(process.resourcesPath, 'data', 'github_credentials.json') : null,
-      'E:\\Grokki Studio\\data\\github_credentials.json',
+      'E:\\Qiro Studio\\data\\github_credentials.json',
     ].filter(Boolean);
 
     for (const f of candidateFiles) {
@@ -132,7 +132,7 @@ function recoverEnvFromCredentialFiles(userDataDir) {
       path.resolve(__dirname, '../../data/notion_credentials.json'),
       path.resolve(__dirname, '../../../data/notion_credentials.json'),
       process.resourcesPath ? path.join(process.resourcesPath, 'data', 'notion_credentials.json') : null,
-      'E:\\Grokki Studio\\data\\notion_credentials.json',
+      'E:\\Qiro Studio\\data\\notion_credentials.json',
     ].filter(Boolean);
 
     for (const f of candidateFiles) {

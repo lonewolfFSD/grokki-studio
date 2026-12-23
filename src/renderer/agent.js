@@ -28,7 +28,7 @@ class GrokkiAgent {
       const local = await this.executeLocalFallback(goal);
       if (local.handled) return local;
       return {
-        reply: 'Grokki API connection is initializing. Please try again.',
+        reply: 'Qiro API connection is initializing. Please try again.',
         actionsExecuted: [],
       };
     }
@@ -120,7 +120,7 @@ class GrokkiAgent {
         api.connectGoogle();
         return {
           handled: true,
-          reply: 'Opened Google Sign-In in your default browser. Please select your account and grant permissions to connect Grokki!',
+          reply: 'Opened Google Sign-In in your default browser. Please select your account and grant permissions to connect Qiro!',
           actionsExecuted: [{ type: 'connect_google' }],
         };
       }

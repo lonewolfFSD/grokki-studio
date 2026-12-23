@@ -66,13 +66,13 @@ export const NotificationsTab: React.FC<NotificationsTabProps> = ({ config, onCh
   const handleTestNotification = () => {
     if (typeof Notification !== 'undefined') {
       if (Notification.permission === 'granted') {
-        new Notification('Grokki Studio', {
+        new Notification('Qiro Studio', {
           body: 'Notifications are active and ready.',
         });
       } else if (Notification.permission !== 'denied') {
         Notification.requestPermission().then((perm) => {
           if (perm === 'granted') {
-            new Notification('Grokki Studio', {
+            new Notification('Qiro Studio', {
               body: 'Notifications are active and ready.',
             });
           }

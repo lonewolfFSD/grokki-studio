@@ -1,6 +1,6 @@
 /**
  * Mini-Grokki Screen Worker Cursor
- * A miniature flying Grokki companion that traverses the user's screen,
+ * A miniature flying Qiro companion that traverses the user's screen,
  * clicks on targets with animated ripple rings and sound,
  * and executes real automated typing!
  */

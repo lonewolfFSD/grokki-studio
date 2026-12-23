@@ -1,5 +1,5 @@
 /**
- * Grokki Sound Synthesizer
+ * Qiro Sound Synthesizer
  * Uses Web Audio API to generate Apple-grade, organic procedural sound effects:
  * - Bubble squeaks on click/poke
  * - Glass chimes on summon & dismiss
@@ -26,7 +26,7 @@ class SoundEngine {
     }
   }
 
-  // Cute bubble squeak when clicking or poking Grokki
+  // Cute bubble squeak when clicking or poking Qiro
   playPoke() {
     if (!this.enabled) return;
     this.init();

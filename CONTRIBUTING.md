@@ -1,6 +1,6 @@
-# Contributing to Grokki Studio
+# Contributing to Qiro Studio
 
-Thank you for considering contributing to Grokki Studio! We appreciate your interest in making this project better.
+Thank you for considering contributing to Qiro Studio! We appreciate your interest in making this project better.
 
 To ensure a smooth collaboration and maintain high quality across desktop runtime, native OS automation, and the user interface, please read the following guidelines before getting started.
 
@@ -49,12 +49,12 @@ Any pull requests that fail to meet these requirements or break existing OS auto
 
 ## Architecture & Code Standards
 
-Grokki Studio operates as a hybrid architecture combining an Electron desktop shell, native Windows OS automation scripts, and a modern React interface. Please follow these domain standards:
+Qiro Studio operates as a hybrid architecture combining an Electron desktop shell, native Windows OS automation scripts, and a modern React interface. Please follow these domain standards:
 
 ### Electron Main Process (`src/main/`)
 * **IPC Isolation**: All communication between the frontend and Node.js runtime must go through secure `ipcMain.handle` and `ipcRenderer.invoke` channels. Never expose raw Node.js or `child_process` primitives directly to the renderer.
 * **Process Safety**: Native system calls (PowerShell, keyboard/mouse automation, screen capture) must have timeouts and error boundaries to prevent hanging the main process.
-* **Configuration Persistence**: Any user preference changes must be validated against `JarvisConfig` and safely persisted in `%APPDATA%\data\jarvis-config.json`.
+* **Configuration Persistence**: Any user preference changes must be validated against `JarvisConfig` and safely persisted in `%APPDATA%\Qiro Studio\jarvis-config.json`.
 
 ### Preload Bridge (`src/preload/`)
 * Keep the context bridge strictly typed in `src/preload/preload.js` and mirrored in `src/web/types/jarvis.d.ts`.
@@ -75,8 +75,8 @@ Grokki Studio operates as a hybrid architecture combining an Electron desktop sh
 
 ```bash
 # Clone your fork
-git clone https://github.com/<your-username>/grokki-studio.git
-cd grokki-studio
+git clone https://github.com/<your-username>/qiro-studio.git
+cd qiro-studio
 
 # Install dependencies
 npm install
@@ -93,13 +93,13 @@ npm run build
 ## Community Guidelines
 
 * **Respect & Collaboration**: Please remain constructive, polite, and respectful in all issues, pull requests, and discussions.
-* **Licensing**: All contributions fall under the project's Non-Commercial License. Ensure that any code or assets you contribute do not violate third-party licenses or proprietary terms.
+* **Licensing**: All contributions fall under the project's license (`LICENSE.md`). Ensure that any code or assets you contribute do not violate third-party licenses or proprietary terms.
 
 ---
 
 ## Conclusion
 
-We appreciate your interest in contributing to Grokki Studio! By following these guidelines, you help us keep the runtime stable, responsive, and secure for everyone.
+We appreciate your interest in contributing to Qiro Studio! By following these guidelines, you help us keep the runtime stable, responsive, and secure for everyone.
 
 If you have questions or need assistance, feel free to open a discussion or ask in the issue tracker.
 

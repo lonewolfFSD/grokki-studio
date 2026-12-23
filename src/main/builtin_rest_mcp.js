@@ -1,5 +1,5 @@
 /**
- * Built-in Native REST MCP Bridge for Grokki Studio
+ * Built-in Native REST MCP Bridge for Qiro Studio
  * Provides instant, zero-dependency, Windows-safe API key verification and MCP tool execution
  * for services that don't require external uvx/npx binaries (e.g. ElevenLabs, OpenAI, Discord, etc.).
  */
@@ -247,6 +247,93 @@ const SERVICE_PROFILES = {
       },
     ],
   },
+
+  'chess-com': {
+    name: 'Chess.com',
+    baseUrl: 'https://api.chess.com/pub',
+    envKey: 'CHESS_COM_USERNAME',
+    isChessCom: true,
+    authHeader: () => ({ 'User-Agent': 'QiroStudio/1.0 (https://qiro.studio)' }),
+    tools: [
+      {
+        name: 'get_player_profile',
+        description: 'Get Chess.com player profile (title, followers, country, status). Defaults to the connected player username.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            username: { type: 'string', description: 'Optional Chess.com username (defaults to connected account)' },
+          },
+        },
+      },
+      {
+        name: 'get_player_stats',
+        description: 'Get Chess.com ratings and win/loss/draw stats across Rapid, Blitz, Bullet, Daily, and Tactics.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            username: { type: 'string', description: 'Optional Chess.com username (defaults to connected account)' },
+          },
+        },
+      },
+      {
+        name: 'get_recent_games',
+        description: 'Fetch recent Chess.com games (opponents, ratings, openings, results, PGN) from the latest monthly archive.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            username: { type: 'string', description: 'Optional Chess.com username (defaults to connected account)' },
+            limit: { type: 'number', description: 'Max number of recent games to return (default 10, max 25)' },
+          },
+        },
+      },
+    ],
+  },
+
+  reddit: {
+    name: 'Reddit',
+    baseUrl: 'https://www.reddit.com',
+    envKey: 'REDDIT_USERNAME',
+    isReddit: true,
+    authHeader: () => ({ 'User-Agent': 'GrokkiStudio/1.0' }),
+    tools: [
+      {
+        name: 'get_user_profile',
+        description: 'Get Reddit user karma, cake day, and recent posts. Defaults to the connected Reddit username.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            username: { type: 'string', description: 'Optional Reddit username without u/ (defaults to connected account)' },
+          },
+        },
+      },
+      {
+        name: 'get_subreddit_posts',
+        description: 'List hot, new, or top posts from a subreddit.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            subreddit: { type: 'string', description: 'Subreddit name without r/ (e.g. programming)' },
+            sort: { type: 'string', enum: ['hot', 'new', 'top', 'rising'] },
+            limit: { type: 'number', description: 'Number of posts (default 10, max 25)' },
+          },
+          required: ['subreddit'],
+        },
+      },
+      {
+        name: 'search_reddit',
+        description: 'Search Reddit posts across all of Reddit or within a specific subreddit.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            query: { type: 'string', description: 'Search query' },
+            subreddit: { type: 'string', description: 'Optional subreddit to restrict search to' },
+            limit: { type: 'number', description: 'Max results (default 10, max 25)' },
+          },
+          required: ['query'],
+        },
+      },
+    ],
+  },
 };
 
 function getPrimaryCredential(env = {}, preferredKey) {
@@ -270,7 +357,31 @@ async function createBuiltinRestClient(serverId, srvConfig = {}) {
   }
 
   // Real live credential verification when verifyPath is configured
-  if (profile?.isTelegram) {
+  if (profile?.isChessCom) {
+    const cleanUser = token.replace(/^@/, '').trim().toLowerCase();
+    const res = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(cleanUser)}`, {
+      headers: { Accept: 'application/json', 'User-Agent': 'QiroStudio/1.0 (https://qiro.studio)' },
+    });
+    if (!res.ok) {
+      throw new Error(
+        res.status === 404
+          ? `Chess.com player "${cleanUser}" not found. Check your username and try again.`
+          : `Could not verify Chess.com account (HTTP ${res.status}).`
+      );
+    }
+  } else if (profile?.isReddit) {
+    const cleanUser = token.replace(/^u\//i, '').replace(/^@/, '').trim();
+    const res = await fetch(`https://www.reddit.com/user/${encodeURIComponent(cleanUser)}/about.json`, {
+      headers: { Accept: 'application/json', 'User-Agent': 'GrokkiStudio/1.0' },
+    });
+    if (!res.ok) {
+      throw new Error(
+        res.status === 404
+          ? `Reddit user "u/${cleanUser}" not found. Check your username and try again.`
+          : `Could not verify Reddit user (HTTP ${res.status}).`
+      );
+    }
+  } else if (profile?.isTelegram) {
     const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/getMe`);
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) {
@@ -444,6 +555,111 @@ async function createBuiltinRestClient(serverId, srvConfig = {}) {
       if (serviceKey === 'discord' && name === 'get_current_user') {
         const r = await fetch(`${baseUrl}/users/@me`, { headers });
         return { content: [{ type: 'text', text: await r.text() }], isError: !r.ok };
+      }
+
+      // Chess.com real Published-Data API handlers
+      if (serviceKey === 'chess-com') {
+        const player = String(args.username || token || '').replace(/^@/, '').trim().toLowerCase();
+        if (!player) {
+          return { content: [{ type: 'text', text: 'Chess.com username is required.' }], isError: true };
+        }
+        if (name === 'get_player_profile') {
+          const r = await fetch(`${baseUrl}/player/${encodeURIComponent(player)}`, { headers });
+          return { content: [{ type: 'text', text: await r.text() }], isError: !r.ok };
+        }
+        if (name === 'get_player_stats') {
+          const r = await fetch(`${baseUrl}/player/${encodeURIComponent(player)}/stats`, { headers });
+          return { content: [{ type: 'text', text: await r.text() }], isError: !r.ok };
+        }
+        if (name === 'get_recent_games') {
+          const limit = Math.min(25, Math.max(1, Number(args.limit) || 10));
+          const archRes = await fetch(`${baseUrl}/player/${encodeURIComponent(player)}/games/archives`, { headers });
+          if (!archRes.ok) {
+            return { content: [{ type: 'text', text: `Chess.com archives error: HTTP ${archRes.status}` }], isError: true };
+          }
+          const archData = await archRes.json().catch(() => ({}));
+          const archives = Array.isArray(archData.archives) ? archData.archives : [];
+          if (archives.length === 0) {
+            return { content: [{ type: 'text', text: `No game archives found for ${player}.` }] };
+          }
+          const latestUrl = archives[archives.length - 1];
+          const gamesRes = await fetch(latestUrl, { headers });
+          const gamesData = await gamesRes.json().catch(() => ({}));
+          const games = (Array.isArray(gamesData.games) ? gamesData.games : []).slice(-limit).reverse().map((g) => ({
+            url: g.url,
+            time_class: g.time_class,
+            time_control: g.time_control,
+            rated: g.rated,
+            end_time: g.end_time ? new Date(g.end_time * 1000).toISOString() : null,
+            white: g.white ? { username: g.white.username, rating: g.white.rating, result: g.white.result } : null,
+            black: g.black ? { username: g.black.username, rating: g.black.rating, result: g.black.result } : null,
+            eco: g.eco || null,
+          }));
+          return { content: [{ type: 'text', text: JSON.stringify({ player, archive: latestUrl, games }, null, 2) }] };
+        }
+      }
+
+      // Reddit real JSON API handlers
+      if (serviceKey === 'reddit') {
+        if (name === 'get_user_profile') {
+          const user = String(args.username || token || '').replace(/^u\//i, '').replace(/^@/, '').trim();
+          const r = await fetch(`${baseUrl}/user/${encodeURIComponent(user)}/about.json`, { headers });
+          const data = await r.json().catch(() => null);
+          if (!r.ok || !data?.data) {
+            return { content: [{ type: 'text', text: `Reddit user error: HTTP ${r.status}` }], isError: true };
+          }
+          const u = data.data;
+          return {
+            content: [{
+              type: 'text',
+              text: JSON.stringify({
+                name: u.name,
+                link_karma: u.link_karma,
+                comment_karma: u.comment_karma,
+                total_karma: u.total_karma,
+                created_utc: u.created_utc ? new Date(u.created_utc * 1000).toISOString() : null,
+              }, null, 2),
+            }],
+          };
+        }
+        if (name === 'get_subreddit_posts') {
+          const sub = String(args.subreddit || '').replace(/^r\//i, '').trim();
+          const sort = args.sort || 'hot';
+          const limit = Math.min(25, Math.max(1, Number(args.limit) || 10));
+          const r = await fetch(`${baseUrl}/r/${encodeURIComponent(sub)}/${encodeURIComponent(sort)}.json?limit=${limit}`, { headers });
+          const data = await r.json().catch(() => null);
+          if (!r.ok || !data?.data?.children) {
+            return { content: [{ type: 'text', text: `Reddit subreddit error: HTTP ${r.status}` }], isError: true };
+          }
+          const posts = data.data.children.map((c) => ({
+            title: c.data.title,
+            author: c.data.author,
+            score: c.data.score,
+            num_comments: c.data.num_comments,
+            permalink: `https://www.reddit.com${c.data.permalink}`,
+            selftext: (c.data.selftext || '').slice(0, 400),
+          }));
+          return { content: [{ type: 'text', text: JSON.stringify(posts, null, 2) }] };
+        }
+        if (name === 'search_reddit') {
+          const limit = Math.min(25, Math.max(1, Number(args.limit) || 10));
+          const sub = args.subreddit ? `/r/${encodeURIComponent(String(args.subreddit).replace(/^r\//i, '').trim())}` : '';
+          const qs = new URLSearchParams({ q: String(args.query || ''), limit: String(limit), restrict_sr: sub ? '1' : '0' });
+          const r = await fetch(`${baseUrl}${sub}/search.json?${qs.toString()}`, { headers });
+          const data = await r.json().catch(() => null);
+          if (!r.ok || !data?.data?.children) {
+            return { content: [{ type: 'text', text: `Reddit search error: HTTP ${r.status}` }], isError: true };
+          }
+          const posts = data.data.children.map((c) => ({
+            subreddit: c.data.subreddit,
+            title: c.data.title,
+            author: c.data.author,
+            score: c.data.score,
+            num_comments: c.data.num_comments,
+            permalink: `https://www.reddit.com${c.data.permalink}`,
+          }));
+          return { content: [{ type: 'text', text: JSON.stringify(posts, null, 2) }] };
+        }
       }
 
       // Generic REST request handler

@@ -299,6 +299,7 @@ try {
     togglePlugin: (pluginId, enabled) => ipcRenderer.invoke('jarvis:toggle-plugin', { pluginId, enabled }),
     savePluginConfig: (pluginId, config) => ipcRenderer.invoke('jarvis:save-plugin-config', { pluginId, config }),
     addCustomPlugin: (pluginData) => ipcRenderer.invoke('jarvis:add-custom-plugin', pluginData),
+    cancelPluginOAuth: () => ipcRenderer.invoke('jarvis:cancel-plugin-oauth'),
     deletePlugin: (pluginId) => ipcRenderer.invoke('jarvis:delete-plugin', pluginId),
     fetchMcpRegistry: (query) => ipcRenderer.invoke('jarvis:fetch-mcp-registry', query),
 

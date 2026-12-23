@@ -1,7 +1,7 @@
 /**
- * Grokki MCP Manager - Model Context Protocol Client Integration
+ * Qiro MCP Manager - Model Context Protocol Client Integration
  * Integrates open MCP servers (GitHub, Filesystem, SQLite, Brave, Fetch, Memory, etc.)
- * directly into Grokki's tool calling loop.
+ * directly into Qiro's tool calling loop.
  */
 
 const fs = require('fs');

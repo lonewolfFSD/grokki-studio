@@ -761,7 +761,7 @@ export const Sidebar = React.memo<SidebarProps>(({
       actions: renderConvoActions(convo),
     });
 
-    // In Grokki Agent mode: Group conversations by their Project Root Name
+    // In Qiro Agent mode: Group conversations by their Project Root Name
     if (appMode === 'agent') {
       const projectMap = new Map<string, { label: string; convos: Conversation[]; lastActive: number }>();
 
@@ -885,7 +885,7 @@ export const Sidebar = React.memo<SidebarProps>(({
         />
 
         <div className="flex flex-col gap-4 overflow-y-auto overflow-x-hidden">
-          {/* Grokki Studio Brand Header + Minimize/Maximize Button */}
+          {/* Qiro Studio Brand Header + Minimize/Maximize Button */}
           {isCollapsed ? (
             <div className="flex flex-col items-center pt-1 pb-1">
               <WarmTooltip
@@ -909,10 +909,10 @@ export const Sidebar = React.memo<SidebarProps>(({
                   onClick={handleToggleSidebar}
                   className="group/logo w-9 h-9 rounded-xl flex items-center justify-center hover:bg-gray-100 dark:hover:bg-[#18181c] transition-all cursor-pointer border-none bg-transparent"
                 >
-                  {/* Default: Grokki Studio Logo */}
+                  {/* Default: Qiro Studio Logo */}
                   <img
                     src={grokkiLogo}
-                    alt="Grokki Studio"
+                    alt="Qiro Studio"
                     className="group-hover/logo:hidden w-7 h-7 rounded-lg object-contain shadow-xs"
                   />
                   {/* On Hover: Maximize Sidebar Icon */}
@@ -924,17 +924,16 @@ export const Sidebar = React.memo<SidebarProps>(({
             </div>
           ) : (
           <div className="flex items-center justify-between px-1.5 pt-1 pb-1 gap-1.5 -mb-4">
-            <div className="flex items-center min-w-0">
+            <div className="flex items-center gap-2 min-w-0 pl-1">
               <img
-                src={grokkiWordmarkDark}
-                alt="Grokki Studio"
-                className="hidden dark:block h-9.5 w-auto max-w-[200px] object-contain select-none"
+                src={grokkiLogo}
+                alt="Qiro Studio"
+                className="w-6 h-6 rounded-md object-contain select-none shrink-0"
               />
-              <img
-                src={grokkiWordmarkLight}
-                alt="Grokki Studio"
-                className="block dark:hidden h-9.5 w-auto max-w-[200px] object-contain select-none"
-              />
+              <span className="font-['Outfit',sans-serif] text-[18px] font-bold tracking-[-0.03em] leading-none select-none truncate">
+                <span className="text-gray-900 dark:text-white">Qiro</span>{' '}
+                <span className="text-[#3b9eff]">Studio</span>
+              </span>
             </div>
             <div className="flex items-center gap-1 flex-shrink-0">
               <SidebarIconButton
@@ -951,7 +950,7 @@ export const Sidebar = React.memo<SidebarProps>(({
 
         {/* Primary Navigation & Recents List */}
         <div className="flex flex-col gap-1 min-h-0 flex-1 overflow-y-auto no-scrollbar">
-          {/* Mode Switcher: Grokki Chat vs Grokki Agent */}
+          {/* Mode Switcher: Qiro Chat vs Qiro Agent */}
           {!isCollapsed ? (
             <div className="mx-1 mb-2 p-1 rounded-xl bg-gray-100 dark:bg-[#12141f] border border-gray-200/90 dark:border-[#1e2234] flex items-center gap-1 select-none flex-shrink-0 shadow-2xs relative">
               <button
@@ -1005,7 +1004,7 @@ export const Sidebar = React.memo<SidebarProps>(({
                   onChangeAppMode?.(appMode === 'agent' ? 'chat' : 'agent');
                   onSelectTab('chat');
                 }}
-                title={appMode === 'agent' ? 'Grokki Agent Mode (Click to switch to Chat)' : 'Grokki Chat Mode (Click to switch to Agent)'}
+                title={appMode === 'agent' ? 'Qiro Agent Mode (Click to switch to Chat)' : 'Qiro Chat Mode (Click to switch to Agent)'}
                 className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer border ${
                   appMode === 'agent'
                     ? 'bg-purple-500/15 border-purple-500/30 text-purple-400'

@@ -1,5 +1,5 @@
 /**
- * Grokki Autonomous Browser Agent
+ * Qiro Autonomous Browser Agent
  * Inspired by browser-use (https://github.com/browser-use/browser-use)
  *
  * Implements an autonomous browser agent that navigates the web, inspects interactive DOM elements,
@@ -116,7 +116,7 @@ class BrowserAgent {
 
       req.on('error', () => {
         const browserPath = this.findChromiumBrowser();
-        const profileDir = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'Grokki', 'BrowserAgentProfile');
+        const profileDir = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'Qiro', 'BrowserAgentProfile');
         try {
           if (!fs.existsSync(profileDir)) fs.mkdirSync(profileDir, { recursive: true });
         } catch (_) {}
@@ -402,7 +402,7 @@ class BrowserAgent {
       await new Promise((r) => setTimeout(r, 2200));
     }
 
-    const systemPrompt = `You are Grokki Autonomous Browser Agent (inspired by browser-use).
+    const systemPrompt = `You are Qiro Autonomous Browser Agent (inspired by browser-use).
 Your goal is: "${goal}".
 You operate the active browser tab via Chrome DevTools Protocol.
 You MUST output EXACTLY ONE action line in this format:

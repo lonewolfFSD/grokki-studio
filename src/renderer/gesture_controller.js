@@ -1,5 +1,5 @@
 /**
- * Grokki Spatial Controller (MediaPipe AI Python Edition)
+ * Qiro Spatial Controller (MediaPipe AI Python Edition)
  * Modes:
  * 1. AIR-CURSOR SPATIAL CONTROL:
  *    - Hand spatial pointer with adaptive EMA filtering (zero jitter)
@@ -555,7 +555,7 @@ class PresentationGestureController {
     const island = document.getElementById('islandContainer');
 
     if (mode === 'air_cursor') {
-      // In Air Cursor mode: HIDE Grokki Island, SHOW small Air Cursor HUD window!
+      // In Air Cursor mode: HIDE Qiro Island, SHOW small Air Cursor HUD window!
       if (island) {
         island.style.display = 'none';
         island.classList.add('hidden-state');
@@ -576,7 +576,7 @@ class PresentationGestureController {
       }
       this.updateIslandBadge(false);
     } else {
-      // In Presentation mode: show floating HUD window, minimize Grokki Island
+      // In Presentation mode: show floating HUD window, minimize Qiro Island
       if (island) {
         island.style.display = 'none';
         island.classList.add('hidden-state');
@@ -756,7 +756,7 @@ class PresentationGestureController {
             const mainInput = document.getElementById('mainInput');
             if (mainInput) mainInput.focus();
           }
-          this.showFeedback('fa-solid fa-bolt', `Left Hand (${data.fingers || 1}F) · Grokki Island Opened`, '#38bdf8');
+          this.showFeedback('fa-solid fa-bolt', `Left Hand (${data.fingers || 1}F) · Qiro Island Opened`, '#38bdf8');
           return;
         }
 
@@ -828,7 +828,7 @@ class PresentationGestureController {
     const island = document.getElementById('islandContainer');
 
     if (mode === 'air_cursor') {
-      // In Air Cursor mode: HIDE Grokki Island, SHOW small Air Cursor HUD window!
+      // In Air Cursor mode: HIDE Qiro Island, SHOW small Air Cursor HUD window!
       if (island) {
         island.style.display = 'none';
         island.classList.add('hidden-state');

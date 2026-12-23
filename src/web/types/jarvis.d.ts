@@ -517,6 +517,7 @@ export interface JarvisAPI {
   togglePlugin?: (pluginId: string, enabled: boolean) => Promise<{ success: boolean; pluginId?: string; isEnabled?: boolean; error?: string }>;
   savePluginConfig?: (pluginId: string, config: Record<string, any>) => Promise<{ success: boolean; pluginId?: string; config?: Record<string, any>; error?: string }>;
   addCustomPlugin?: (pluginData: Partial<GrokkiPlugin>) => Promise<{ success: boolean; plugin?: GrokkiPlugin; error?: string }>;
+  cancelPluginOAuth?: () => Promise<{ success: boolean; cancelled?: boolean }>;
   deletePlugin?: (pluginId: string) => Promise<{ success: boolean; pluginId?: string; error?: string }>;
   fetchMcpRegistry?: (query?: string) => Promise<{
     success: boolean;
@@ -751,7 +752,7 @@ export interface JarvisAPI {
   openApp?: (appName: string) => Promise<{ success: boolean; message?: string; error?: string }>;
   getInstalledApps?: () => Promise<InstalledAppItem[]>;
 
-  // Grokki Persistent Memory System
+  // Qiro Persistent Memory System
   getAllMemories?: (filters?: { category?: string; projectId?: string; pinned?: boolean; userConfirmed?: boolean; search?: string; tag?: string }) => Promise<MemoryItem[]>;
   getMemory?: (id: string) => Promise<MemoryItem | null>;
   addMemory?: (memoryData: Partial<MemoryItem>) => Promise<MemoryItem>;
@@ -801,7 +802,7 @@ export interface JarvisAPI {
   runUiTars?: (goal: string) => Promise<{ success: boolean; steps?: number; summary?: string; history?: string[]; error?: string }>;
   cancelUiTars?: () => Promise<{ success: boolean }>;
 
-  // Grokki Agent Local Permission Interactive Bridge
+  // Qiro Agent Local Permission Interactive Bridge
   onToolPermissionRequest?: (callback: (request: {
     id: string;
     conversationId?: string;
@@ -818,7 +819,7 @@ export interface JarvisAPI {
     feedback?: string;
   }) => void;
 
-  // Grokki Agent Live Progress Steps Bridge
+  // Qiro Agent Live Progress Steps Bridge
   onAgentStep?: (callback: (step: AgentLiveStep) => void) => () => void;
 }
 

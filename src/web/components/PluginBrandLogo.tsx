@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-// Local high-res official brand logos bundled with Grokki Studio
+// Local high-res official brand logos bundled with Qiro Studio
 import googleLogo from '../assets/logos/google.png';
 import githubLogo from '../assets/logos/github.png';
 import notionLogo from '../assets/logos/notion.png';

@@ -23,7 +23,7 @@ export const HOTKEY_DEFINITIONS: HotkeyActionDefinition[] = [
   {
     id: 'globalSummon',
     label: 'Summon Dynamic Island (Global)',
-    description: 'System-wide shortcut to summon Grokki voice & Dynamic Island anywhere on Windows.',
+    description: 'System-wide shortcut to summon Qiro voice & Dynamic Island anywhere on Windows.',
     category: 'Navigation & Window',
     defaultKey: 'Alt+Q',
   },
@@ -58,7 +58,7 @@ export const HOTKEY_DEFINITIONS: HotkeyActionDefinition[] = [
   {
     id: 'focusInput',
     label: 'Focus Chat Input',
-    description: 'Jump focus directly into the Grokki chat prompt bar.',
+    description: 'Jump focus directly into the Qiro chat prompt bar.',
     category: 'Chat & Input',
     defaultKey: DEFAULT_HOTKEYS.focusInput,
   },
@@ -72,7 +72,7 @@ export const HOTKEY_DEFINITIONS: HotkeyActionDefinition[] = [
   {
     id: 'toggleTheme',
     label: 'Switch Light / Dark Mode',
-    description: 'Toggle Grokki Studio between Light and Dark appearance.',
+    description: 'Toggle Qiro Studio between Light and Dark appearance.',
     category: 'Navigation & Window',
     defaultKey: DEFAULT_HOTKEYS.toggleTheme,
   },

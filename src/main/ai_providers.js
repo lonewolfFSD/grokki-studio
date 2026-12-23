@@ -1,5 +1,5 @@
 /**
- * Unified Multi-Provider AI Client for Grokki
+ * Unified Multi-Provider AI Client for Qiro
  * Supports 100% Free / Open Source options:
  * 1. Google Gemini (Free Tier via Google AI Studio)
  * 2. Groq Cloud (100% Free & Fast - Llama 3.3 70B & Whisper-large-v3)
@@ -93,7 +93,7 @@ async function callOpenAICompatible({
   // OpenRouter requires HTTP-Referer and X-Title for free model routing
   if (endpoint && endpoint.includes('openrouter.ai')) {
     headers['HTTP-Referer'] = 'https://github.com/assistant-ai/grokki';
-    headers['X-Title'] = 'Grokki Assistant';
+    headers['X-Title'] = 'Qiro Assistant';
   }
 
   // Portkey headers

@@ -85,7 +85,7 @@ const STARTER_MEMORIES: Array<{
   },
   {
     title: 'Communication tone',
-    desc: 'How Grokki should talk and format answers.',
+    desc: 'How Qiro should talk and format answers.',
     category: 'profile',
     content: 'Be direct, concise, and practical. Skip filler intros and get straight to the solution.',
     tags: 'tone, preferences',
@@ -95,7 +95,7 @@ const STARTER_MEMORIES: Array<{
     title: 'Active project context',
     desc: 'Architecture notes or goals for what you are building.',
     category: 'project',
-    content: 'Currently building Grokki Studio—an Electron + React + Vite desktop AI assistant for Windows.',
+    content: 'Currently building Qiro Studio—an Electron + React + Vite desktop AI assistant for Windows.',
     tags: 'project, architecture',
     icon: Compass,
   },
@@ -439,7 +439,7 @@ export const MemoryTab: React.FC<MemoryTabProps> = ({ activeConversationId }) =>
               type="text"
               value={quickInput}
               onChange={(e) => setQuickInput(e.target.value)}
-              placeholder="Tell Grokki something to remember..."
+              placeholder="Tell Qiro something to remember..."
               className="flex-1 min-w-0 h-8 bg-transparent border-none outline-none text-[13px] text-gray-900 dark:text-zinc-100 placeholder:text-gray-400 dark:placeholder:text-zinc-500"
             />
             <select
@@ -485,7 +485,7 @@ export const MemoryTab: React.FC<MemoryTabProps> = ({ activeConversationId }) =>
                       {activeFilter === 'all' ? 'Start your memory vault' : `No ${activeFilter} memories yet`}
                     </h3>
                     <p className="text-xs text-gray-500 dark:text-zinc-400 mt-1">
-                      Save preferences, coding rules, or project context—Grokki recalls them automatically.
+                      Save preferences, coding rules, or project context—Qiro recalls them automatically.
                     </p>
                   </div>
 
@@ -682,7 +682,7 @@ export const MemoryTab: React.FC<MemoryTabProps> = ({ activeConversationId }) =>
                   setDraftContent(e.target.value);
                   setIsDirty(true);
                 }}
-                placeholder="Write what Grokki should remember..."
+                placeholder="Write what Qiro should remember..."
                 className="w-full bg-transparent border-none outline-none text-[13px] text-gray-700 dark:text-zinc-300 placeholder:text-gray-400 dark:placeholder:text-zinc-600 resize-none leading-relaxed"
               />
 

@@ -265,7 +265,7 @@ export const ScheduledTasksTab: React.FC<ScheduledTasksTabProps> = ({ activeWork
   const handleSaveTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formPrompt.trim()) {
-      setErrorMsg('Please enter an instruction for Grokki.');
+      setErrorMsg('Please enter an instruction for Qiro.');
       return;
     }
     setSaving(true);
@@ -273,7 +273,7 @@ export const ScheduledTasksTab: React.FC<ScheduledTasksTabProps> = ({ activeWork
     try {
       const api = (window as any).jarvisAPI;
       if (!api?.createSchedule) {
-        setErrorMsg('Restart Grokki Studio to enable background scheduling.');
+        setErrorMsg('Restart Qiro Studio to enable background scheduling.');
         setSaving(false);
         return;
       }
@@ -527,7 +527,7 @@ export const ScheduledTasksTab: React.FC<ScheduledTasksTabProps> = ({ activeWork
               Schedule a task
             </h2>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              Grokki can take care of ongoing tasks so you don&apos;t have to.
+              Qiro can take care of ongoing tasks so you don&apos;t have to.
             </p>
           </div>
         )}
@@ -604,7 +604,7 @@ export const ScheduledTasksTab: React.FC<ScheduledTasksTabProps> = ({ activeWork
                 rows={3}
                 value={formPrompt}
                 onChange={(e) => setFormPrompt(e.target.value)}
-                placeholder="What should Grokki do when this runs?"
+                placeholder="What should Qiro do when this runs?"
                 className="p-3 rounded-lg text-xs bg-gray-50 dark:bg-[#0b0c10] border border-gray-200 dark:border-white/10 text-gray-900 dark:text-white outline-none focus:border-gray-400 dark:focus:border-white/25 resize-none"
               />
             </div>

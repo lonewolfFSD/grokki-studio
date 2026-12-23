@@ -1,8 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
-  "appId": "ItzAjx.GrokkiStudio",
-  "productName": "Grokki Studio",
-  "copyright": "Copyright © 2026 Grokki Studio",
+  "appId": "ItzAjx.QiroStudio",
+  "productName": "Qiro Studio",
+  "copyright": "Copyright © 2026 Qiro Studio",
   "directories": {
     "output": "release",
     "buildResources": "assets"
@@ -10,7 +10,7 @@
   "publish": {
     "provider": "github",
     "owner": "lonewolfFSD",
-    "repo": "grokki-studio"
+    "repo": "qiro-studio"
   },
   "files": [
     "dist/**/*",
@@ -47,7 +47,7 @@
       }
     ],
     "icon": "assets/grokki_studio_icon.ico",
-    "artifactName": "Grokki.Studio-Setup-${version}.${ext}"
+    "artifactName": "Qiro.Studio-Setup-${version}.${ext}"
   },
   "nsis": {
     "oneClick": true,
@@ -55,7 +55,7 @@
     "allowElevation": true,
     "createDesktopShortcut": "always",
     "createStartMenuShortcut": true,
-    "shortcutName": "Grokki Studio",
+    "shortcutName": "Qiro Studio",
     "installerIcon": "assets/grokki_studio_icon.ico",
     "uninstallerIcon": "assets/grokki_studio_icon.ico",
     "installerHeaderIcon": "assets/grokki_studio_icon.ico",

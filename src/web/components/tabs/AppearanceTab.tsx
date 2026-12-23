@@ -5,7 +5,7 @@ import GlideSelect, { GlideSelectOption } from './GlideSelect';
 import { GrainientCustomizerModal } from '../GrainientCustomizerModal';
 
 const GRADIENT_EFFECT_OPTIONS: GlideSelectOption[] = [
-  { value: 'grokki-threads', label: 'Grokki Threads', tag: 'Threads' },
+  { value: 'grokki-threads', label: 'Qiro Threads', tag: 'Threads' },
   { value: 'grainient', label: 'Grainient', tag: 'Fluid' },
 ];
 
@@ -425,7 +425,7 @@ export const AppearanceTab = React.memo<AppearanceTabProps>(({ config, onChangeC
                     Gradient Style Effect
                   </strong>
                   <span className="text-[11.5px] text-gray-500 dark:text-gray-400">
-                    Choose Grokki Threads wave or Grainient fluid mesh.
+                    Choose Qiro Threads wave or Grainient fluid mesh.
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -566,7 +566,7 @@ export const AppearanceTab = React.memo<AppearanceTabProps>(({ config, onChangeC
                 Global Summon Hotkey
               </strong>
               <span className="text-[11.5px] text-gray-500 dark:text-gray-400">
-                Toggles Grokki Studio from anywhere in Windows.
+                Toggles Qiro Studio from anywhere in Windows.
               </span>
             </div>
             <input

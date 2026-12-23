@@ -37,7 +37,7 @@ import huggingfaceLogo from '../../assets/logos/huggingface.webp';
 import grokkiIcon from '../../assets/grokki_icon.svg';
 
 export const GrokkiCloudLogo: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
-  <img src={grokkiIcon} alt="Grokki Cloud" className={`${className} object-contain`} />
+  <img src={grokkiIcon} alt="Qiro Cloud" className={`${className} object-contain`} />
 );
 
 // Official Hugging Face Brand Logo
@@ -799,7 +799,7 @@ const PROVIDER_DETAILS: Record<string, ProviderDetail> = {
     ],
   },
   grokki_free: {
-    title: 'Grokki Cloud (Free)',
+    title: 'Qiro Cloud (Free)',
     description: 'Automatic multi-provider free-tier rotator & failover across Groq, Gemini, OpenRouter :free, OmniRoute & Ollama.',
     endpointField: 'grokkiFreeProxyUrl',
     endpointLabel: 'Optional Zero-Key Proxy URL',
@@ -1160,7 +1160,7 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
   const [selectedHfFile, setSelectedHfFile] = useState<string>('');
   const [hfError, setHfError] = useState<string | null>(null);
 
-  // Grokki Local (Built-in llama.cpp + HuggingFace GGUF) State
+  // Qiro Local (Built-in llama.cpp + HuggingFace GGUF) State
   const [grokkiLocalStatus, setGrokkiLocalStatus] = useState<{
     checked: boolean;
     loading: boolean;
@@ -2210,11 +2210,11 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
     },
   ];
 
-  // Free Category Providers (Current providers + Grokki Cloud Free)
+  // Free Category Providers (Current providers + Qiro Cloud Free)
   const freeProviders: ProviderCardInfo[] = [
     {
       id: 'grokki_free',
-      label: 'Grokki Cloud (Free)',
+      label: 'Qiro Cloud (Free)',
       subLabel: 'Automatic Free-Tier Rotator & Failover',
       badge: 'auto',
       tag: 'Auto-Rotator',
@@ -2742,7 +2742,7 @@ export const AiBrainTab = React.memo<AiBrainTabProps>(({ config, onChangeConfig,
           </div>
         )}
 
-        {/* Grokki Cloud (Free) Rotation Pool & Mode */}
+        {/* Qiro Cloud (Free) Rotation Pool & Mode */}
         {providerId === 'grokki_free' && (
           <div className="flex flex-col gap-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-gray-50 dark:bg-[#14151a] border border-gray-200 dark:border-white/[0.08]">

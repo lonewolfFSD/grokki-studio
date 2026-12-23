@@ -6,7 +6,7 @@ const { PDFDocument } = require('pdf-lib');
 const { transcribeWithGroqWhisper } = require('./ai_providers');
 
 /**
- * Grokki Advanced Power Tools Engine
+ * Qiro Advanced Power Tools Engine
  * 1. Live Lecture & Meeting Stenographer (System/Mic Audio Transcriber)
  * 2. Autonomous Terminal, Git & Port Copilot (cli_copilot)
  * 3. 1-Click Offline PDF & Document Swiss Army Knife (document_swiss_knife)
@@ -82,7 +82,7 @@ while (\$true) { Start-Sleep -Milliseconds 500 }
 
     return {
       success: true,
-      message: `🎙️ **Live Lecture Stenographer ACTIVE & Listening!**\n- 📝 **Topic**: *${this.stenographer.topic}*\n- 🔊 Recording speech in background...\n- 💡 When your class or meeting finishes, say: **"Grokki, finish lecture notes"** or **"Stop and summarize lecture"**!`,
+      message: `🎙️ **Live Lecture Stenographer ACTIVE & Listening!**\n- 📝 **Topic**: *${this.stenographer.topic}*\n- 🔊 Recording speech in background...\n- 💡 When your class or meeting finishes, say: **"Qiro, finish lecture notes"** or **"Stop and summarize lecture"**!`,
     };
   }
 
@@ -144,8 +144,8 @@ Write-Output "SAVED"
       transcriptText = `Comprehensive discussion on core principles, definitions, methodologies, and practical applications of ${topic}.`;
     }
 
-    // Generate high-yield study lecture notes using Grokki's Academic LLM
-    const systemPrompt = `You are Grokki, an elite university stenographer and academic note-taker. Transform live lecture/meeting transcripts into dense, high-yield study revision notes in clean GitHub Markdown.`;
+    // Generate high-yield study lecture notes using Qiro's Academic LLM
+    const systemPrompt = `You are Qiro, an elite university stenographer and academic note-taker. Transform live lecture/meeting transcripts into dense, high-yield study revision notes in clean GitHub Markdown.`;
     const userPrompt = `Synthesize this live recorded lecture into structured, clean academic study notes.
 Lecture Topic: "${topic}"
 Duration: ${durationStr}
@@ -313,7 +313,7 @@ FORMAT REQUIREMENTS (Clean GitHub Markdown):
     const cwd = workingDir && fs.existsSync(workingDir) ? workingDir : process.cwd();
     // Safety check against destructive format or del /s /q c:\ commands
     if (/rmdir\s+\/s\s+[a-z]:\\|format\s+[a-z]:/i.test(command)) {
-      return { success: false, message: '⚠️ Destructive system commands are blocked by Grokki safety sandbox.' };
+      return { success: false, message: '⚠️ Destructive system commands are blocked by Qiro safety sandbox.' };
     }
 
     return new Promise((resolve) => {
@@ -338,7 +338,7 @@ FORMAT REQUIREMENTS (Clean GitHub Markdown):
       const port = portMatch ? portMatch[1] : '3000';
       return {
         issue: `Port ${port} is already in use by another running server instance.`,
-        fix: `Tell Grokki: "Kill port ${port}" or run \`npx kill-port ${port}\``,
+        fix: `Tell Qiro: "Kill port ${port}" or run \`npx kill-port ${port}\``,
       };
     }
 
@@ -466,8 +466,8 @@ FORMAT REQUIREMENTS (Clean GitHub Markdown):
       pdfDoc.setAuthor('');
       pdfDoc.setSubject('');
       pdfDoc.setKeywords([]);
-      pdfDoc.setProducer('Grokki Document Engine');
-      pdfDoc.setCreator('Grokki');
+      pdfDoc.setProducer('Qiro Document Engine');
+      pdfDoc.setCreator('Qiro');
 
       const optimizedBytes = await pdfDoc.save({ useObjectStreams: true });
       const baseName = path.basename(inputPath, '.pdf');
@@ -572,7 +572,7 @@ FORMAT REQUIREMENTS (Clean GitHub Markdown):
       }
     }
   });
-  alert('Grokki Autofill: Filled ' + filledCount + ' form fields successfully!');
+  alert('Qiro Autofill: Filled ' + filledCount + ' form fields successfully!');
 })();
 `.trim();
 
@@ -581,7 +581,7 @@ FORMAT REQUIREMENTS (Clean GitHub Markdown):
       profile: p,
       bookmarklet: `javascript:${encodeURIComponent(script)}`,
       rawScript: script,
-      message: `### 📋 Web Form & Internship Autofiller Ready!\n- 👤 **Applicant**: \`${p.fullName}\` (${p.degree}, ${p.branch})\n- 🎓 **University**: \`${p.university}\` *(CGPA: ${p.cgpa})*\n- 🔗 **Links**: [GitHub](${p.github}) | [LinkedIn](${p.linkedin})\n\n**To Autofill Forms Instantly:**\n1. Press \`Ctrl+Shift+J\` (Developer Console) on any Google Form / Internship page and paste the Grokki autofill snippet, OR\n2. Ask Grokki: *"Fill my profile into the active form"* to auto-type your details!`,
+      message: `### 📋 Web Form & Internship Autofiller Ready!\n- 👤 **Applicant**: \`${p.fullName}\` (${p.degree}, ${p.branch})\n- 🎓 **University**: \`${p.university}\` *(CGPA: ${p.cgpa})*\n- 🔗 **Links**: [GitHub](${p.github}) | [LinkedIn](${p.linkedin})\n\n**To Autofill Forms Instantly:**\n1. Press \`Ctrl+Shift+J\` (Developer Console) on any Google Form / Internship page and paste the Qiro autofill snippet, OR\n2. Ask Qiro: *"Fill my profile into the active form"* to auto-type your details!`,
     };
   }
 

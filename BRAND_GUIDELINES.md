@@ -1,40 +1,40 @@
-# Grokki Studio Brand Guidelines
+# Qiro Studio Brand Guidelines
 
 **October 2026**
 
 ## 1. Purpose
 
-These guidelines establish rules for using the Grokki Studio name, logo, visual identity, and official brand assets.
+These guidelines establish rules for using the Qiro Studio name, logo, visual identity, and official brand assets.
 
-Grokki Studio is an independent personal AI desktop assistant project. These guidelines aim to protect its identity, prevent confusion about official releases, and ensure that community projects can be distinguished from the original software.
+Qiro Studio is an independent personal AI desktop assistant project. These guidelines aim to protect its identity, prevent confusion about official releases, and ensure that community projects can be distinguished from the original software.
 
 ## 2. Ownership of Brand Assets
 
-The Grokki Studio name, official logos, application icons, original brand illustrations, promotional artwork, and other designated brand materials are reserved to their respective copyright or trademark owners.
+The Qiro Studio name, official logos, application icons, original brand illustrations, promotional artwork, and other designated brand materials are reserved to their respective copyright or trademark owners.
 
-Unless expressly stated otherwise, the software license accompanying the Grokki Studio source code does not grant permission to use its branding or official visual assets.
+Unless expressly stated otherwise, the software license accompanying the Qiro Studio source code does not grant permission to use its branding or official visual assets.
 
 These guidelines do not claim ownership of third-party materials or grant rights that belong to others.
 
 ## 3. Official Name and Identity
 
-The official project name is **Grokki Studio**.
+The official project name is **Qiro Studio**.
 
-You may refer to Grokki Studio when accurately describing the original project, discussing it, reviewing it, or explaining that your project is compatible with it.
+You may refer to Qiro Studio when accurately describing the original project, discussing it, reviewing it, or explaining that your project is compatible with it.
 
 Examples of acceptable descriptive use include:
 
-- "Built using Grokki Studio."
-- "A community modification of Grokki Studio."
-- "Compatible with Grokki Studio."
+- "Built using Qiro Studio."
+- "A community modification of Qiro Studio."
+- "Compatible with Qiro Studio."
 
 Such references must be truthful and must not imply an affiliation that does not exist.
 
 ## 4. Logo and Official Visual Assets
 
-Without prior written permission from the relevant rights holder, you may not use Grokki Studio's official logo, application icon, or designated brand artwork in a manner that:
+Without prior written permission from the relevant rights holder, you may not use Qiro Studio's official logo, application icon, or designated brand artwork in a manner that:
 
-- Implies that your product is an official Grokki Studio release.
+- Implies that your product is an official Qiro Studio release.
 - Suggests endorsement, sponsorship, partnership, or authorization that does not exist.
 - Misleads users about the origin, developer, or support status of your software.
 - Presents a modified or independently distributed product as the original official application.
@@ -43,9 +43,9 @@ Where permission has not been granted, forks and independently distributed deriv
 
 ## 5. Forks and Modified Versions
 
-The Grokki Studio source code may be used, modified, or redistributed only as permitted by the applicable software license.
+The Qiro Studio source code may be used, modified, or redistributed only as permitted by the applicable software license.
 
-A person distributing a modified version must not falsely represent that version as the official Grokki Studio release.
+A person distributing a modified version must not falsely represent that version as the official Qiro Studio release.
 
 Where required by the applicable software license or by law, distributors must preserve copyright notices, license texts, and other required attributions.
 
@@ -55,15 +55,15 @@ These brand guidelines do not independently grant permission to copy, modify, or
 
 ## 6. Commercial Use of Branding
 
-Use of Grokki Studio branding in commercial products, paid services, advertising, merchandise, or other commercial activities requires prior written permission from the relevant rights holder, unless the particular use is otherwise authorized by applicable law.
+Use of Qiro Studio branding in commercial products, paid services, advertising, merchandise, or other commercial activities requires prior written permission from the relevant rights holder, unless the particular use is otherwise authorized by applicable law.
 
-Permission to use the software under its software license does not automatically constitute permission to use the Grokki Studio brand.
+Permission to use the software under its software license does not automatically constitute permission to use the Qiro Studio brand.
 
 Commercial use of the software itself remains governed by the applicable software license.
 
 ## 7. Community Projects and Contributions
 
-Community projects, plugins, integrations, themes, extensions, and tutorials may refer to Grokki Studio to describe compatibility or association accurately.
+Community projects, plugins, integrations, themes, extensions, and tutorials may refer to Qiro Studio to describe compatibility or association accurately.
 
 Community developers are encouraged to:
 
@@ -76,15 +76,15 @@ Nothing in these guidelines prohibits truthful references, legitimate commentary
 
 ## 8. Third-Party Assets
 
-Grokki Studio may incorporate third-party software, fonts, icons, illustrations, sounds, models, or other materials.
+Qiro Studio may incorporate third-party software, fonts, icons, illustrations, sounds, models, or other materials.
 
-Such materials remain subject to their respective licenses and terms. These guidelines do not override those terms or transfer ownership of third-party intellectual property to Grokki Studio.
+Such materials remain subject to their respective licenses and terms. These guidelines do not override those terms or transfer ownership of third-party intellectual property to Qiro Studio.
 
 Users and distributors are responsible for complying with applicable third-party requirements.
 
 ## 9. Requests for Permission
 
-Requests to use official Grokki Studio branding outside the permissions described in these guidelines should be submitted to the project maintainer through an official contact channel published by the project.
+Requests to use official Qiro Studio branding outside the permissions described in these guidelines should be submitted to the project maintainer through an official contact channel published by the project.
 
 Requests should describe the intended use, the assets involved, and whether the use is commercial.
 
@@ -98,14 +98,14 @@ These guidelines may be updated as the project develops. Updates do not automati
 
 ## 11. No Transfer of Ownership
 
-These guidelines do not transfer ownership of the Grokki Studio name, logos, original artwork, or other protected brand materials.
+These guidelines do not transfer ownership of the Qiro Studio name, logos, original artwork, or other protected brand materials.
 
 All rights not expressly granted remain with their respective rights holders, subject to applicable law.
 
 ## 12. Contact
 
-For branding permissions, questions, or reports of misleading use, contact the Grokki Studio maintainer through the official contact information published in the project repository.
+For branding permissions, questions, or reports of misleading use, contact the Qiro Studio maintainer through the official contact information published in the project repository.
 
 ---
 
-**Grokki Studio — Brand Guidelines**
+**Qiro Studio — Brand Guidelines**

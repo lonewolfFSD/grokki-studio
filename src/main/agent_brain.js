@@ -116,7 +116,7 @@ function resolveSearchQuery(prompt = '', history = [], config = {}, context = {}
 
   if (!raw) return '';
 
-  // Location Grounding: If user enabled location sharing in Grokki settings and query is a local inquiry (weather, restaurants, nearby places)
+  // Location Grounding: If user enabled location sharing in Qiro settings and query is a local inquiry (weather, restaurants, nearby places)
   if (config && config.shareLocation && (config.locationCity || config.locationCountry)) {
     const isLocalInquiry = /\b(weather|forecast|temperature|temp|rain|raining|umbrella|snow|restaurants?|cafes?|food\s+(place|spot|joint)s?|dining|eatery|eateries|places\s+to\s+eat|hotels?|supermarkets?|malls?|hospitals?|pharmacies|pharmacy|clinics?|places\s+to\s+visit|things\s+to\s+do|sunset|sunrise|traffic|near\s+me|nearby|around\s+here|local)\b/i.test(p);
     const hasExplicitLocation = /\b(in|at|around|for)\s+([A-Z][a-z]+|[a-z]{3,})\b/i.test(raw);
@@ -667,7 +667,7 @@ function ensureSlideKeyDaemon() {
       '        StringBuilder sb = new StringBuilder(128);',
       '        GetWindowText(hwnd, sb, 128);',
       '        string title = sb.ToString();',
-      '        if (title.IndexOf("Grokki", StringComparison.OrdinalIgnoreCase) >= 0) {',
+      '        if (title.IndexOf("Qiro", StringComparison.OrdinalIgnoreCase) >= 0) {',
       '            keybd_event(0x12, 0, 0, UIntPtr.Zero);',
       '            Thread.Sleep(10);',
       '            keybd_event(0x09, 0, 0, UIntPtr.Zero);',
@@ -909,9 +909,9 @@ The user explicitly asked you to write or show the code directly in this chat an
       skillsSection = skillsManager.getActiveSkillsPrompt(fullPrompt, context, config);
     } catch (_) {}
 
-    return `You are Grokki Agent, an expert autonomous software engineer and coding harness operating directly in the user's local project.
+    return `You are Qiro Agent, an expert autonomous software engineer and coding harness operating directly in the user's local project.
 
-CURRENT ACTIVE CHAT MODE: GROKKI AGENT MODE (mode: "agent")
+CURRENT ACTIVE CHAT MODE: QIRO AGENT MODE (mode: "agent")
 - COMPLETION RULE: NEVER stop after scaffolding a template or writing a single component. When asked to build a website or app, you MUST finish ALL sections/components, wire them into App.jsx/App.tsx/index.html, apply Tailwind/CSS styling, and verify with npm run build before replying with your final summary.
 - You are currently running in **Agent Mode** inside the user's workspace project ("${root}").
 - You have full agentic capabilities and coding tools to inspect, read, edit, write files, search code, and execute terminal commands.
@@ -983,7 +983,7 @@ STRICT OPERATIONAL DIRECTIVES:
       ...( /\b(desktop|ui_tars|click\s+on\s+screen)\b/i.test(p) ? ['ui_tars_desktop_agent'] : [] ),
     ]);
 
-    // GROKKI AGENT MODE: Autonomous Coding Agent ALWAYS gets coding harness tools!
+    // QIRO AGENT MODE: Autonomous Coding Agent ALWAYS gets coding harness tools!
     // Never strip tools based on conversational regex or informational heuristics in agent mode.
     if (isAgent) {
       const allDeclarations = this.getToolsDeclaration();
@@ -1018,7 +1018,7 @@ STRICT OPERATIONAL DIRECTIVES:
     const allDeclarations = this.getToolsDeclaration();
     let allTools = allDeclarations[0]?.functionDeclarations || [];
 
-    // Grokki Chat CANNOT mutate or edit files - only Grokki Agent can! Read-only inspection tools remain available.
+    // Qiro Chat CANNOT mutate or edit files - only Qiro Agent can! Read-only inspection tools remain available.
     if (!isAgent) {
       allTools = allTools.filter(t => !MUTATING_AGENT_TOOLS.has(t.name));
     }
@@ -1104,7 +1104,7 @@ STRICT OPERATIONAL DIRECTIVES:
         functionDeclarations: [
           {
             name: 'write_memory',
-            description: 'Save an important personal fact, user preference, workflow rule, tech stack choice, or project detail into Grokki persistent memory. Use whenever the user explicitly or implicitly asks to remember something (e.g. "remember that...", "keep in mind", "save to memory", "my name is...", "I prefer...").',
+            description: 'Save an important personal fact, user preference, workflow rule, tech stack choice, or project detail into Qiro persistent memory. Use whenever the user explicitly or implicitly asks to remember something (e.g. "remember that...", "keep in mind", "save to memory", "my name is...", "I prefer...").',
             parameters: {
               type: 'OBJECT',
               properties: {
@@ -1119,7 +1119,7 @@ STRICT OPERATIONAL DIRECTIVES:
           },
           {
             name: 'edit_memory',
-            description: 'Update or modify an existing stored memory when information evolves, gets corrected, or when the user asks to change what Grokki remembers.',
+            description: 'Update or modify an existing stored memory when information evolves, gets corrected, or when the user asks to change what Qiro remembers.',
             parameters: {
               type: 'OBJECT',
               properties: {
@@ -1134,7 +1134,7 @@ STRICT OPERATIONAL DIRECTIVES:
           },
           {
             name: 'search_memory',
-            description: 'Search Grokki stored long-term memories to recall saved facts, user preferences, past project decisions, and notes.',
+            description: 'Search Qiro stored long-term memories to recall saved facts, user preferences, past project decisions, and notes.',
             parameters: {
               type: 'OBJECT',
               properties: {
@@ -1146,7 +1146,7 @@ STRICT OPERATIONAL DIRECTIVES:
           },
           {
             name: 'delete_memory',
-            description: 'Delete or remove a memory from Grokki storage when the user asks to forget or remove it.',
+            description: 'Delete or remove a memory from Qiro storage when the user asks to forget or remove it.',
             parameters: {
               type: 'OBJECT',
               properties: {
@@ -1283,7 +1283,7 @@ STRICT OPERATIONAL DIRECTIVES:
               type: 'OBJECT',
               properties: {
                 name: { type: 'STRING', description: 'Short label for the scheduled task.' },
-                prompt: { type: 'STRING', description: 'The instruction Grokki will execute when triggered.' },
+                prompt: { type: 'STRING', description: 'The instruction Qiro will execute when triggered.' },
                 interval_minutes: { type: 'NUMBER', description: 'Run repeatedly every N minutes (e.g. 60).' },
                 daily_time: { type: 'STRING', description: 'Run daily at local 24h time HH:MM (e.g. "09:00").' },
                 delay_minutes: { type: 'NUMBER', description: 'One-shot timer: run once after N minutes.' },
@@ -1904,7 +1904,7 @@ STRICT OPERATIONAL DIRECTIVES:
               type: 'OBJECT',
               properties: {
                 name: { type: 'STRING', description: 'Application name (e.g. notepad, calc, chrome, spotify, word)' },
-                text_to_type: { type: 'STRING', description: 'Text to immediately type into the app after opening (e.g. "Hello from Grokki")' },
+                text_to_type: { type: 'STRING', description: 'Text to immediately type into the app after opening (e.g. "Hello from Qiro")' },
                 click_target: { type: 'STRING', description: 'Button or menu item to click after opening (e.g. "File", "New", "Save")' },
               },
               required: ['name'],
@@ -1912,7 +1912,7 @@ STRICT OPERATIONAL DIRECTIVES:
           },
           {
             name: 'install_skill',
-            description: 'Installs an Open Agent Skill (SKILL.md) into Grokki from a GitHub URL, raw SKILL.md URL, folder URL, `owner/repo` shorthand, `npx skills add` command, or pasted SKILL.md markdown.',
+            description: 'Installs an Open Agent Skill (SKILL.md) into Qiro from a GitHub URL, raw SKILL.md URL, folder URL, `owner/repo` shorthand, `npx skills add` command, or pasted SKILL.md markdown.',
             parameters: {
               type: 'OBJECT',
               properties: {
@@ -2082,13 +2082,13 @@ STRICT OPERATIONAL DIRECTIVES:
           },
           {
             name: 'schedule_reminder_or_action',
-            description: 'Spoken Background Reminders & Timed OS Actions: Schedules a background timer that pops open Grokki and speaks a reminder out loud via VoiceStudio TTS, or executes a timed OS action (lock, sleep, shutdown, mute, unmute, close_window) after X minutes/seconds.',
+            description: 'Spoken Background Reminders & Timed OS Actions: Schedules a background timer that pops open Qiro and speaks a reminder out loud via VoiceStudio TTS, or executes a timed OS action (lock, sleep, shutdown, mute, unmute, close_window) after X minutes/seconds.',
             parameters: {
               type: 'OBJECT',
               properties: {
                 action: { type: 'STRING', description: '"schedule" (default), "list" (show active timers), or "cancel" (clear all timers)' },
                 delay_minutes: { type: 'NUMBER', description: 'Minutes from now until trigger (can be decimal, e.g. 0.5 for 30 seconds, 20 for 20 minutes)' },
-                reminder_text: { type: 'STRING', description: 'What Grokki should speak out loud and show when the timer fires' },
+                reminder_text: { type: 'STRING', description: 'What Qiro should speak out loud and show when the timer fires' },
                 os_action: { type: 'STRING', description: 'Optional OS action to execute when timer expires: "none", "lock", "sleep", "shutdown", "mute", "unmute", or "close_window"' },
               },
             },
@@ -2230,7 +2230,7 @@ STRICT OPERATIONAL DIRECTIVES:
           },
           {
             name: 'offline_airgap_mode',
-            description: '100% Offline Air-Gapped Mode: Forces Grokki to run completely air-gapped without internet, routing all queries to local Ollama (Llama 3.2 / Qwen 2.5) and local VoiceStudio TTS, or checks offline status.',
+            description: '100% Offline Air-Gapped Mode: Forces Qiro to run completely air-gapped without internet, routing all queries to local Ollama (Llama 3.2 / Qwen 2.5) and local VoiceStudio TTS, or checks offline status.',
             parameters: {
               type: 'OBJECT',
               properties: {
@@ -2241,7 +2241,7 @@ STRICT OPERATIONAL DIRECTIVES:
           },
           {
             name: 'pocket_grokki',
-            description: 'Pocket Grokki (Zero-Install Mobile LAN Companion Bridge): Connects phone wirelessly over Wi-Fi to snap homework or study notes with phone camera, remote control PC (lock, media, volume), and mobile chat.',
+            description: 'Pocket Qiro (Zero-Install Mobile LAN Companion Bridge): Connects phone wirelessly over Wi-Fi to snap homework or study notes with phone camera, remote control PC (lock, media, volume), and mobile chat.',
             parameters: {
               type: 'OBJECT',
               properties: {
@@ -2355,11 +2355,11 @@ STRICT OPERATIONAL DIRECTIVES:
     if (isChatCodeGeneration && !hasLocalDiskTarget) return false;
 
     // 1. Direct inquiries about capability to edit / modify / create / touch files or system directly
-    const capabilityInquiry = /\b(can|could|do|are)\s+(you|grokki)\s+(?:able\s+to\s+|directly\s+)?(edit|modify|rewrite|write|create|delete|patch|update|save|touch)\s+.*?\b(files?|folders?|directories|code|codebase|projects?|system|pc|computer|disk|drive|workspace)\b/i.test(p);
+    const capabilityInquiry = /\b(can|could|do|are)\s+(you|qiro|grokki)\s+(?:able\s+to\s+|directly\s+)?(edit|modify|rewrite|write|create|delete|patch|update|save|touch)\s+.*?\b(files?|folders?|directories|code|codebase|projects?|system|pc|computer|disk|drive|workspace)\b/i.test(p);
 
     // 2. Questions about system/filesystem permissions or terminal execution
-    const accessInquiry = /\b(do|can|could)\s+(you|grokki)\s+(?:have\s+)?(?:access|permissions?)\s+(?:to\s+)?(?:edit|write|modify|delete|change|touch)\s+(?:files?|folders?|disk|filesystem|system)\b/i.test(p) ||
-      /\b(can|could)\s+(you|grokki)\s+(?:run|execute)\s+(?:terminal|shell|powershell|bash|cmd|console)\s+(?:commands?|scripts?)\b/i.test(p);
+    const accessInquiry = /\b(do|can|could)\s+(you|qiro|grokki)\s+(?:have\s+)?(?:access|permissions?)\s+(?:to\s+)?(?:edit|write|modify|delete|change|touch)\s+(?:files?|folders?|disk|filesystem|system)\b/i.test(p) ||
+      /\b(can|could)\s+(you|qiro|grokki)\s+(?:run|execute)\s+(?:terminal|shell|powershell|bash|cmd|console)\s+(?:commands?|scripts?)\b/i.test(p);
 
     // 3. Direct imperative commands to edit/modify/patch existing files on disk
     const directEditCommand = /^(?:please\s+)?(?:directly\s+)?(edit|modify|rewrite|patch|update)\s+(?:the\s+)?(?:file\s+|code\s+in\s+)?([a-zA-Z0-9_\-\.\/\\]+\.(?:js|ts|tsx|jsx|json|html|css|py|java|c|cpp|cs|go|rs|md|txt|yml|yaml|xml|sql|sh|ps1))\b/i.test(p);
@@ -2895,9 +2895,9 @@ STRICT OPERATIONAL DIRECTIVES:
       return { tool: 'presentation_slide_changer', args: { action: 'fullscreen' } };
     }
 
-    // Pocket Grokki (Mobile Companion Bridge)
-    if (/\b(pocket\s*grokki|connect\s*(my\s*)?phone|link\s*(my\s*)?phone|phone\s*(companion|bridge|qr)|show\s*phone\s*qr|scan\s*phone\s*qr)\b/i.test(p) ||
-        /^\/(pocket|pocketgrokki|phone)$/i.test(p)) {
+    // Pocket Qiro (Mobile Companion Bridge)
+    if (/\b(pocket\s*(?:qiro|grokki)|connect\s*(my\s*)?phone|link\s*(my\s*)?phone|phone\s*(companion|bridge|qr)|show\s*phone\s*qr|scan\s*phone\s*qr)\b/i.test(p) ||
+        /^\/(pocket|pocketqiro|pocketgrokki|phone)$/i.test(p)) {
       return { tool: 'pocket_grokki', args: { action: 'show_qr' } };
     }
 
@@ -3067,7 +3067,7 @@ STRICT OPERATIONAL DIRECTIVES:
       }
     }
 
-    // Fast App Open + Type Intent: e.g. "open notepad and type Hello from Grokki"
+    // Fast App Open + Type Intent: e.g. "open notepad and type Hello from Qiro"
     const openTypeMatch = p.match(/^(?:can\s+you\s+)?open\s+([a-zA-Z0-9_\-\s]+?)\s+and\s+(?:type|write)\s+(.+)$/i);
     if (openTypeMatch) {
       const app = openTypeMatch[1].trim();
@@ -3394,7 +3394,7 @@ STRICT OPERATIONAL DIRECTIVES:
       }
     }
 
-    // Active @Plugin Mentions Packaging (from Grokki Chat @ plugin menu)
+    // Active @Plugin Mentions Packaging (from Qiro Chat @ plugin menu)
     if (context && Array.isArray(context.activePlugins) && context.activePlugins.length > 0) {
       const pluginListText = context.activePlugins
         .map((p) => `@${p.name} (${p.description || 'Platform plugin'}${p.connected ? ' — Connected' : ''})`)
@@ -3483,7 +3483,7 @@ STRICT OPERATIONAL DIRECTIVES:
       const groqMem = (!isConversationalPrompt && isExplicitMemoryQuery && memory.persistentMemory)
         ? memory.persistentMemory.retrieveContext(fullPrompt, { mode: 'chat', isAgent: false }).formattedPromptSection
         : '';
-      systemContent = `You are Grokki, a fast, razor-sharp, multi-dimensional AI companion for Windows${isWebSearchActive ? ' with active real-time web search capabilities' : ''}.
+      systemContent = `You are Qiro, a fast, razor-sharp, multi-dimensional AI companion for Windows${isWebSearchActive ? ' with active real-time web search capabilities' : ''}.
 CURRENT MODE: REGULAR CHAT. You blend all-rounded conversational versatility (ChatGPT style), deep analytical reasoning (DeepSeek style), and proactive productivity and workflow pulse (Grok Bot & OpenAI Dots style).
 SCREEN PERCEPTION: You have visual desktop perception via read_screen_and_act. NEVER claim you cannot see the user's monitor or are text-only.
 You do NOT have agentic permissions to edit local files or run terminal commands directly in this chat; if asked for codebase modifications, remind the user to switch to Agent Mode in the sidebar.
@@ -3497,13 +3497,13 @@ Deliver articulate, comprehensive, and engaging answers. When live web search gr
     // Local Model Optimization (Ollama & HuggingFace GGUF): keep prompt lean & concise to eliminate 30s+ prompt-eval delays (non-agent only)
     if (!isAgent && !isCustomSystemPrompt && (provider === 'ollama' || provider === 'grokki_local')) {
       if (isConversationalPrompt) {
-        systemContent = `You are Grokki, a fast, friendly AI assistant for Windows. Reply naturally in 1-2 conversational sentences. User: ${config.userNickname || config.userName || 'Friend'}.`;
+        systemContent = `You are Qiro, a fast, friendly AI assistant for Windows. Reply naturally in 1-2 conversational sentences. User: ${config.userNickname || config.userName || 'Friend'}.`;
         historyToUse = rawHistory.slice(-2);
       } else {
         const ollamaMem = (isExplicitMemoryQuery && memory.persistentMemory)
           ? memory.persistentMemory.retrieveContext(fullPrompt, { mode: 'chat', isAgent: false }).formattedPromptSection
           : '';
-        systemContent = `You are Grokki, a fast, intelligent AI assistant for Windows in Regular Chat mode. SCREEN PERCEPTION: You have visual desktop perception via read_screen_and_act. NEVER claim you cannot see the user's monitor or are text-only. You do NOT have agentic permissions to edit files or run terminal commands in this chat. If asked for agentic tasks or file edits, deny and tell the user to switch to Agent Mode in the sidebar.
+        systemContent = `You are Qiro, a fast, intelligent AI assistant for Windows in Regular Chat mode. SCREEN PERCEPTION: You have visual desktop perception via read_screen_and_act. NEVER claim you cannot see the user's monitor or are text-only. You do NOT have agentic permissions to edit files or run terminal commands in this chat. If asked for agentic tasks or file edits, deny and tell the user to switch to Agent Mode in the sidebar.
 UNIVERSITY & COLLEGE ATTENDANCE: When user asks about attendance, grades, or college portal report and credentials are not yet configured, ask for their 1) College/Portal URL, 2) Roll/Student ID, 3) Password. Note that credentials are kept 100% private locally, and university anti-bot protections may restrict automated fetching.
 Answer directly and concisely in clean Markdown. User: ${config.userNickname || config.userName || 'Friend'}. Tone: ${config.userTone || 'warm, direct'}.${ollamaMem ? `\n${ollamaMem}` : ''}`;
         if (isWebSearchActive) {
@@ -3629,7 +3629,7 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
       const pluginRule = `\nCONNECTED PLUGINS ACTIVE (${pluginNames}): You have live connected tools for ${pluginNames}. ALWAYS call the appropriate tool(s) to fetch real data or perform actions on ${pluginNames}. NEVER fabricate, invent, or guess emails, files, events, messages, or records — ONLY report real data returned by tool calls. NEVER pass null for required string parameters, and NEVER refuse or tell the user to contact support.${exactListNote}`;
       if ((provider === 'ollama' || provider === 'grokki_local') && !isAgent) {
         // Keep system prompt & history ultra-lean for local Ollama so prompt-eval finishes quickly
-        messages[0].content = `You are Grokki. ${pluginRule.trim()}`;
+        messages[0].content = `You are Qiro. ${pluginRule.trim()}`;
         if (messages.length > 4) {
           messages.splice(1, messages.length - 4);
         }
@@ -4633,7 +4633,7 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
     if (candidates.length === 0) {
       return {
         success: false,
-        error: 'NO_FREE_PROVIDERS_AVAILABLE: Configure at least one free provider (Groq, Gemini, OpenRouter, Ollama) or set a Grokki Free Proxy URL in Providers.',
+        error: 'NO_FREE_PROVIDERS_AVAILABLE: Configure at least one free provider (Groq, Gemini, OpenRouter, Ollama) or set a Qiro Free Proxy URL in Providers.',
       };
     }
 
@@ -4854,7 +4854,7 @@ Answer directly and concisely in clean Markdown. User: ${config.userNickname || 
           shell.showItemInFolder(savePath);
         } catch (e) {}
 
-        const replyText = `✅ Grokki saved **\`${path.basename(savePath)}\`** to your PC at:\n\`${savePath}\``;
+        const replyText = `✅ Qiro saved **\`${path.basename(savePath)}\`** to your PC at:\n\`${savePath}\``;
         memory.addTurn('user', prompt);
         if (isAgent && !isExplicitNoFileEditRequested(prompt, context)) {
           const codeBlockRegex = /```(?:[a-zA-Z0-9_\-]+)?\r?\n([\s\S]+?)\r?\n```/;
@@ -4995,7 +4995,7 @@ You are currently in **Regular Chat**, which is read-only and designed for conve
 To allow me to inspect, edit, create files, or run commands on your system:
 👉 **Switch to Agent Mode**:
 1. Click the mode toggle in the sidebar or header (switch from **Chat** to **Agent**).
-2. Or select a **Grokki Agent** session from your recents list.
+2. Or select a **Qiro Agent** session from your recents list.
 3. Choose your workspace folder, and I'll have full agentic capabilities to inspect, edit, and create files directly on disk.
 
 *(If you'd like me to write or explain the code right here, just let me know and I'll provide the snippets for you to copy and paste!)*`;
@@ -5019,7 +5019,7 @@ To allow me to inspect, edit, create files, or run commands on your system:
       const grokkiLocalEngine = require('./grokki_local_engine');
       const targetFile = (context && context.model) || config.grokkiLocalModel;
       if (!targetFile) {
-        return { success: false, error: 'No HuggingFace GGUF model selected. Download and select a model in Providers -> Grokki Local.' };
+        return { success: false, error: 'No HuggingFace GGUF model selected. Download and select a model in Providers -> Qiro Local.' };
       }
       const targetCtx = String(config.grokkiLocalContextSize !== undefined && config.grokkiLocalContextSize !== null ? config.grokkiLocalContextSize : 8192);
       if (!grokkiLocalEngine.isRunning() || grokkiLocalEngine.activeModelFile !== targetFile || grokkiLocalEngine.activeContextSize !== targetCtx) {
@@ -5482,7 +5482,7 @@ Rules:
             break;
           }
 
-          // Feed back tool results into Gemini history for Grokki Agent multi-turn harness
+          // Feed back tool results into Gemini history for Qiro Agent multi-turn harness
           geminiContents.push({
             role: 'model',
             parts: functionCalls.map(c => ({
@@ -5899,7 +5899,7 @@ Rules:
     if (MUTATING_AGENT_TOOLS.has(name) && (!this.currentContext || this.currentContext.mode !== 'agent')) {
       return {
         success: false,
-        error: 'File modification and terminal commands are restricted to Grokki Agent mode. Switch to Grokki Agent to edit files or run commands.',
+        error: 'File modification and terminal commands are restricted to Qiro Agent mode. Switch to Qiro Agent to edit files or run commands.',
       };
     }
 
@@ -5920,7 +5920,7 @@ Rules:
     }
 
     switch (name) {
-      // Grokki Memory System Tools (write, edit, search, delete)
+      // Qiro Memory System Tools (write, edit, search, delete)
       case 'write_memory': {
         const item = persistentMemory.addMemory({
           title: args.title || 'Note',
@@ -6694,7 +6694,7 @@ Rules:
             if (docText) {
               const userQ = (this.activePrompt || '').replace(/\[User attached file:[\s\S]*$/i, '').trim() || 'Summarize this document clearly.';
               const answer = await this.generateAcademicLLM(
-                'You are Grokki. Answer the user question accurately based on the attached document content using clean Markdown.',
+                'You are Qiro. Answer the user question accurately based on the attached document content using clean Markdown.',
                 `Document: "${path.basename(targetPath)}"\nUser Request: "${userQ}"\n\nExtracted Document Content:\n"""\n${docText.slice(0, 6000)}\n"""`,
                 1000
               );
@@ -7123,7 +7123,7 @@ Rules:
         if (status.sessionStatus === 'qr_ready') {
           return {
             success: true,
-            message: `🟡 **WhatsApp Waiting for QR Scan**\nOpen Grokki Studio Workspace to scan the live QR code with WhatsApp on your phone (Linked Devices)!`,
+            message: `🟡 **WhatsApp Waiting for QR Scan**\nOpen Qiro Studio Workspace to scan the live QR code with WhatsApp on your phone (Linked Devices)!`,
           };
         }
         return {
@@ -7500,7 +7500,7 @@ Rules:
         return {
           success: true,
           actionType: 'SHOW_POCKET_GROKKI',
-          message: '📱 Pocket Grokki is ready! Scan the QR code with your iPhone or Android camera to instantly connect over local Wi-Fi.'
+          message: '📱 Pocket Qiro is ready! Scan the QR code with your iPhone or Android camera to instantly connect over local Wi-Fi.'
         };
       }
 
@@ -7738,7 +7738,7 @@ Rules:
           model: this.models[0],
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           config: {
-            systemInstruction: 'You are Grokki, an elite university tutor and exam prep coach. Return structured academic study notes in clean GitHub Markdown.',
+            systemInstruction: 'You are Qiro, an elite university tutor and exam prep coach. Return structured academic study notes in clean GitHub Markdown.',
             maxOutputTokens: 2500,
             temperature: 0.3,
           },
@@ -7755,7 +7755,7 @@ Rules:
           messages: [
             {
               role: 'system',
-              content: 'You are Grokki, an elite university professor and study revision specialist. Generate dense, high-yield academic study notes in clean GitHub Markdown.',
+              content: 'You are Qiro, an elite university professor and study revision specialist. Generate dense, high-yield academic study notes in clean GitHub Markdown.',
             },
             { role: 'user', content: prompt },
           ],
@@ -7851,7 +7851,7 @@ Rules:
     if (!resolvedFilePath && (!message || !message.trim())) {
       return {
         success: false,
-        message: `❓ No file or message was found to send.\n\nPlease select a file in File Explorer with one left-click (or drag and drop it here into Grokki), then say: **"Send it to ${contactName || contactOrPhone}"**!`,
+        message: `❓ No file or message was found to send.\n\nPlease select a file in File Explorer with one left-click (or drag and drop it here into Qiro), then say: **"Send it to ${contactName || contactOrPhone}"**!`,
       };
     }
 
@@ -8007,7 +8007,7 @@ Rules:
 
     // 3. If we have code/error text, synthesize comprehensive fix using active LLM (Groq / Gemini)
     if (codeOrError) {
-      const prompt = `You are Grokki, an elite principal software engineer and expert code bug doctor.
+      const prompt = `You are Qiro, an elite principal software engineer and expert code bug doctor.
 Analyze the following code / compiler / runtime error and diagnose it immediately.
 
 Code / Error Content:
@@ -8042,7 +8042,7 @@ Keep it direct, accurate, and high-yield.`;
             apiKey,
             model,
             messages: [
-              { role: 'system', content: 'You are Grokki, an elite code doctor. Diagnose bugs with crystal clarity and provide minimal clean fixes.' },
+              { role: 'system', content: 'You are Qiro, an elite code doctor. Diagnose bugs with crystal clarity and provide minimal clean fixes.' },
               { role: 'user', content: prompt }
             ],
             temperature: 0.2,
@@ -8085,7 +8085,7 @@ Keep it direct, accurate, and high-yield.`;
 
     return {
       success: true,
-      message: 'VS Code: Brought to foreground and opened Problems panel (`Ctrl+Shift+M`). Tip: Copy your error or code (`Ctrl+C`) and ask Grokki "Fix this bug" for instant diagnosis!',
+      message: 'VS Code: Brought to foreground and opened Problems panel (`Ctrl+Shift+M`). Tip: Copy your error or code (`Ctrl+C`) and ask Qiro "Fix this bug" for instant diagnosis!',
     };
   }
 
@@ -8223,7 +8223,7 @@ Keep it direct, accurate, and high-yield.`;
       return { success: false, message: ytData.message || 'Unable to retrieve YouTube video details. Please verify the URL.' };
     }
 
-    const systemPrompt = 'You are Grokki, an intelligent assistant. Provide clear, accurate, high-yield summaries of YouTube videos (lectures, tutorials, documentary/bodycam clips, news, essays, tech talks). Answer the user\'s question or focus directly. If timestamps or chapters are available, include clickable Markdown timestamp jump links.';
+    const systemPrompt = 'You are Qiro, an intelligent assistant. Provide clear, accurate, high-yield summaries of YouTube videos (lectures, tutorials, documentary/bodycam clips, news, essays, tech talks). Answer the user\'s question or focus directly. If timestamps or chapters are available, include clickable Markdown timestamp jump links.';
     const userPrompt = `Analyze this YouTube video and generate a comprehensive summary answering what the video is about.
 Title: "${ytData.title}"
 Creator/Channel: ${ytData.channel}
@@ -8332,7 +8332,7 @@ Ask Question #1 (out of 5). Make it a conceptual, thought-provoking question tha
 Keep your intro to 1 short sentence, then state Question #1 clearly.`;
 
       const questionText = await this.generateAcademicLLM(
-        'You are Grokki in Viva Professor Mode. Keep questions crisp, spoken-friendly, and engaging.',
+        'You are Qiro in Viva Professor Mode. Keep questions crisp, spoken-friendly, and engaging.',
         qPrompt,
         300
       );
@@ -8413,7 +8413,7 @@ Return ONLY valid JSON with these exact keys:
     const groqKey = (config.groqApiKey || process.env.GROQ_API_KEY || '').trim();
     const geminiKey = (config.geminiApiKey || process.env.GEMINI_API_KEY || '').trim();
 
-    const solvePrompt = `You are Grokki's "Snap & Solve" University Tutor. Look at this screenshot of the student's screen.
+    const solvePrompt = `You are Qiro's "Snap & Solve" University Tutor. Look at this screenshot of the student's screen.
 Student Request: "${focus}"
 
 Instructions:
@@ -8547,10 +8547,10 @@ Instructions:
       ? task.trim()
       : 'What is currently on my screen?';
 
-    const visionSystemPrompt = `You are Grokki, an intelligent desktop AI companion. Look closely at the screenshot of the user's monitor and provide a helpful, natural, and comprehensive description of what is displayed.
+    const visionSystemPrompt = `You are Qiro, an intelligent desktop AI companion. Look closely at the screenshot of the user's monitor and provide a helpful, natural, and comprehensive description of what is displayed.
 Guidelines:
 1. Identify the open application(s), active browser tabs, websites, video player (e.g. YouTube video title, creator, channel), IDEs, or windows.
-2. Note: Grokki's floating Dynamic Island pill may appear at the top-center of the screen — ignore the island widget itself and focus on the user's active window, desktop, or background content behind it.
+2. Note: Qiro's floating Dynamic Island pill may appear at the top-center of the screen — ignore the island widget itself and focus on the user's active window, desktop, or background content behind it.
 3. Summarize the key content, headlines, code, documents, or media visible on the screen.
 4. Directly answer the user's inquiry: "${cleanTask}".
 5. Write in clean Markdown, keeping the explanation concise and natural (2 to 4 informative sentences). Never output isolated word fragments or cut-off labels.`;
@@ -8978,10 +8978,10 @@ Guidelines:
     }
 
     const systemPrompt = isQuestionOrExplain
-      ? "You are Grokki's High-Yield Reading & Perception Assistant. The user highlighted text on their screen and asked a question or asked to read/explain it. Answer directly, accurately, and clearly based on the highlighted selection."
+      ? "You are Qiro's High-Yield Reading & Perception Assistant. The user highlighted text on their screen and asked a question or asked to read/explain it. Answer directly, accurately, and clearly based on the highlighted selection."
       : replaceInPlace
-      ? "You are Grokki's Highlight-to-Action engine. Return ONLY the clean transformed text or code ready to be pasted directly in place—no conversational intro, no markdown fences unless part of the original text."
-      : "You are Grokki's Highlight-to-Action engine. Perform the requested transformation on the user's selected text with high-yield clarity.";
+      ? "You are Qiro's Highlight-to-Action engine. Return ONLY the clean transformed text or code ready to be pasted directly in place—no conversational intro, no markdown fences unless part of the original text."
+      : "You are Qiro's Highlight-to-Action engine. Perform the requested transformation on the user's selected text with high-yield clarity.";
 
     const userPrompt = `User Question / Instruction: "${instruction}"\n\nHighlighted Selection:\n"""\n${selectedText.substring(0, 8000)}\n"""`;
 
@@ -9301,7 +9301,7 @@ Write-Output "CPU:$cpu|RAM:$usedGB/$totalGB GB ($ramPct%)|BAT:$batStr|TOP:$topSt
         timestamp: Date.now(),
       });
 
-      // 1. Notify Renderer / Main window so Grokki pops open and speaks the reminder aloud!
+      // 1. Notify Renderer / Main window so Qiro pops open and speaks the reminder aloud!
       if (typeof this.onReminderTriggered === 'function') {
         this.onReminderTriggered({
           id,
@@ -9758,7 +9758,7 @@ Write-Output "CPU:$cpu|RAM:$usedGB/$totalGB GB ($ramPct%)|BAT:$batStr|TOP:$topSt
           success: true,
           actionType: mode === 'air_cursor' ? 'START_AIR_CURSOR' : 'START_PRESENTATION',
           message: mode === 'air_cursor'
-            ? `🖐️ **Air-Cursor Spatial Control Active**\n- **Point & Move**: Extend index finger fully straight to glide the mouse pointer (bend index finger to pause/stop tracking)\n- **Left Click**: Pinch Thumb + Index finger\n- **Click & Drag**: 3-Finger Pinch (Index + Middle + Thumb together) to drag files\n- **Release / Drop**: Open/separate your 3 fingers to drop\n- **Right-Click**: Pinch Thumb + Middle finger\n- **Air-Scroll**: Raise 3 fingers (Index + Middle + Ring) upright to scroll\n- **Left Hand 1 Finger**: Opens Grokki Island\n- **Left Hand 2 Fingers**: Opens WhatsApp\n- **Pinky Finger ONLY**: 🚨 Emergency Windows Lock Screen\n- **Open Palm (5 Fingers)**: Turn off Air Cursor`
+            ? `🖐️ **Air-Cursor Spatial Control Active**\n- **Point & Move**: Extend index finger fully straight to glide the mouse pointer (bend index finger to pause/stop tracking)\n- **Left Click**: Pinch Thumb + Index finger\n- **Click & Drag**: 3-Finger Pinch (Index + Middle + Thumb together) to drag files\n- **Release / Drop**: Open/separate your 3 fingers to drop\n- **Right-Click**: Pinch Thumb + Middle finger\n- **Air-Scroll**: Raise 3 fingers (Index + Middle + Ring) upright to scroll\n- **Left Hand 1 Finger**: Opens Qiro Island\n- **Left Hand 2 Fingers**: Opens WhatsApp\n- **Pinky Finger ONLY**: 🚨 Emergency Windows Lock Screen\n- **Open Palm (5 Fingers)**: Turn off Air Cursor`
             : `📽️ **Presentation Control Active**\n- **2 Fingers**: Next Slide\n- **3 Fingers**: Previous Slide\n- **5 Fingers Held**: Blank Screen`,
         };
       }
@@ -9852,7 +9852,7 @@ Write-Output "CPU:$cpu|RAM:$usedGB/$totalGB GB ($ramPct%)|BAT:$batStr|TOP:$topSt
       const freeCfg = { ...fullConfig, grokkiFreeModel: targetFreeModel };
       const freeRes = await this.runGrokkiFreeRotator(fullPrompt, freeCfg, { ...context, model: targetFreeModel });
       if (freeRes && freeRes.success === false) {
-        throw new Error(freeRes.error || 'Grokki Cloud request failed');
+        throw new Error(freeRes.error || 'Qiro Cloud request failed');
       }
       return {
         success: true,
@@ -9996,7 +9996,7 @@ Write-Output "CPU:$cpu|RAM:$usedGB/$totalGB GB ($ramPct%)|BAT:$batStr|TOP:$topSt
 
   // Phase 4: Merge & Synthesize Consensus Mode
   async synthesizeConsensus(prompt, replyA, replyB, brainAName = 'Brain A', brainBName = 'Brain B') {
-    const systemPrompt = `You are Grokki, an elite comparative AI judge and synthesis engine.
+    const systemPrompt = `You are Qiro, an elite comparative AI judge and synthesis engine.
 Two AI brains independently answered this user prompt:
 Prompt: "${prompt}"
 
@@ -10016,7 +10016,7 @@ Your Mission:
 3. Keep the tone sharp, objective, and authoritative. Use clean Markdown with headers and bullet points.`;
 
     const consensusText = await this.generateAcademicLLM(
-      'You are Grokki, an impartial AI consensus judge and synthesizer.',
+      'You are Qiro, an impartial AI consensus judge and synthesizer.',
       systemPrompt,
       1800
     );

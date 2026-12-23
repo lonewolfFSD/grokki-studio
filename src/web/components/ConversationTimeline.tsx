@@ -29,7 +29,7 @@ export const ConversationTimeline: React.FC<ConversationTimelineProps> = ({
   const dotElementsRef = useRef<(HTMLDivElement | null)[]>([]);
   const closeTimeoutRef = useRef<any>(null);
 
-  // Group messages into distinct (User Prompt + Grokki Reply) moments
+  // Group messages into distinct (User Prompt + Qiro Reply) moments
   const moments = useMemo<ConversationMoment[]>(() => {
     if (!messages || messages.length === 0) return [];
 
@@ -255,7 +255,7 @@ export const ConversationTimeline: React.FC<ConversationTimelineProps> = ({
         )}
       </div>
 
-      {/* Moment Preview Card: User prompt + Grokki reply, positioned near current hovered dot */}
+      {/* Moment Preview Card: User prompt + Qiro reply, positioned near current hovered dot */}
       {hoveredMoment && hoveredDotY !== null && (
         <div
           onMouseEnter={handleCardMouseEnter}
@@ -286,7 +286,7 @@ export const ConversationTimeline: React.FC<ConversationTimelineProps> = ({
             </div>
           </div>
 
-          {/* Grokki Reply Portion */}
+          {/* Qiro Reply Portion */}
           {hoveredMoment.assistantMsg && (
             <>
               <div className="h-[1px] bg-gray-200/80 dark:bg-white/[0.07] w-full" />
@@ -294,8 +294,8 @@ export const ConversationTimeline: React.FC<ConversationTimelineProps> = ({
               <div className="flex flex-col gap-1">
                 <div className="flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400">
                   <div className="flex items-center gap-1.5">
-                    <img src={grokkiIcon} alt="Grokki" className="w-3 h-3 rounded-full" />
-                    <span className="font-semibold text-gray-800 dark:text-gray-300">Grokki</span>
+                    <img src={grokkiIcon} alt="Qiro" className="w-3 h-3 rounded-full" />
+                    <span className="font-semibold text-gray-800 dark:text-gray-300">Qiro</span>
                   </div>
                   <span className="font-mono text-[10px] tabular-nums">
                     {hoveredMoment.assistantMsg.timestamp || ''}

@@ -1,5 +1,5 @@
 /**
- * Grokki In-Engine Prompt & Context Compressor (Inspired by Microsoft LLMLingua)
+ * Qiro In-Engine Prompt & Context Compressor (Inspired by Microsoft LLMLingua)
  * 
  * Compresses prompt contexts, chat histories, and attached file texts by 40%-60%
  * before sending to local LLMs (Ollama) to dramatically slash GPU duty, VRAM usage,

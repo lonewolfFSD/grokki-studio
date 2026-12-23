@@ -54,6 +54,7 @@ import {
   Columns2,
   GitMerge,
   Code2,
+  Search,
   Shapes,
   ExternalLink,
   Swords,
@@ -267,7 +268,7 @@ interface ChatTabProps {
   onNewChat: () => void;
   onChangeConfig?: (patch: Partial<JarvisConfig>) => void;
   activeModelPull?: ActiveModelPull | null;
-  /** Grokki Agent mode: same chat UI + project / effort / permission controls under the input */
+  /** Qiro Agent mode: same chat UI + project / effort / permission controls under the input */
   agentMode?: boolean;
   activeWorkspaceRoot?: string;
   activeWorkspaceName?: string;
@@ -797,7 +798,7 @@ function formatRichMarkdownHtml(rawContent: string, grounding?: GroundingMetadat
     }
   });
 
-  // 4. Enhance inline <code> matching filenames into interactive Grokki File Chips
+  // 4. Enhance inline <code> matching filenames into interactive Qiro File Chips
   doc.querySelectorAll('code').forEach((codeEl) => {
     if (codeEl.closest('pre')) return; // skip code windows
     const rawText = (codeEl.textContent || '').trim();
@@ -937,7 +938,7 @@ const StaticMessageContent = React.memo<{
       return;
     }
 
-    // 0b. Handle Grokki file chip click (Ctrl+Click or normal click)
+    // 0b. Handle Qiro file chip click (Ctrl+Click or normal click)
     const fileChip = target?.closest('[data-grokki-file-chip]') as HTMLElement | null;
     if (fileChip) {
       const fileName = fileChip.getAttribute('data-file-name') || fileChip.textContent || '';
@@ -1058,7 +1059,7 @@ const AnimatedMessageContent: React.FC<{
       return;
     }
 
-    // 0b. Handle Grokki file chip click (Ctrl+Click or normal click)
+    // 0b. Handle Qiro file chip click (Ctrl+Click or normal click)
     const fileChip = target?.closest('[data-grokki-file-chip]') as HTMLElement | null;
     if (fileChip) {
       const fileName = fileChip.getAttribute('data-file-name') || fileChip.textContent || '';
@@ -1902,7 +1903,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
       (document.documentElement.classList.contains('dark') ||
         document.body.classList.contains('dark')));
 
-  // ---- Grokki Agent controls (effort / permission / project) ----
+  // ---- Qiro Agent controls (effort / permission / project) ----
   const [selectedEffort, setSelectedEffort] = useState<AgentEffort>(() => activeConversation.effort || 'high');
   const [selectedPermission, setSelectedPermission] = useState<AgentPermission>(() => activeConversation.permission || 'turbo');
   const [agentMenu, setAgentMenu] = useState<null | 'effort' | 'permission' | 'project'>(null);
@@ -2438,7 +2439,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
   const [slashIndex, setSlashIndex] = useState(0);
   const [slashDismissed, setSlashDismissed] = useState(false);
 
-  // Workspace Mentions state (@file and @folder in Agent Mode) & @Plugin Mentions in Grokki Chat
+  // Workspace Mentions state (@file and @folder in Agent Mode) & @Plugin Mentions in Qiro Chat
   const [workspaceRoot, setWorkspaceRoot] = useState<string>('');
   const [workspaceFolderName, setWorkspaceFolderName] = useState<string>('');
   const [scannedFiles, setScannedFiles] = useState<WorkspaceMention[]>([]);
@@ -2447,7 +2448,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
   const [mentionIndex, setMentionIndex] = useState<number>(0);
   const [mentionDismissed, setMentionDismissed] = useState<boolean>(false);
 
-  // Grokki Chat @Plugin selector state
+  // Qiro Chat @Plugin selector state
   interface ChatPluginMentionItem {
     id: string;
     name: string;
@@ -2470,7 +2471,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
     defaultModel: string;
     Logo: React.FC<{ className?: string }>;
   }> = useMemo(() => ({
-    grokki_free: { name: 'Grokki Cloud', modelField: 'grokkiFreeModel', defaultModel: 'auto', Logo: GrokkiCloudLogo },
+    grokki_free: { name: 'Qiro Cloud', modelField: 'grokkiFreeModel', defaultModel: 'auto', Logo: GrokkiCloudLogo },
     grokki_local: { name: 'HuggingFace Local', modelField: 'grokkiLocalModel', defaultModel: '', Logo: HuggingFaceLogo },
     gemini: { name: 'Gemini', modelField: 'geminiModel', defaultModel: 'gemini-2.5-flash', Logo: GeminiLogo },
     groq: { name: 'Groq', modelField: 'groqModel', defaultModel: 'llama-3.3-70b-versatile', Logo: GroqLogo },
@@ -2930,7 +2931,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
       });
     };
 
-    // 1. Installed local GGUF models (Grokki Local / HuggingFace)
+    // 1. Installed local GGUF models (Qiro Local / HuggingFace)
     const localInstalled = Array.from(
       new Set(
         [
@@ -3288,7 +3289,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
       )
     : [];
 
-  // Workspace @mention (Agent mode) or @Plugin mention (Grokki Chat mode)
+  // Workspace @mention (Agent mode) or @Plugin mention (Qiro Chat mode)
   const lastAtIdx = inputValue.lastIndexOf('@');
   const afterAtText = lastAtIdx !== -1 ? inputValue.slice(lastAtIdx + 1) : '';
   const isMentionMode =
@@ -3302,7 +3303,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
     ? inputValue.slice(lastAtIdx + 1).trim()
     : '';
 
-  // Load installed & catalog plugins for Grokki Chat @ menu
+  // Load installed & catalog plugins for Qiro Chat @ menu
   const refreshChatPlugins = useCallback(async () => {
     try {
       const [pluginsRes, regRes, googleSt, waSt, notionSt, obsidianSt, ghSt] = await Promise.all([
@@ -3917,7 +3918,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
     setLightboxState((prev) => ({ ...prev, isOpen: false }));
   };
 
-  // Grokki Agent Local Permission Interactive Bridge
+  // Qiro Agent Local Permission Interactive Bridge
   interface ToolPermissionRequestData {
     id: string;
     conversationId?: string;
@@ -3950,6 +3951,64 @@ export const ChatTab = React.memo<ChatTabProps>(({
   const [liveStepsByConvo, setLiveStepsByConvo] = useState<Record<string, AgentLiveStep[]>>({});
   const [expandedStepIds, setExpandedStepIds] = useState<Set<string>>(new Set());
   const [collapsedFileChanges, setCollapsedFileChanges] = useState<Record<string, boolean>>({});
+  const [googleWorkspaceLinked, setGoogleWorkspaceLinked] = useState<boolean | null>(null);
+  const [isLinkingGoogle, setIsLinkingGoogle] = useState(false);
+  const [googleBannerDismissed, setGoogleBannerDismissed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('grokki_dismiss_google_banner_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    let mounted = true;
+    window.jarvisAPI?.getGoogleStatus?.()
+      .then((res: any) => {
+        if (mounted) setGoogleWorkspaceLinked(Boolean(res?.connected));
+      })
+      .catch(() => {
+        if (mounted) setGoogleWorkspaceLinked(false);
+      });
+
+    const unsubConn = window.jarvisAPI?.onGoogleConnected?.(() => {
+      if (mounted) {
+        setGoogleWorkspaceLinked(true);
+        setIsLinkingGoogle(false);
+      }
+    });
+    const unsubDisc = window.jarvisAPI?.onGoogleDisconnected?.(() => {
+      if (mounted) setGoogleWorkspaceLinked(false);
+    });
+    return () => {
+      mounted = false;
+      unsubConn?.();
+      unsubDisc?.();
+    };
+  }, []);
+
+  const handleQuickConnectGoogle = async () => {
+    if (isLinkingGoogle) return;
+    setIsLinkingGoogle(true);
+    try {
+      const res = await window.jarvisAPI?.connectGoogle?.();
+      if (res?.connected) {
+        setGoogleWorkspaceLinked(true);
+        await window.jarvisAPI?.togglePlugin?.('google-workspace', true);
+      } else if (!res?.success) {
+        setIsLinkingGoogle(false);
+      }
+    } catch {
+      setIsLinkingGoogle(false);
+    }
+  };
+
+  const handleDismissGoogleBanner = () => {
+    setGoogleBannerDismissed(true);
+    try {
+      localStorage.setItem('grokki_dismiss_google_banner_v1', '1');
+    } catch {}
+  };
 
   const toggleStepExpand = useCallback((stepId: string) => {
     setExpandedStepIds((prev) => {
@@ -5776,44 +5835,228 @@ export const ChatTab = React.memo<ChatTabProps>(({
     }
   };
 
-  const suggestions = [
-    {
-      title: 'System Health',
-      desc: 'CPU, GPU temp & memory',
-      prompt: '/status',
-      icon: Activity,
-    },
-    {
-      title: 'Storage Cleanup',
-      desc: 'Clear cache & check disk space',
-      prompt: '/clean',
-      icon: Trash2,
-    },
-    {
-      title: "Today's Agenda",
-      desc: 'Calendar events & deadlines',
-      prompt: 'What meetings and events do I have on Google Calendar today?',
-      icon: Calendar,
-    },
-    {
-      title: 'Screenshot',
-      desc: 'Capture screen to clipboard',
-      prompt: '/screenshot',
-      icon: Camera,
-    },
-    {
-      title: 'Tech Briefing',
-      desc: "Summarize today's top news",
-      prompt: "Give me a concise briefing of today's top tech news.",
-      icon: Globe,
-    },
-    {
-      title: 'Code Assistant',
-      desc: 'Debug, refactor, or explain',
-      prompt: 'Help me debug or refactor a piece of code. Ask me to share it.',
-      icon: Code2,
-    },
-  ];
+  // Multi-plugin quick-connect banner candidates (shows unconnected popular apps)
+  const bannerUnconnectedApps = useMemo(() => {
+    const featured = [
+      { id: 'gmail', name: 'Gmail', officialId: 'google-workspace' },
+      { id: 'github', name: 'GitHub' },
+      { id: 'higgsfield', name: 'Higgsfield' },
+      { id: 'notion-mcp', name: 'Notion', officialId: 'notion' },
+      { id: 'elevenlabs', name: 'ElevenLabs' },
+      { id: 'slack', name: 'Slack' },
+    ];
+    const connectedIds = new Set(
+      chatPluginsList.filter((p) => p.connected).map((p) => p.id.toLowerCase())
+    );
+    if (googleWorkspaceLinked) {
+      connectedIds.add('google-workspace');
+      connectedIds.add('gmail');
+      connectedIds.add('google-drive');
+      connectedIds.add('google-calendar');
+    }
+    return featured
+      .filter((app) => !connectedIds.has(app.id) && (!app.officialId || !connectedIds.has(app.officialId)))
+      .slice(0, 5);
+  }, [chatPluginsList, googleWorkspaceLinked]);
+
+  const suggestions = useMemo(() => {
+    type SuggestionCard = {
+      title: string;
+      desc: string;
+      prompt: string;
+      icon?: React.ComponentType<{ className?: string }>;
+      pluginId?: string;
+      pluginName?: string;
+      pluginImageUrl?: string | null;
+    };
+
+    const pluginPresets: Record<string, { title: string; desc: string; prompt: string }> = {
+      gmail: {
+        title: 'Unread Emails',
+        desc: 'Summarize your latest Gmail inbox',
+        prompt: 'Check my unread Gmail emails and summarize the most important ones.',
+      },
+      'google-calendar': {
+        title: "Today's Agenda",
+        desc: 'Calendar events & deadlines',
+        prompt: 'What meetings and events do I have on Google Calendar today?',
+      },
+      'google-drive': {
+        title: 'Search Drive',
+        desc: 'Find recent files & docs',
+        prompt: 'List my most recently edited files in Google Drive.',
+      },
+      github: {
+        title: 'Open Pull Requests',
+        desc: 'Triage PRs, issues & CI status',
+        prompt: 'Check my open GitHub pull requests and recent repository activity.',
+      },
+      'notion-mcp': {
+        title: 'Notion Workspace',
+        desc: 'Search pages & project databases',
+        prompt: 'Search my Notion workspace for recent notes and active tasks.',
+      },
+      notion: {
+        title: 'Notion Workspace',
+        desc: 'Search pages & project databases',
+        prompt: 'Search my Notion workspace for recent notes and active tasks.',
+      },
+      obsidian: {
+        title: 'Obsidian Vault',
+        desc: 'Search your local Markdown notes',
+        prompt: 'Search my Obsidian vault for my latest notes and TODOs.',
+      },
+      whatsapp: {
+        title: 'WhatsApp Chats',
+        desc: 'Review recent unread messages',
+        prompt: 'Check my recent WhatsApp messages and summarize anything urgent.',
+      },
+      higgsfield: {
+        title: 'Higgsfield Video',
+        desc: 'Generate a cinematic AI clip',
+        prompt: 'Use Higgsfield to help me storyboard and generate a short AI video clip.',
+      },
+      elevenlabs: {
+        title: 'ElevenLabs Voice',
+        desc: 'Create studio neural voiceover',
+        prompt: 'Help me generate a voiceover script and audio using ElevenLabs.',
+      },
+      figma: {
+        title: 'Figma Designs',
+        desc: 'Inspect frames & design tokens',
+        prompt: 'Inspect my recent Figma file and summarize its layout components.',
+      },
+      linear: {
+        title: 'Linear Sprint',
+        desc: 'Review assigned issues & status',
+        prompt: 'List my active assigned issues in Linear ordered by priority.',
+      },
+      slack: {
+        title: 'Slack Catch-Up',
+        desc: 'Summarize unread channel threads',
+        prompt: 'Check my unread Slack messages and highlight action items.',
+      },
+      spotify: {
+        title: 'Focus Playlist',
+        desc: 'Control playback & queue music',
+        prompt: 'Play a calm focus playlist on Spotify.',
+      },
+    };
+
+    const connectedCards: SuggestionCard[] = [];
+    const seenKeys = new Set<string>();
+
+    if (googleWorkspaceLinked) {
+      for (const gid of ['gmail', 'google-calendar', 'google-drive']) {
+        const p = pluginPresets[gid];
+        if (p && !seenKeys.has(gid)) {
+          seenKeys.add(gid);
+          connectedCards.push({
+            ...p,
+            pluginId: gid,
+            pluginName: gid === 'gmail' ? 'Gmail' : gid === 'google-drive' ? 'Google Drive' : 'Google Calendar',
+          });
+        }
+      }
+    }
+
+    for (const pl of chatPluginsList) {
+      if (!pl.connected) continue;
+      const key = pl.id.toLowerCase();
+      if (seenKeys.has(key) || key === 'google-workspace' || key === 'desktop-automation' || key === 'persistent-memory') {
+        continue;
+      }
+      seenKeys.add(key);
+      const preset = pluginPresets[key];
+      connectedCards.push({
+        title: preset?.title || pl.name,
+        desc: preset?.desc || pl.description || `Run actions with ${pl.name}`,
+        prompt: preset?.prompt || `Use @${pl.name} to check my latest updates and show what you can do.`,
+        pluginId: pl.id,
+        pluginName: pl.name,
+        pluginImageUrl: pl.imageUrl || null,
+      });
+    }
+
+    const basePool: SuggestionCard[] = [
+      {
+        title: 'System Health',
+        desc: 'CPU, GPU temp & memory',
+        prompt: '/status',
+        icon: Activity,
+      },
+      {
+        title: 'Storage Cleanup',
+        desc: 'Clear cache & check disk space',
+        prompt: '/clean',
+        icon: Trash2,
+      },
+      {
+        title: 'Screenshot',
+        desc: 'Capture screen to clipboard',
+        prompt: '/screenshot',
+        icon: Camera,
+      },
+      {
+        title: 'Tech Briefing',
+        desc: "Summarize today's top news",
+        prompt: "Give me a concise briefing of today's top tech news.",
+        icon: Globe,
+      },
+      {
+        title: 'Code Assistant',
+        desc: 'Debug, refactor, or explain',
+        prompt: 'Help me debug or refactor a piece of code. Ask me to share it.',
+        icon: Code2,
+      },
+      {
+        title: 'Write & Polish',
+        desc: 'Draft emails, posts, or docs',
+        prompt: 'Help me draft and polish a short, clear message. Ask me what it is about.',
+        icon: Pencil,
+      },
+      {
+        title: 'Deep Research',
+        desc: 'Compare options with citations',
+        prompt: 'Research and compare the best tools or approaches for a topic I give you.',
+        icon: Search,
+      },
+      {
+        title: 'Plan My Day',
+        desc: 'Prioritize tasks & time blocks',
+        prompt: 'Help me organize my top 3 priorities and a clean schedule for today.',
+        icon: Calendar,
+      },
+      {
+        title: 'Explain Simply',
+        desc: 'Break down any complex topic',
+        prompt: 'Explain a complex concept to me in plain English with a clear example.',
+        icon: Terminal,
+      },
+    ];
+
+    const seedStr = `${activeConversation.id}-${greetingShuffleNonce}`;
+    let seed = 0;
+    for (let i = 0; i < seedStr.length; i++) {
+      seed = (seed * 31 + seedStr.charCodeAt(i)) >>> 0;
+    }
+    const shuffle = <T,>(arr: T[]): T[] => {
+      const copy = [...arr];
+      let s = seed || 1;
+      for (let i = copy.length - 1; i > 0; i--) {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        const j = s % (i + 1);
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    };
+
+    const pickedConnected = shuffle(connectedCards).slice(0, 3);
+    const remainingCount = Math.max(0, 6 - pickedConnected.length);
+    const pickedSystem = shuffle(basePool).slice(0, remainingCount);
+
+    return [...pickedConnected, ...pickedSystem];
+  }, [chatPluginsList, googleWorkspaceLinked, activeConversation.id, greetingShuffleNonce]);
 
   const renderMarkdown = (content: string) => {
     return { __html: marked.parse(content) as string };
@@ -5828,7 +6071,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
   const renderMentionMenu = (placement: 'top' | 'bottom' = 'bottom') => {
     if (!isMentionMode) return null;
 
-    // In Grokki Chat (!agentMode), @ shows the ChatGPT-style Plugins selector
+    // In Qiro Chat (!agentMode), @ shows the ChatGPT-style Plugins selector
     if (!agentMode) {
       const positionClasses =
         placement === 'top'
@@ -6458,7 +6701,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
                 Drop file to attach
               </div>
               <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Release anywhere to ask Grokki, send on WhatsApp, or upload to Drive
+                Release anywhere to ask Qiro, send on WhatsApp, or upload to Drive
               </div>
             </div>
           </div>
@@ -6475,7 +6718,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
       {renderCameraModal()}
       {renderRevertModal()}
 
-      {/* Background Gradient Effect (Grokki Threads or Grainient Fluid Mesh) */}
+      {/* Background Gradient Effect (Qiro Threads or Grainient Fluid Mesh) */}
       {!!config.chatBackgroundGradient && (
         <AnimatePresence mode="sync">
           <motion.div
@@ -6878,7 +7121,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
         <div className="flex-1 flex flex-col items-center justify-center text-center px-4 pt-6 pb-4">
           <AnimatePresence mode="wait" initial={false}>
             {agentMode ? (
-              /* Single Grokki White Square Logo in Agent mode with subtle bottom fade - NO text */
+              /* Single Qiro White Square Logo in Agent mode with subtle bottom fade - NO text */
               <motion.div
                 key="agent-studio-single-white-logo"
                 initial={{ opacity: 0, scale: 0.94 }}
@@ -6889,7 +7132,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
               >
                 <img
                   src={grokkiLogo}
-                  alt="Grokki"
+                  alt="Qiro"
                   draggable={false}
                   className="w-12 h-12 md:w-64 md:h-64 -mb-42 object-contain filter brightness-0 invert"
                   style={{
@@ -6899,7 +7142,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
                 />
               </motion.div>
             ) : (
-              /* Grokki Studio Wordmark Brand Pill in Chat mode */
+              /* Qiro Studio Wordmark Brand Pill in Chat mode */
               <motion.div
                 key="chat-brand-pill"
                 initial={{ opacity: 0, scale: 0.96 }}
@@ -6908,16 +7151,10 @@ export const ChatTab = React.memo<ChatTabProps>(({
                 transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
                 className="inline-flex items-center justify-center mb-1 select-none"
               >
-                <img
-                  src={grokkiWordmarkDark}
-                  alt="Grokki Studio"
-                  className="hidden dark:block h-18 mt-4 w-auto object-contain select-none"
-                />
-                <img
-                  src={grokkiWordmarkLight}
-                  alt="Grokki Studio"
-                  className="block dark:hidden h-18 mt-4 w-auto object-contain select-none"
-                />
+                <span className="font-['Outfit',sans-serif] text-[34px] font-bold tracking-[-0.035em] leading-none select-none mt-4">
+                  <span className="text-gray-950 dark:text-white">Qiro</span>{' '}
+                  <span className="text-[#3b9eff]">Studio</span>
+                </span>
               </motion.div>
             )}
           </AnimatePresence>
@@ -6967,6 +7204,47 @@ export const ChatTab = React.memo<ChatTabProps>(({
 
             {renderPermissionCard()}
 
+            {/* Compact Multi-Plugin Quick-Connect Banner (when apps are unlinked & not dismissed) */}
+            {!agentMode && bannerUnconnectedApps.length > 0 && !googleBannerDismissed && (
+              <div className="mb-2.5 px-3 py-2 rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/90 dark:bg-[#12141c]/90 flex items-center justify-between gap-3 select-none">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center -space-x-2 shrink-0">
+                    {bannerUnconnectedApps.map((svc) => (
+                      <span
+                        key={svc.id}
+                        title={svc.name}
+                        className="w-7 h-7 rounded-full border border-black/15 dark:border-white/15 bg-white dark:bg-[#1a1d27] flex items-center justify-center overflow-hidden p-1"
+                      >
+                        <PluginBrandLogo id={svc.id} name={svc.name} className="w-7 h-7" />
+                      </span>
+                    ))}
+                  </div>
+                  <span className="text-[12px] text-gray-600 dark:text-zinc-300 truncate text-left">
+                    Connect apps securely — {bannerUnconnectedApps.slice(0, 3).map((a) => a.name).join(', ')} &amp; more
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab?.('plugins')}
+                    className="px-3 py-1 rounded-full text-[10.5px] font-medium bg-gray-900 hover:bg-gray-800 text-white dark:bg-white dark:hover:bg-gray-200 dark:text-gray-950 transition-colors cursor-pointer border-none"
+                  >
+                    Connect
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDismissGoogleBanner}
+                    title="Don't show again"
+                    aria-label="Dismiss connect apps banner"
+                    className="p-1 rounded-md text-gray-400 hover:text-gray-700 dark:text-zinc-500 dark:hover:text-zinc-200 hover:bg-gray-200/60 dark:hover:bg-white/[0.06] transition-colors cursor-pointer bg-transparent border-none"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+
             <SpecularButton
               as="div"
               size="xl"
@@ -6990,10 +7268,10 @@ export const ChatTab = React.memo<ChatTabProps>(({
               {/* Compact Attached Images / Files Strip Inside Input */}
               {renderComposerAttachments()}
 
-              {/* Battle Stage Selector when Dual-Battle Mode is active (Only in Grokki Chat) */}
+              {/* Battle Stage Selector when Dual-Battle Mode is active (Only in Qiro Chat) */}
               {dualBattleEnabled && !agentMode && renderBattleStageBar('top')}
 
-              {/* Input Field on Top with Inline Plugin Brand Pill & Grokki Blue Highlighting (or Live Italic Dictation) */}
+              {/* Input Field on Top with Inline Plugin Brand Pill & Qiro Blue Highlighting (or Live Italic Dictation) */}
               {isRecording ? (
                 <div className="w-full">{renderLiveTranscriptArea()}</div>
               ) : (
@@ -7009,16 +7287,16 @@ export const ChatTab = React.memo<ChatTabProps>(({
                         agentMode && !agentRoot
                           ? "Select a project folder below before sending tasks..."
                           : agentMode
-                          ? `Ask Grokki Agent to inspect, edit, or run commands in ${agentRootName}...`
+                          ? `Ask Qiro Agent to inspect, edit, or run commands in ${agentRootName}...`
                           : stagedPlugins.length > 0
                           ? `Ask ${stagedPlugins.map((p) => p.name).join(', ')}...`
                           : attachedFile
                           ? isVideoAttachment(attachedFile)
                           ? `Send ${attachedFile.name} on WhatsApp or upload to Drive...`
-                          : `Ask Grokki about ${attachedFile.name}...`
+                          : `Ask Qiro about ${attachedFile.name}...`
                           : dualBattleEnabled
-                          ? "Ask Grokki to compare both AI Brains side-by-side..."
-                          : "Type / for slash commands, or ask Grokki anything..."
+                          ? "Ask Qiro to compare both AI Brains side-by-side..."
+                          : "Type / for slash commands, or ask Qiro anything..."
                       }
                       autoFocus
                     />
@@ -7255,12 +7533,12 @@ export const ChatTab = React.memo<ChatTabProps>(({
             </AnimatePresence>
             {!agentMode && (
               <p className="text-[11px] text-center text-gray-400 dark:text-gray-500 mt-2 select-none tracking-normal">
-                Grokki can make mistakes. Verify important info.
+                Qiro can make mistakes. Verify important info.
               </p>
             )}
           </div>
 
-          {/* Suggestions & Quick Commands Vertical List (Hidden in Grokki Agent Mode) */}
+          {/* Suggestions & Quick Commands Vertical List (Hidden in Qiro Agent Mode) */}
           <AnimatePresence initial={false}>
             {!agentMode && (
               <motion.div
@@ -7282,12 +7560,23 @@ export const ChatTab = React.memo<ChatTabProps>(({
                     const IconComponent = item.icon;
                     return (
                       <button
-                        key={idx}
+                        key={`${item.title}-${idx}`}
                         type="button"
                         onClick={() => handleSendMessage(item.prompt)}
-                        className="flex items-center gap-2.5 px-3 py-3 rounded-lg border border-gray-200/80 dark:border-white/[0.08] bg-white/70 dark:bg-[#0e0f14]/85 backdrop-blur-md text-left transition-all duration-150 hover:bg-gray-100/80 dark:hover:bg-white/[0.05] hover:border-gray-300 dark:hover:border-white/15 group cursor-pointer shadow-xs min-w-0"
+                        className="flex items-center gap-3 px-4 py-3 rounded-lg border border-gray-200/80 dark:border-white/[0.08] bg-white/70 dark:bg-[#0e0f14]/85 backdrop-blur-md text-left transition-all duration-150 hover:bg-gray-100/80 dark:hover:bg-white/[0.05] hover:border-gray-300 dark:hover:border-white/15 group cursor-pointer shadow-xs min-w-0"
                       >
-                        <IconComponent className="w-[19px] h-[19px] mx-0.5 text-gray-500 dark:text-gray-400 group-hover:text-gray-950 dark:group-hover:text-white transition-colors shrink-0 stroke-[2]" />
+                        {item.pluginId ? (
+                          <span className="w-5 h-5 shrink-0 flex items-center justify-center">
+                            <PluginBrandLogo
+                              id={item.pluginId}
+                              name={item.pluginName || item.title}
+                              imageUrl={item.pluginImageUrl}
+                              className="w-8 h-8"
+                            />
+                          </span>
+                        ) : IconComponent ? (
+                          <IconComponent className="w-[19px] h-[19px] mx-0.5 text-gray-500 dark:text-gray-400 group-hover:text-gray-950 dark:group-hover:text-white transition-colors shrink-0 stroke-[2]" />
+                        ) : null}
                         <div className="min-w-0 flex-1">
                           <div className="text-[11.5px] font-medium text-gray-800 dark:text-gray-200 group-hover:text-gray-950 dark:group-hover:text-white tracking-[-0.01em] truncate transition-colors">
                             {item.title}
@@ -7501,12 +7790,12 @@ export const ChatTab = React.memo<ChatTabProps>(({
                       </div>
                     )
                   ) : (
-                    /* Grokki Assistant Message: Natural Flow */
+                    /* Qiro Assistant Message: Natural Flow */
                     <div className="flex items-start gap-3 max-w-[92%] w-full">
-                      {/* Real Grokki Orb Avatar */}
+                      {/* Real Qiro Orb Avatar */}
                       <img
                         src={grokkiIcon}
-                        alt="Grokki"
+                        alt="Qiro"
                         className="w-6 h-6 rounded-full shadow-xs flex-shrink-0 mt-1 select-none"
                       />
 
@@ -7514,7 +7803,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
                       <div className="flex-1 min-w-0 flex flex-col">
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-xs font-bold text-gray-900 dark:text-gray-100 tracking-tight">
-                            Grokki
+                            Qiro
                           </span>
                           <span className="text-[10px] text-gray-400 dark:text-gray-500 font-mono">
                             {msg.timestamp}
@@ -7977,13 +8266,13 @@ export const ChatTab = React.memo<ChatTabProps>(({
               <div className="flex items-start gap-3 max-w-[92%] w-full animate-in fade-in duration-200">
                 <img
                   src={grokkiIcon}
-                  alt="Grokki"
+                  alt="Qiro"
                   className="w-6 h-6 rounded-full shadow-xs flex-shrink-0 mt-0.5 select-none"
                 />
                 <div className="flex-1 min-w-0 flex flex-col">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-xs font-bold text-gray-900 dark:text-gray-100 tracking-tight">
-                      Grokki
+                      Qiro
                     </span>
                   </div>
                   {currentLiveSteps.length > 0 ? (
@@ -8140,10 +8429,10 @@ export const ChatTab = React.memo<ChatTabProps>(({
               {/* Compact Attached Images / Files Strip Inside Input */}
               {renderComposerAttachments()}
 
-              {/* Battle Stage Selector when Dual-Battle Mode is active (Only in Grokki Chat) */}
+              {/* Battle Stage Selector when Dual-Battle Mode is active (Only in Qiro Chat) */}
               {dualBattleEnabled && !agentMode && renderBattleStageBar('top')}
 
-              {/* Input Field on Top with Inline Plugin Brand Pill & Grokki Blue Highlighting (or Live Italic Dictation) */}
+              {/* Input Field on Top with Inline Plugin Brand Pill & Qiro Blue Highlighting (or Live Italic Dictation) */}
               {isRecording ? (
                 <div className="w-full">{renderLiveTranscriptArea()}</div>
               ) : (
@@ -8159,15 +8448,15 @@ export const ChatTab = React.memo<ChatTabProps>(({
                         agentMode && !agentRoot
                           ? "Select a project folder below before sending tasks..."
                           : agentMode
-                          ? `Ask Grokki Agent to inspect, edit, or run commands in ${agentRootName}...`
+                          ? `Ask Qiro Agent to inspect, edit, or run commands in ${agentRootName}...`
                           : stagedPlugins.length > 0
                           ? `Ask ${stagedPlugins.map((p) => p.name).join(', ')}...`
                           : attachedFile
                           ? isVideoAttachment(attachedFile)
                           ? `Send ${attachedFile.name} on WhatsApp or upload to Drive...`
-                          : `Ask Grokki about ${attachedFile.name}...`
+                          : `Ask Qiro about ${attachedFile.name}...`
                           : dualBattleEnabled
-                          ? "Ask Grokki to compare both AI Brains side-by-side..."
+                          ? "Ask Qiro to compare both AI Brains side-by-side..."
                           : "Type / for direct slash commands, or ask anything..."
                       }
                     />
@@ -8405,7 +8694,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
             </AnimatePresence>
             {!agentMode && (
               <p className="text-[11px] text-center text-gray-400 dark:text-gray-500 mt-2 select-none tracking-normal">
-                Grokki can make mistakes. Verify important info.
+                Qiro can make mistakes. Verify important info.
               </p>
             )}
           </div>

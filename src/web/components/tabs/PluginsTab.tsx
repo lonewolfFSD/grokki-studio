@@ -247,7 +247,7 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
     fetchRegistry('');
   }, [fetchRegistry]);
 
-  // Auto-open Connect modal when navigated from Grokki Chat @plugin menu
+  // Auto-open Connect modal when navigated from Qiro Chat @plugin menu
   useEffect(() => {
     if (registryServers.length === 0) return;
     try {
@@ -805,13 +805,33 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
     }
   };
 
+  const scrollToTopAll = useCallback(() => {
+    const startEl = scrollContainerRef.current;
+    if (startEl) {
+      startEl.scrollTop = 0;
+      let parent = startEl.parentElement;
+      while (parent) {
+        if (parent.scrollTop > 0) {
+          parent.scrollTop = 0;
+        }
+        parent = parent.parentElement;
+      }
+    }
+    window.scrollTo(0, 0);
+  }, []);
+
+  useEffect(() => {
+    if (!selectedPluginDetail) return;
+    scrollToTopAll();
+    const rafId = requestAnimationFrame(scrollToTopAll);
+    return () => cancelAnimationFrame(rafId);
+  }, [selectedPluginDetail, scrollToTopAll]);
+
   // Open dedicated Plugin Detail page
   const handleOpenPluginDetail = (item: RegistryPluginItem) => {
     setSelectedPluginDetail(item);
     setDetailMenuOpen(false);
-    requestAnimationFrame(() => {
-      scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-    });
+    scrollToTopAll();
   };
 
   const handleOpenInstalledPluginDetail = (plugin: GrokkiPlugin) => {
@@ -1099,6 +1119,32 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
                           >
                             Copy Plugin ID
                           </button>
+                          {detailConnected && (
+                            <>
+                              <div className="my-1 border-t border-gray-200/80 dark:border-white/[0.08]" />
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  setDetailMenuOpen(false);
+                                  const isOfficial = Boolean(
+                                    detailItem.officialPluginId ||
+                                      officialPlugins.some((p) => p.id === (matchedLivePlugin?.id || detailItem.id))
+                                  );
+                                  if (isOfficial) {
+                                    await handleDisconnectOfficial(
+                                      detailItem.officialPluginId || matchedLivePlugin?.id || detailItem.id
+                                    );
+                                  } else {
+                                    await handleDeleteCustom(matchedLivePlugin?.id || detailItem.id);
+                                  }
+                                }}
+                                className="w-full px-3 py-2 text-left text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer flex items-center justify-between gap-2"
+                              >
+                                <span>Disconnect</span>
+                                <HugeiconsIcon icon={Delete02Icon} size={13} strokeWidth={2} />
+                              </button>
+                            </>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1659,7 +1705,7 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
                         className="w-full px-3.5 py-2 rounded-xl bg-gray-50 dark:bg-[#14151a] border border-gray-200 dark:border-white/10 text-xs font-mono text-gray-900 dark:text-white outline-none"
                       />
                       <span className="text-[11px] text-gray-400 mt-1 block">
-                        If the server uses OAuth 2.1, Grokki will automatically open your browser to sign in.
+                        If the server uses OAuth 2.1, Qiro will automatically open your browser to sign in.
                       </span>
                     </div>
                     <div>
@@ -1769,26 +1815,40 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
          ===================================================================== */}
       {connectingItem && (
         <div
-          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => !isConnecting && setConnectingItem(null)}
+          className="fixed inset-0 z-50 bg-black/45 dark:bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => {
+            if (isConnecting) {
+              window.jarvisAPI?.cancelPluginOAuth?.();
+              setIsConnecting(false);
+            }
+            setConnectingItem(null);
+          }}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-white dark:bg-[#121318] border border-gray-200 dark:border-white/10 p-6 flex flex-col gap-5 shadow-2xl"
+            className="w-full max-w-md rounded-2xl bg-white dark:bg-[#121318] border border-gray-200 dark:border-white/10 p-5 flex flex-col gap-4"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3.5">
+              <div className="flex items-center gap-3">
                 <PluginBrandLogo
                   id={connectingItem.id}
                   name={connectingItem.name}
                   imageUrl={connectingItem.imageUrl}
-                  className="w-12 h-12"
+                  className="w-11 h-11"
                 />
                 <div>
-                  <h3 className="text-base font-semibold text-gray-950 dark:text-white">
-                    Connect {connectingItem.name}
-                  </h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-[15px] font-semibold text-gray-950 dark:text-white">
+                      Connect {connectingItem.name}
+                    </h3>
+                    {(connectingItem.authType === 'mcp-oauth' ||
+                      connectingItem.authType === 'google-oauth') && (
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-emerald-500/12 text-emerald-700 dark:text-emerald-400">
+                        1-Click OAuth
+                      </span>
+                    )}
+                  </div>
                   <span className="text-xs text-gray-500 dark:text-zinc-400">
                     {connectingItem.category}
                   </span>
@@ -1797,9 +1857,14 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
 
               <button
                 type="button"
-                disabled={isConnecting}
-                onClick={() => setConnectingItem(null)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-white cursor-pointer"
+                onClick={() => {
+                  if (isConnecting) {
+                    window.jarvisAPI?.cancelPluginOAuth?.();
+                    setIsConnecting(false);
+                  }
+                  setConnectingItem(null);
+                }}
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 dark:hover:text-white cursor-pointer bg-transparent border-none"
               >
                 <HugeiconsIcon icon={Cancel01Icon} size={18} strokeWidth={2} />
               </button>
@@ -1895,7 +1960,7 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
                   <button
                     type="button"
                     onClick={() => handleOpenExternal(connectingItem.authPortalUrl)}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-zinc-200 cursor-pointer"
+                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-100 dark:bg-white/5 hover:bg-gray-200/70 dark:hover:bg-white/10 border border-gray-200 dark:border-white/10 text-xs text-gray-800 dark:text-zinc-200 cursor-pointer transition-colors"
                   >
                     <span>Open {connectingItem.name} to copy Access Token</span>
                     <HugeiconsIcon icon={ArrowUpRight01Icon} size={14} strokeWidth={2} />
@@ -1983,13 +2048,30 @@ export const PluginsTab: React.FC<PluginsTabProps> = ({ onNavigateTab }) => {
                 )}
               </button>
 
-              {connectingItem.authType === 'mcp-oauth' && !showManualTokenInput && (
+              {isConnecting &&
+                (connectingItem.authType === 'mcp-oauth' ||
+                  connectingItem.authType === 'google-oauth') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      window.jarvisAPI?.cancelPluginOAuth?.();
+                      setIsConnecting(false);
+                    }}
+                    className="text-[11.5px] text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white text-center py-1 cursor-pointer bg-transparent border-none"
+                  >
+                    Cancel authorization
+                  </button>
+                )}
+
+              {connectingItem.authType === 'mcp-oauth' && !isConnecting && (
                 <button
                   type="button"
-                  onClick={() => setShowManualTokenInput(true)}
-                  className="text-[11px] text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300 text-center py-1 cursor-pointer"
+                  onClick={() => setShowManualTokenInput((v) => !v)}
+                  className="text-[11px] text-gray-400 hover:text-gray-700 dark:hover:text-zinc-300 text-center py-1 cursor-pointer bg-transparent border-none"
                 >
-                  Or connect using a Personal Access Token instead
+                  {showManualTokenInput
+                    ? 'Back to 1-click browser sign-in'
+                    : 'Or connect using an API token instead'}
                 </button>
               )}
             </div>

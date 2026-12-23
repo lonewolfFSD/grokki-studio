@@ -97,7 +97,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'Google',
     tagline: 'Drive, Docs, Sheets or Slides',
     overview:
-      'Use Google Drive as one unified Google file plugin for search, file organization, sharing, and Google Docs, Google Sheets, and Google Slides workflows directly inside Grokki Studio.',
+      'Use Google Drive as one unified Google file plugin for search, file organization, sharing, and Google Docs, Google Sheets, and Google Slides workflows directly inside Qiro Studio.',
     examplePrompts: [
       'Search my Drive for the latest Q4 board deck and write a 10-bullet executive recap with the 3 biggest risks and 3 next actions',
       'Rewrite this product one-pager using our brand guidelines doc: match the voice and format while keeping facts intact',
@@ -117,7 +117,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'Google',
     tagline: 'Read, search, draft, and triage Gmail',
     overview:
-      'Connect your Gmail inbox to Grokki Studio to search threads, summarize unread messages, draft context-aware replies, and organize labels without leaving your workspace.',
+      'Connect your Gmail inbox to Qiro Studio to search threads, summarize unread messages, draft context-aware replies, and organize labels without leaving your workspace.',
     highlights: [
       'Search emails by sender, label, attachment, or natural-language topic.',
       'Summarize long email threads and extract action items, dates, and owners.',
@@ -143,7 +143,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'Google',
     tagline: 'Events, schedules, reminders & Tasks',
     overview:
-      'Sync Google Calendar with Grokki Studio to inspect availability, plan focus blocks, prepare meeting briefs, and create or reschedule events effortlessly.',
+      'Sync Google Calendar with Qiro Studio to inspect availability, plan focus blocks, prepare meeting briefs, and create or reschedule events effortlessly.',
     examplePrompts: [
       'What does my schedule look like tomorrow? Highlight any back-to-back conflicts and suggest a 90-minute focus block',
       'Schedule a 30-minute design review with the team next Tuesday afternoon and include an agenda',
@@ -161,7 +161,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'Google',
     tagline: 'Gmail, Drive, Calendar, Docs & Sheets',
     overview:
-      'Use Google Workspace as a unified productivity suite in Grokki Studio—connecting Gmail, Google Drive, Google Calendar, Docs, and Sheets under one secure Google OAuth session.',
+      'Use Google Workspace as a unified productivity suite in Qiro Studio—connecting Gmail, Google Drive, Google Calendar, Docs, and Sheets under one secure Google OAuth session.',
     examplePrompts: [
       'Check my calendar for tomorrow, find the related Drive docs, and summarize what I need to prepare',
       'Search Gmail for recent client feedback and compile the key points into a structured brief',
@@ -181,7 +181,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'Higgsfield AI, Inc.',
     tagline: 'Every image and video model',
     overview:
-      'Create images, videos, and product ads with Higgsfield in Grokki Studio. Start with an idea, a product photo, or reference media, then use image and video models, ready-made presets, and creative commands to bring it to life.',
+      'Create images, videos, and product ads with Higgsfield in Qiro Studio. Start with an idea, a product photo, or reference media, then use image and video models, ready-made presets, and creative commands to bring it to life.',
     highlights: [
       'Generate images and videos from text or references. Explore different styles, create variations, and animate still images.',
       'Turn product photos into promotional visuals and short video ads. Try different looks and hooks with Marketing Studio.',
@@ -201,17 +201,17 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
       {
         id: 'higgsfield',
         name: 'Higgsfield',
-        description: 'Create images, videos, branded content, and ad creatives with Higgsfield in Grokki Studio.',
+        description: 'Create images, videos, branded content, and ad creatives with Higgsfield in Qiro Studio.',
         usePluginLogo: true,
       },
     ],
   }),
 
   whatsapp: makeMeta('emerald', {
-    author: 'Meta / Grokki Native',
+    author: 'Meta / Qiro Native',
     tagline: 'Send messages, read chats & manage contacts',
     overview:
-      'Link your WhatsApp account via QR code to read recent conversations, summarize group threads, and send direct messages right from Grokki Studio.',
+      'Link your WhatsApp account via QR code to read recent conversations, summarize group threads, and send direct messages right from Qiro Studio.',
     highlights: [
       'Catch up on busy group chats with concise bullet summaries and action items.',
       'Search past messages and contacts without switching windows.',
@@ -232,10 +232,10 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
   }),
 
   obsidian: makeMeta('indigo', {
-    author: 'Obsidian / Grokki Native',
+    author: 'Obsidian / Qiro Native',
     tagline: 'Read, write & search your local Markdown vault',
     overview:
-      'Connect any local Obsidian vault so Grokki Studio can search notes, follow bi-directional [[wikilinks]], synthesize research across folders, and create clean Markdown notes locally.',
+      'Connect any local Obsidian vault so Qiro Studio can search notes, follow bi-directional [[wikilinks]], synthesize research across folders, and create clean Markdown notes locally.',
     highlights: [
       'Full local privacy—reads and writes directly to your Markdown vault folder.',
       'Understands YAML frontmatter, tags, daily notes, and bi-directional links.',
@@ -259,7 +259,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'Notion Labs',
     tagline: 'Search, read and write workspaces and databases',
     overview:
-      'Connect your Notion workspace via official OAuth 2.1 MCP to search docs, query databases, create structured pages, and keep project trackers updated directly from Grokki Studio.',
+      'Connect your Notion workspace via official OAuth 2.1 MCP to search docs, query databases, create structured pages, and keep project trackers updated directly from Qiro Studio.',
     highlights: [
       'Search across pages, wikis, and teamspaces in seconds.',
       'Query Notion databases by status, owner, priority, or due date.',
@@ -283,7 +283,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'GitHub',
     tagline: 'Triage PRs, issues, CI, and publish flows',
     overview:
-      'Integrate GitHub with Grokki Studio to inspect repositories, review pull requests, triage issues, check workflow runs, and draft release notes from recent commits.',
+      'Integrate GitHub with Qiro Studio to inspect repositories, review pull requests, triage issues, check workflow runs, and draft release notes from recent commits.',
     highlights: [
       'Review PR diffs, spot edge cases, and draft constructive review comments.',
       'Search issues, codebases, and commit history across your repositories.',
@@ -304,10 +304,10 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
   }),
 
   'desktop-automation': makeMeta('indigo', {
-    author: 'Grokki Studio',
+    author: 'Qiro Studio',
     tagline: 'Use your computer from chat',
     overview:
-      'Built-in native desktop automation lets Grokki Studio inspect your screen, click UI elements, type text, switch windows, and automate repetitive desktop workflows safely.',
+      'Built-in native desktop automation lets Qiro Studio inspect your screen, click UI elements, type text, switch windows, and automate repetitive desktop workflows safely.',
     highlights: [
       'Native OS window control, keyboard input, and precision UI clicking.',
       'Vision fallback for custom desktop apps without accessibility trees.',
@@ -330,7 +330,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'Supabase',
     tagline: 'Manage and query Postgres databases',
     overview:
-      'Connect Supabase to Grokki Studio to inspect schemas, run read-only or migration SQL queries, debug RLS policies, and manage Edge Functions and project logs.',
+      'Connect Supabase to Qiro Studio to inspect schemas, run read-only or migration SQL queries, debug RLS policies, and manage Edge Functions and project logs.',
     examplePrompts: [
       'Inspect my Supabase schema and explain how users, teams, and subscriptions relate',
       'Check our Row Level Security policies on the orders table for any security gaps',
@@ -348,7 +348,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'Figma',
     tagline: 'Inspect designs, tokens, and components',
     overview:
-      'Bridge Figma and Grokki Studio to inspect design frames, extract design tokens, review component specs, and turn mockups into clean production UI code.',
+      'Bridge Figma and Qiro Studio to inspect design frames, extract design tokens, review component specs, and turn mockups into clean production UI code.',
     examplePrompts: [
       'Inspect this Figma frame and extract the exact typography, spacing, and color tokens',
       'Compare our Figma checkout screen against the current React component and list visual differences',
@@ -384,7 +384,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'Slack',
     tagline: 'Search channels, threads, and post updates',
     overview:
-      'Bring Slack into Grokki Studio to search team conversations, summarize noisy channels, catch up on mentions, and draft crisp standup or incident updates.',
+      'Bring Slack into Qiro Studio to search team conversations, summarize noisy channels, catch up on mentions, and draft crisp standup or incident updates.',
     examplePrompts: [
       'Summarize everything important discussed in #engineering and #product over the last 24 hours',
       'Find the thread where we decided the API rate limits and pull out the final numbers',
@@ -402,7 +402,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'Linear',
     tagline: 'Issues, cycles, roadmaps, and triage',
     overview:
-      'Connect Linear to create well-scoped issues, triage incoming bug reports, inspect active cycle progress, and keep engineering roadmaps aligned from Grokki Studio.',
+      'Connect Linear to create well-scoped issues, triage incoming bug reports, inspect active cycle progress, and keep engineering roadmaps aligned from Qiro Studio.',
     examplePrompts: [
       'Show all high-priority bugs in the current cycle that are still in progress or blocked',
       'Turn this bug report into a structured Linear issue with repro steps, labels, and priority',
@@ -420,7 +420,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'Stripe',
     tagline: 'Payments, subscriptions, invoices & revenue',
     overview:
-      'Connect Stripe to inspect customer subscriptions, investigate failed payments, look up invoices, and summarize MRR or refund trends directly inside Grokki Studio.',
+      'Connect Stripe to inspect customer subscriptions, investigate failed payments, look up invoices, and summarize MRR or refund trends directly inside Qiro Studio.',
     examplePrompts: [
       'List all failed subscription payments in the last 7 days and summarize the top decline reasons',
       'Look up customer acme@example.com and show their active plan, invoices, and payment history',
@@ -438,7 +438,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'Spotify',
     tagline: 'Playlists, playback control & music discovery',
     overview:
-      'Control Spotify playback, curate mood-based playlists, discover tracks similar to your favorites, and manage your listening queue right from Grokki Studio.',
+      'Control Spotify playback, curate mood-based playlists, discover tracks similar to your favorites, and manage your listening queue right from Qiro Studio.',
     examplePrompts: [
       'Create a 25-track deep focus instrumental playlist inspired by my recently played songs',
       'What track is playing right now? Add 5 similar songs to my queue',
@@ -456,7 +456,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'Vercel',
     tagline: 'Deployments, logs, domains & preview URLs',
     overview:
-      'Inspect Vercel deployments, tail build and runtime logs, check preview URLs, and troubleshoot production issues without leaving Grokki Studio.',
+      'Inspect Vercel deployments, tail build and runtime logs, check preview URLs, and troubleshoot production issues without leaving Qiro Studio.',
     examplePrompts: [
       'Check the latest production deployment and explain why the build failed',
       'List all active preview deployments for my main web app with their branch and status',
@@ -474,7 +474,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'ElevenLabs',
     tagline: 'Voice agents, text-to-speech & audio cloning',
     overview:
-      'Generate studio-quality voiceovers, sound effects, and multilingual audio with ElevenLabs directly from Grokki Studio.',
+      'Generate studio-quality voiceovers, sound effects, and multilingual audio with ElevenLabs directly from Qiro Studio.',
     examplePrompts: [
       'Generate a warm 30-second product launch voiceover from this script in a natural conversational tone',
       'List my available ElevenLabs voices and recommend the best fit for an educational narration',
@@ -510,7 +510,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'Cloudflare',
     tagline: 'Workers, KV, D1, R2 & edge docs',
     overview:
-      'Manage Cloudflare Workers, KV namespaces, D1 databases, and query up-to-date Cloudflare developer documentation directly from Grokki Studio.',
+      'Manage Cloudflare Workers, KV namespaces, D1 databases, and query up-to-date Cloudflare developer documentation directly from Qiro Studio.',
     examplePrompts: [
       'Inspect my Cloudflare Workers deployments and check recent error metrics',
       'Query Cloudflare docs for the latest Workers AI streaming pattern and show a working example',
@@ -546,7 +546,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'Shopify',
     tagline: 'Products, orders, inventory & store analytics',
     overview:
-      'Connect your Shopify store to analyze sales trends, inspect orders, update product copy, and check low-stock inventory directly from Grokki Studio.',
+      'Connect your Shopify store to analyze sales trends, inspect orders, update product copy, and check low-stock inventory directly from Qiro Studio.',
     examplePrompts: [
       'Show our top 10 best-selling products over the last 30 days and flag any running low on stock',
       'Rewrite the product descriptions for our summer collection to be clearer and SEO-friendly',
@@ -564,7 +564,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'HubSpot',
     tagline: 'CRM contacts, deals, pipelines & outreach',
     overview:
-      'Integrate HubSpot CRM with Grokki Studio to inspect deal pipelines, prepare call briefs, log notes, and spot stalled opportunities before quarter-end.',
+      'Integrate HubSpot CRM with Qiro Studio to inspect deal pipelines, prepare call briefs, log notes, and spot stalled opportunities before quarter-end.',
     examplePrompts: [
       'List all open deals closing this month over $10k that have had no activity in 7+ days',
       'Prep a pre-call brief for Acme Corp using their CRM notes, contacts, and open tickets',
@@ -600,7 +600,7 @@ const CURATED_PLUGIN_DETAILS: Record<string, PluginDetailMeta> = {
     author: 'Playwright / TinyFish',
     tagline: 'Headless browser automation & E2E verification',
     overview:
-      'Drive a real headless browser from Grokki Studio to inspect live web apps, verify UI flows, capture screenshots, and extract structured data from JS-rendered pages.',
+      'Drive a real headless browser from Qiro Studio to inspect live web apps, verify UI flows, capture screenshots, and extract structured data from JS-rendered pages.',
     examplePrompts: [
       'Open http://localhost:5173, test the signup flow, and report any console or layout errors',
       'Navigate to our pricing page, capture a visual check of mobile vs desktop, and verify all CTA links',
@@ -733,7 +733,7 @@ function inferAuthor(item: PluginDetailInput): string {
 function buildCategoryFallback(item: PluginDetailInput): PluginDetailMeta {
   const themeKey = CATEGORY_THEME_MAP[item.category] || 'indigo';
   const name = item.name;
-  const desc = item.description || `Connect ${name} to Grokki Studio.`;
+  const desc = item.description || `Connect ${name} to Qiro Studio.`;
   const cat = item.category || 'Developer Tools';
 
   let examplePrompts: string[];
@@ -766,7 +766,7 @@ function buildCategoryFallback(item: PluginDetailInput): PluginDetailMeta {
         `Review my recent ${name} projects and suggest layout or visual improvements`,
       ];
       highlights = [
-        `Generate, iterate, and refine creative assets using ${name} inside Grokki Studio.`,
+        `Generate, iterate, and refine creative assets using ${name} inside Qiro Studio.`,
         `Explore visual variations, templates, and presets from natural-language prompts.`,
         `Streamline production workflows from rough brief to publish-ready output.`,
       ];
@@ -893,7 +893,7 @@ function buildCategoryFallback(item: PluginDetailInput): PluginDetailMeta {
       ];
       highlights = [
         `${desc}${desc.endsWith('.') ? '' : '.'}`,
-        `Query live data, inspect resources, and run ${name} tools directly inside Grokki Studio.`,
+        `Query live data, inspect resources, and run ${name} tools directly inside Qiro Studio.`,
         `Combine ${name} with your local workspace, code, and notes in a single conversation.`,
       ];
       skills = [
@@ -907,7 +907,7 @@ function buildCategoryFallback(item: PluginDetailInput): PluginDetailMeta {
   return makeMeta(themeKey, {
     author: inferAuthor(item),
     tagline: desc,
-    overview: `Connect ${name} to Grokki Studio to ${desc.charAt(0).toLowerCase()}${desc.slice(1).replace(/\.$/, '')}. Bring ${name} directly into your conversations to search, automate workflows, and combine live context with your local workspace.`,
+    overview: `Connect ${name} to Qiro Studio to ${desc.charAt(0).toLowerCase()}${desc.slice(1).replace(/\.$/, '')}. Bring ${name} directly into your conversations to search, automate workflows, and combine live context with your local workspace.`,
     highlights,
     footerNote: `Connect your ${name} account to get started.`,
     examplePrompts,

@@ -1,5 +1,5 @@
 /**
- * Grokki LanceDB Vector Database Store
+ * Qiro LanceDB Vector Database Store
  * Powered by @lancedb/lancedb (https://github.com/lance-format/lancedb)
  *
  * Provides high-performance local vector search, semantic document indexing,
@@ -48,8 +48,8 @@ class LanceDbStore {
         this.table = await this.db.createTable(this.tableName, [
           {
             id: 'system_welcome',
-            title: 'Grokki Knowledge Base',
-            text: 'Grokki Studio & Dynamic Island initialized with LanceDB embedded vector storage.',
+            title: 'Qiro Knowledge Base',
+            text: 'Qiro Studio & Dynamic Island initialized with LanceDB embedded vector storage.',
             source: 'system',
             timestamp: Date.now(),
             vector: seedVector,

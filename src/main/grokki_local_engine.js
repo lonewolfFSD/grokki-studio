@@ -36,7 +36,7 @@ class GrokkiLocalEngine {
       this.getModelsDir ? path.dirname(path.dirname(this.getModelsDir())) : getDataDir(),
       path.resolve(__dirname, '../../data'),
       path.join(appData, 'grokki-studio'),
-      path.join(appData, 'Grokki Studio'),
+      path.join(appData, 'Qiro Studio'),
       'E:\\Grokki Studio\\data',
     ];
     const seen = new Set();
@@ -89,7 +89,7 @@ class GrokkiLocalEngine {
     const home = os.homedir();
     const sharedModelRoots = this.getSharedDataDirs().map((d) => ({
       dir: path.join(d, 'models', 'gguf'),
-      source: 'Grokki',
+      source: 'Qiro',
     }));
     const candidates = [
       ...sharedModelRoots,
@@ -140,7 +140,7 @@ class GrokkiLocalEngine {
             } else if (sourceLabel === 'LM Studio') {
               const parts = rel.split(path.sep);
               if (parts.length >= 3) repoId = `${parts[0]}/${parts[1]}`;
-            } else if (sourceLabel === 'Grokki' && ent.name.includes('__')) {
+            } else if (sourceLabel === 'Qiro' && ent.name.includes('__')) {
               const prefix = ent.name.split('__')[0];
               const idx = prefix.indexOf('_');
               if (idx > 0) repoId = `${prefix.slice(0, idx)}/${prefix.slice(idx + 1)}`;
@@ -177,7 +177,7 @@ class GrokkiLocalEngine {
       }
     };
 
-    addItems(this.scanDirectoryForGguf(this.getModelsDir(), 'Grokki', 2));
+    addItems(this.scanDirectoryForGguf(this.getModelsDir(), 'Qiro', 2));
     for (const ext of this.getExternalScanRoots()) {
       addItems(this.scanDirectoryForGguf(ext.dir, ext.source, 5));
     }
@@ -409,7 +409,7 @@ class GrokkiLocalEngine {
           return fail(new Error('Too many redirects while downloading.'));
         }
         const client = targetUrl.startsWith('https:') ? https : http;
-        const headers = { 'User-Agent': 'Grokki-Studio/1.52' };
+        const headers = { 'User-Agent': 'Qiro-Studio/1.52' };
         if (existingBytes > 0) {
           headers.Range = `bytes=${existingBytes}-`;
         }
@@ -585,7 +585,7 @@ class GrokkiLocalEngine {
     if (!binPath) {
       throw new Error('llama-server.exe was not found after extraction.');
     }
-    onProgress?.({ type: 'runtime', percent: 100, status: 'Grokki Local Runtime ready!' });
+    onProgress?.({ type: 'runtime', percent: 100, status: 'Qiro Local Runtime ready!' });
     return { success: true, binaryPath: binPath };
   }
 
@@ -613,7 +613,7 @@ class GrokkiLocalEngine {
   async startModel(fileName, options = {}) {
     const binPath = this.getServerBinaryPath();
     if (!binPath) {
-      throw new Error('Grokki Local Runtime is not installed yet. Click "Install Runtime" first.');
+      throw new Error('Qiro Local Runtime is not installed yet. Click "Install Runtime" first.');
     }
     if (/mmproj/i.test(fileName)) {
       throw new Error('This is a CLIP/vision projector (mmproj) file, not a standalone LLM. Please delete it and download a main .gguf quantization (e.g. Q4_K_M).');

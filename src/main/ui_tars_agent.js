@@ -1,5 +1,5 @@
 /**
- * Grokki UI-TARS Vision Desktop Agent
+ * Qiro UI-TARS Vision Desktop Agent
  * Inspired by ByteDance UI-TARS (https://github.com/bytedance/UI-TARS-desktop)
  *
  * Implements an autonomous vision-language computer-use perception-action loop:

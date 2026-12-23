@@ -1,7 +1,7 @@
 /**
- * Grokki Voice TTS Service
+ * Qiro Voice TTS Service
  * Powered by KittenTTS (ultra-low latency on-device neural TTS)
- * Branded and styled as "Grokki Voice"
+ * Branded and styled as "Qiro Voice"
  */
 
 const { spawn } = require('child_process');
@@ -20,7 +20,7 @@ class GrokkiVoiceTTSService {
     this.defaultVoice = 'expr-voice-2-f'; // Bella
     this.pythonPath = getPythonPath();
 
-    // Core Grokki Neural Voice list (8 voices)
+    // Core Qiro Neural Voice list (8 voices)
     this.voices = [
       {
         id: 'expr-voice-2-f',
@@ -33,7 +33,7 @@ class GrokkiVoiceTTSService {
         language: 'en',
         languageName: 'English',
         langCode: 'en-US',
-        sampleText: 'Hey! I am Grokki, your Windows companion. How can I assist you today?',
+        sampleText: 'Hey! I am Qiro, your Windows companion. How can I assist you today?',
       },
       {
         id: 'expr-voice-2-m',
@@ -246,7 +246,7 @@ class GrokkiVoiceTTSService {
       return {
         connected: ready,
         provider: 'grokki_voice',
-        message: ready ? 'Grokki Voice Neural Engine online' : 'Failed to initialize Grokki Voice',
+        message: ready ? 'Qiro Voice Neural Engine online' : 'Failed to initialize Qiro Voice',
       };
     } catch (e) {
       return { connected: false, provider: 'grokki_voice', message: e.message };
@@ -339,7 +339,7 @@ class GrokkiVoiceTTSService {
       return {
         success: false,
         cleanText,
-        error: 'Grokki Voice engine not ready',
+        error: 'Qiro Voice engine not ready',
         provider: 'grokki_voice',
       };
     }

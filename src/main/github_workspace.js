@@ -50,9 +50,9 @@ class GitHubWorkspaceManager {
       path.resolve(__dirname, '../../github_credentials.json'),
       process.resourcesPath ? path.join(process.resourcesPath, 'data/github_credentials.json') : null,
       process.resourcesPath ? path.join(process.resourcesPath, 'github_credentials.json') : null,
-      'E:\\Grokki Studio\\data\\github_credentials.json',
+      'E:\\Qiro Studio\\data\\github_credentials.json',
       process.env.APPDATA ? path.join(process.env.APPDATA, 'grokki-studio', 'github_credentials.json') : null,
-      process.env.APPDATA ? path.join(process.env.APPDATA, 'Grokki Studio', 'github_credentials.json') : null,
+      process.env.APPDATA ? path.join(process.env.APPDATA, 'Qiro Studio', 'github_credentials.json') : null,
     ].filter(Boolean);
 
     for (const p of candidatePaths) {
@@ -94,7 +94,7 @@ class GitHubWorkspaceManager {
 
   openOAuthPortal() {
     const params = new URLSearchParams({
-      'oauth_application[name]': 'Grokki Studio',
+      'oauth_application[name]': 'Qiro Studio',
       'oauth_application[url]': 'http://localhost:8587',
       'oauth_application[callback_url]': this.redirectUri,
     });
@@ -172,7 +172,7 @@ class GitHubWorkspaceManager {
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: 'application/vnd.github.v3+json',
-        'User-Agent': 'Grokki-Studio-Desktop',
+        'User-Agent': 'Qiro-Studio-Desktop',
       },
     });
     if (!res.ok) {
@@ -260,7 +260,7 @@ class GitHubWorkspaceManager {
                 headers: {
                   Accept: 'application/json',
                   'Content-Type': 'application/json',
-                  'User-Agent': 'Grokki-Studio-Desktop',
+                  'User-Agent': 'Qiro-Studio-Desktop',
                 },
                 body: JSON.stringify({
                   client_id: creds.clientId,
@@ -284,8 +284,8 @@ class GitHubWorkspaceManager {
                 serviceName: 'GitHub',
                 serviceType: 'github',
                 status: 'success',
-                title: 'GitHub Connected to Grokki!',
-                description: `Grokki is now linked to @${profile.login} (${profile.name || profile.login}). Git repositories and push/pull sync are ready.`,
+                title: 'GitHub Connected to Qiro!',
+                description: `Qiro is now linked to @${profile.login} (${profile.name || profile.login}). Git repositories and push/pull sync are ready.`,
                 userIdentifier: `@${profile.login}`,
               });
 
@@ -295,7 +295,7 @@ class GitHubWorkspaceManager {
               if (Notification.isSupported()) {
                 new Notification({
                   title: 'GitHub Connected',
-                  body: `Grokki successfully linked to @${profile.login}!`,
+                  body: `Qiro successfully linked to @${profile.login}!`,
                 }).show();
               }
 
@@ -421,7 +421,7 @@ class GitHubWorkspaceManager {
           headers: {
             Authorization: `Bearer ${this.token}`,
             Accept: 'application/vnd.github.v3+json',
-            'User-Agent': 'Grokki-Studio-Desktop',
+            'User-Agent': 'Qiro-Studio-Desktop',
           },
         });
         if (!res.ok) {

@@ -1,9 +1,9 @@
 /**
- * Grokki Mem0 Long-Term Personalized Memory Manager
+ * Qiro Mem0 Long-Term Personalized Memory Manager
  * Powered by mem0ai (https://github.com/mem0ai/mem0)
  *
  * Automatically captures facts, preferences, social relationships, and semester context.
- * Supports both Mem0 Cloud API (when key is provided) and Grokki's Local LanceDB-backed Mem0 Engine.
+ * Supports both Mem0 Cloud API (when key is provided) and Qiro's Local LanceDB-backed Mem0 Engine.
  */
 
 const fs = require('fs');

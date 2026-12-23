@@ -377,7 +377,7 @@ export const Preloader: React.FC<PreloaderProps> = ({
     }
 
     if (!reduce) {
-      // 1. Cute Grokki chirp sound when the logo zooms in (synced with delay 0.2s)
+      // 1. Cute Qiro chirp sound when the logo zooms in (synced with delay 0.2s)
       cuteTimer = window.setTimeout(() => {
         if (!cancelled) {
           const aCtx = getAudioContext();
@@ -393,7 +393,7 @@ export const Preloader: React.FC<PreloaderProps> = ({
         }
       }, 750);
 
-      // 3. Play Grokki voice when the second image (wordmark) starts revealing (synced with delay 0.75s)
+      // 3. Play Qiro voice when the second image (wordmark) starts revealing (synced with delay 0.75s)
       voiceTimer = window.setTimeout(() => {
         if (!cancelled) {
           wordmarkStartedRef.current = true;
@@ -457,7 +457,7 @@ export const Preloader: React.FC<PreloaderProps> = ({
     <motion.div
       role="status"
       aria-live="polite"
-      aria-label="Loading Grokki Studio"
+      aria-label="Loading Qiro Studio"
       style={
         reduce
           ? { opacity: fade }
@@ -501,12 +501,10 @@ export const Preloader: React.FC<PreloaderProps> = ({
           transition={{ duration: 0.7, delay: 0.75, ease: EASE }}
           className="overflow-hidden"
         >
-          <img
-            src={activeWordmark}
-            alt="Grokki Studio"
-            draggable={false}
-            className="block h-16 md:h-24 w-auto max-w-none object-contain"
-          />
+          <span className="font-['Outfit',sans-serif] text-4xl md:text-6xl font-bold tracking-[-0.03em] leading-none select-none whitespace-nowrap">
+            <span className={isDark ? 'text-white' : 'text-gray-950'}>Qiro</span>{' '}
+            <span className="text-[#3b9eff]">Studio</span>
+          </span>
         </motion.div>
       </motion.div>
     </motion.div>

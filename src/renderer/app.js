@@ -1,6 +1,6 @@
 /**
  * Apple Dynamic Island Assistant - App Controller
- * Orchestrates Grokki, Sound Engine, Screen Worker Cursor, and Voice.
+ * Orchestrates Qiro, Sound Engine, Screen Worker Cursor, and Voice.
  */
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let savedPillTheme = 'grokki-blue';
 
   /**
-   * Complete, robust Markdown renderer for Grokki
+   * Complete, robust Markdown renderer for Qiro
    * Prioritizes window.marked (CDN) & jarvisAPI.renderMarkdown (preload),
    * with a full standalone fallback that parses headers, bold, italics, code, lists, and links.
    */
@@ -137,7 +137,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   /**
-   * Complete, robust Markdown + Math renderer for Grokki
+   * Complete, robust Markdown + Math renderer for Qiro
    */
   function renderMarkdownHTML(text) {
     if (!text) return '';
@@ -204,7 +204,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function parseMarkdownFallback(text) {
     let out = text;
 
-    // Inline code (detect filenames with extension -> Grokki Blue file chip)
+    // Inline code (detect filenames with extension -> Qiro Blue file chip)
     out = out.replace(/`([^`\n]+)`/g, (_, c) => {
       if (/(\\frac|\\int|\\sum|\\sqrt|\^[0-9a-zA-Z{]|_[0-9a-zA-Z{])/.test(c) && !/[{};=]/.test(c.replace(/\\[a-zA-Z]+\{[^{}]*\}/g, ''))) {
         return renderMathExpr(c, false);
@@ -431,7 +431,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // Intercept any clicked links or file chips inside Grokki's responses
+  // Intercept any clicked links or file chips inside Qiro's responses
   responseText.addEventListener('click', (ev) => {
     const fileChip = ev.target.closest('[data-grokki-file-chip]');
     if (fileChip) {
@@ -461,7 +461,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 1. Initialize Sound Engine
   const sound = new window.SoundEngine();
 
-  // 2. Initialize WebGL2 Orb Effect for Grokki
+  // 2. Initialize WebGL2 Orb Effect for Qiro
   const orbContainer = document.getElementById('grokkiOrbContainer');
   let grokkiOrb = null;
   if (orbContainer && window.Orb) {
@@ -524,10 +524,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 5. Initialize Screen Worker (Mini-Grokki Cursor)
   const worker = new window.ScreenWorker(sound);
 
-  // 5. Initialize Grokki Character with sound reactions and Orb integration
+  // 5. Initialize Qiro Character with sound reactions and Orb integration
   const grokbot = new window.Grokbot(grokbotCanvas, sound, grokkiOrb);
 
-  // 6. Initialize Grokki Agent
+  // 6. Initialize Qiro Agent
   const agent = new window.GrokkiAgent(window.jarvisAPI);
 
   // Helper to extract a brief, natural spoken response for voice output
@@ -758,8 +758,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       voice.setWakeWord(config.wakeWord);
       wakeWordInput.value = config.wakeWord;
     } else {
-      voice.setWakeWord('Hey Grokki');
-      wakeWordInput.value = 'Hey Grokki';
+      voice.setWakeWord('Hey Qiro');
+      wakeWordInput.value = 'Hey Qiro';
     }
     if (config.hotkey) {
       hotkeyInput.value = config.hotkey;
@@ -856,7 +856,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       modeIcon.className = 'fa-solid fa-microphone';
       modeToggleBtn.classList.remove('active-voice');
       modeToggleBtn.title = 'Switch to Voice Mode';
-      mainInput.placeholder = 'Ask Grokki or give an order...';
+      mainInput.placeholder = 'Ask Qiro or give an order...';
       voice.cancelListening();
       mainInput.focus();
     }
@@ -877,7 +877,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let currentFilteredCommands = [];
 
   const OVERLAY_SLASH_COMMANDS = [
-    { name: 'pocket', desc: 'Pocket Grokki: Zero-install mobile companion (Camera Snap & Solve, Remote Control, Mobile Chat).', icon: 'fa-solid fa-mobile-screen-button', hasArg: false },
+    { name: 'pocket', desc: 'Pocket Qiro: Zero-install mobile companion (Camera Snap & Solve, Remote Control, Mobile Chat).', icon: 'fa-solid fa-mobile-screen-button', hasArg: false },
     { name: 'beam', desc: 'Dimension Hop: Beam the attached file or screenshot directly to your connected phone.', icon: 'fa-solid fa-plane-departure', hasArg: false },
     { name: 'aircursor', desc: 'Spatial hand mouse: move pointer in air, pinch to click/drag, 2 fingers to scroll.', icon: 'fa-solid fa-arrow-pointer', hasArg: false },
     { name: 'present', desc: 'Start touchless optical hand-gesture & voice presentation control.', icon: 'fa-solid fa-display', hasArg: false },
@@ -977,7 +977,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  // 7. Typing Reactions (Grokki looks down at keystrokes)
+  // 7. Typing Reactions (Qiro looks down at keystrokes)
   mainInput.addEventListener('input', () => {
     grokbot.onUserTyping();
     updateSendButtonState();
@@ -1172,7 +1172,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Immediately open drawer and prompt user with proactive options
     userText.innerHTML = `<i class="fa-solid fa-file" style="margin-right:6px; color:#8ab4f8;"></i> <strong>${fileName}</strong>${sizeStr}`;
-    setResponseHTML(`<strong>File attached!</strong> What would you like Grokki to do with <code>${fileName}</code>?`);
+    setResponseHTML(`<strong>File attached!</strong> What would you like Qiro to do with <code>${fileName}</code>?`);
     islandDrawer.classList.add('open');
     islandContainer.classList.add('has-drawer-open');
 
@@ -1272,7 +1272,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function setPillDisplayMode(mode) {
-    // Keep Grokki Island in normal chat/voice mode; timers & activities live on the Mini Dynamic Island!
+    // Keep Qiro Island in normal chat/voice mode; timers & activities live on the Mini Dynamic Island!
     isShowingFullTimer = false;
     if (lockInFullView) lockInFullView.style.display = 'none';
     if (normalInputArea) normalInputArea.style.display = 'flex';
@@ -1291,7 +1291,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     lockInRemainingSeconds = Math.max(1, Math.round(durationMinutes * 60));
     lockInIsPaused = false;
 
-    // Ensure Grokki Island stays in normal chat mode while Mini Dynamic Island hosts the live timer
+    // Ensure Qiro Island stays in normal chat mode while Mini Dynamic Island hosts the live timer
     setPillDisplayMode('chat');
     sound.playSuccess();
     grokbot.setState('happy');
@@ -1523,7 +1523,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // Pocket Grokki QR Code & Connection Card in Dynamic Island
+  // Pocket Qiro QR Code & Connection Card in Dynamic Island
   async function showPocketGrokkiCard() {
     try {
       let status = { active: false };
@@ -1537,14 +1537,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       const cardHtml = `
         <div class="pocket-grokki-card" style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 12px; background: rgba(255,255,255,0.04); border-radius: 16px; border: 1px solid rgba(255,255,255,0.08); margin: 6px 0; text-align: center;">
           <div style="font-weight: 700; font-size: 14px; color: #f3f4f6; display: flex; align-items: center; gap: 8px;">
-            <i class="fa-solid fa-mobile-screen-button" style="color: #60a5fa;"></i> Pocket Grokki — Mobile Companion
+            <i class="fa-solid fa-mobile-screen-button" style="color: #60a5fa;"></i> Pocket Qiro — Mobile Companion
           </div>
           <div style="color: rgba(255,255,255,0.65); font-size: 11.5px; max-width: 330px; line-height: 1.4;">
             Scan with your iPhone or Android camera on the same Wi-Fi. Zero app install needed!
           </div>
           ${status && status.qrDataUrl ? `
           <div style="background: white; padding: 9px; border-radius: 14px; box-shadow: 0 4px 20px rgba(0,0,0,0.6);">
-            <img src="${status.qrDataUrl}" style="width: 170px; height: 170px; display: block; border-radius: 8px;" alt="Pocket Grokki QR" />
+            <img src="${status.qrDataUrl}" style="width: 170px; height: 170px; display: block; border-radius: 8px;" alt="Pocket Qiro QR" />
           </div>` : ''}
           <div style="display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.45); padding: 7px 14px; border-radius: 20px; font-family: monospace; font-size: 12px; color: #93c5fd; border: 1px solid rgba(147,197,253,0.25);">
             <i class="fa-solid fa-wifi"></i> <span>${(status && status.url) || 'http://127.0.0.1:8765'}</span>
@@ -1564,7 +1564,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       badgeRow.innerHTML = '';
       const pill = document.createElement('span');
       pill.className = 'apple-pill-badge';
-      pill.innerHTML = `<i class="fa-solid fa-mobile-screen"></i> Pocket Grokki`;
+      pill.innerHTML = `<i class="fa-solid fa-mobile-screen"></i> Pocket Qiro`;
       badgeRow.appendChild(pill);
 
       setResponseHTML(cardHtml);
@@ -1573,7 +1573,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       sound.playSuccess();
       grokbot.setState('happy');
     } catch (err) {
-      console.error('[Pocket Grokki UI] Error showing QR card:', err);
+      console.error('[Pocket Qiro UI] Error showing QR card:', err);
     }
   }
 
@@ -1712,7 +1712,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
       }
 
-      // Render interactive options if Grokki is asking for a pivot
+      // Render interactive options if Qiro is asking for a pivot
       const optionRow = document.getElementById('optionRow');
       optionRow.innerHTML = '';
       if (response.options && response.options.length > 0) {
@@ -2467,7 +2467,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (currentAttachment && currentAttachment.name === 'Circled_Screen.png') {
         currentAttachment = null;
       }
-      mainInput.placeholder = "Ask Grokki, drop a file, or give an order...";
+      mainInput.placeholder = "Ask Qiro, drop a file, or give an order...";
     });
   }
 
@@ -2643,7 +2643,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const newOllamaModel = (ollamaModelInput && ollamaModelInput.value.trim()) || 'llama3.2';
     const newOpenrouterApiKey = openrouterApiKeyInput ? openrouterApiKeyInput.value.trim() : '';
     const newOpenrouterModel = (openrouterModelInput && openrouterModelInput.value.trim()) || 'meta-llama/llama-3.3-70b-instruct:free';
-    const newWakeWord = wakeWordInput.value.trim() || 'Hey Grokki';
+    const newWakeWord = wakeWordInput.value.trim() || 'Hey Qiro';
     const newHotkey = hotkeyInput.value.trim() || 'Alt+Q';
     const newWakeWordEnabled = wakeWordToggle ? wakeWordToggle.checked : false;
     const newMusicProvider = musicProviderSelect ? musicProviderSelect.value : 'ytmusic';
@@ -2689,7 +2689,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         mainInput.value = command;
         handleUserPrompt(command, { isVoice: true });
       } else {
-        // Hey Grokki opens in voice mode!
+        // Hey Qiro opens in voice mode!
         setMode('voice');
         islandDrawer.classList.add('open');
         islandContainer.classList.add('has-drawer-open');
@@ -2706,7 +2706,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     "Standing by",
     "Listening",
     "At your service",
-    "Grokki Online",
+    "Qiro Online",
     "All systems go"
   ];
 
@@ -2737,7 +2737,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     islandContainer.classList.add('is-launching');
 
-    // Grokki stays in center & does joyful motion "Hi!" animation (~520ms) (Old startup sounds removed; audio handled cleanly by preloader)
+    // Qiro stays in center & does joyful motion "Hi!" animation (~520ms) (Old startup sounds removed; audio handled cleanly by preloader)
     hiGreetingTimer = setTimeout(() => {
       grokbot.sayHi();
     }, 520);
@@ -2858,14 +2858,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // Pocket Grokki Event Handlers (Mobile Camera Snap & Solve, Connected notifications)
+  // Pocket Qiro Event Handlers (Mobile Camera Snap & Solve, Connected notifications)
   if (window.jarvisAPI && window.jarvisAPI.onPocketPhotoReceived) {
     window.jarvisAPI.onPocketPhotoReceived(async (data) => {
-      console.log('[Pocket Grokki] Photo received from phone:', data);
+      console.log('[Pocket Qiro] Photo received from phone:', data);
       sound.playSuccess();
       grokbot.setState('surprised');
 
-      // Summon Grokki Island if hidden
+      // Summon Qiro Island if hidden
       islandContainer.classList.remove('hidden-state');
       if (window.jarvisAPI && window.jarvisAPI.showWindow) {
         window.jarvisAPI.showWindow();
@@ -2878,7 +2878,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
 
       userText.innerHTML = `<i class="fa-solid fa-mobile-screen-button" style="color: #60a5fa; margin-right: 6px;"></i> <strong>Phone Camera Snap</strong>`;
-      setResponseHTML('<span style="color:rgba(255,255,255,0.6);"><i class="fa-solid fa-circle-notch fa-spin"></i> Photo received from phone camera! Grokki is analyzing and solving...</span>');
+      setResponseHTML('<span style="color:rgba(255,255,255,0.6);"><i class="fa-solid fa-circle-notch fa-spin"></i> Photo received from phone camera! Qiro is analyzing and solving...</span>');
       islandDrawer.classList.add('open');
       islandContainer.classList.add('has-drawer-open');
 
@@ -2909,7 +2909,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // Grokki Reverse Intro: Slide from Left Dock to Center, Squeeze Flat, and Fly Up to Phone
+  // Qiro Reverse Intro: Slide from Left Dock to Center, Squeeze Flat, and Fly Up to Phone
   function playExitToMobileAnimation() {
     if (chimeTimer) clearTimeout(chimeTimer);
     if (launchTimer) clearTimeout(launchTimer);
@@ -2954,7 +2954,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         sound.playSuccess();
         grokbot.setState('happy');
         userText.innerHTML = `<i class="fa-solid fa-circle-check" style="color: #34d399; margin-right: 6px;"></i> <strong>[From Phone]</strong> Saved ${data.fileName}`;
-        setResponseHTML(`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;color:#34d399;"><i class="fa-solid fa-check"></i> <span>Grokki saved <strong>${data.fileName}</strong> to your PC at <code>${data.savePath}</code></span></div>`);
+        setResponseHTML(`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;color:#34d399;"><i class="fa-solid fa-check"></i> <span>Qiro saved <strong>${data.fileName}</strong> to your PC at <code>${data.savePath}</code></span></div>`);
         islandDrawer.classList.add('open');
         islandContainer.classList.add('has-drawer-open');
         return;
@@ -3028,6 +3028,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   updateGoogleStatus();
   updateUniversityStatus();
 
-  // Play cute Grokki launch animation on initial startup
+  // Play cute Qiro launch animation on initial startup
   playLaunchAnimation();
 });

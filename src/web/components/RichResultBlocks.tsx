@@ -103,7 +103,7 @@ function normalizeCandidatePath(raw: string): string {
 function extractMediaFromText(text: string, seen: Set<string>, out: MediaItem[], skipRemoteImages = true) {
   if (!text || typeof text !== 'string') return;
 
-  // Match Windows local paths (e.g. E:\Grokki Studio\data\generated_audio\file.mp3), POSIX paths (/Users/.../file.mp3), and http(s) URLs
+  // Match Windows local paths (e.g. E:\Qiro Studio\data\generated_audio\file.mp3), POSIX paths (/Users/.../file.mp3), and http(s) URLs
   const patterns = [
     /(?:[A-Za-z]:\\[^\n\r`"'<>|]+?\.(?:mp3|wav|ogg|m4a|flac|aac|mp4|webm|mov|m4v|png|jpe?g|webp|gif))/gi,
     /(?:[A-Za-z]:\/[^\n\r`"'<>|]+?\.(?:mp3|wav|ogg|m4a|flac|aac|mp4|webm|mov|m4v|png|jpe?g|webp|gif))/gi,

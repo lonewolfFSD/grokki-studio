@@ -50,10 +50,10 @@ export const SkillWritingToast: React.FC<SkillWritingToastProps> = ({
             <div className="flex flex-col min-w-0">
               <span className="text-[12.5px] font-semibold text-gray-950 dark:text-white truncate">
                 {state.status === 'ready'
-                  ? 'Skill written by Grokki'
+                  ? 'Skill written by Qiro'
                   : state.status === 'error'
                   ? 'Failed to write skill'
-                  : 'Writing skill with Grokki'}
+                  : 'Writing skill with Qiro'}
               </span>
               {state.prompt && (
                 <span className="text-[11px] text-gray-500 dark:text-zinc-400 truncate max-w-[240px]">

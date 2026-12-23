@@ -13,7 +13,7 @@ class ChatLockAuth {
   /**
    * Verify Windows User Password or trigger native Windows Security / Windows Hello dialog.
    */
-  verifyWindowsAuth({ password = '', useSystemDialog = false, reason = 'Verify Windows identity for Grokki Chat Lock' } = {}) {
+  verifyWindowsAuth({ password = '', useSystemDialog = false, reason = 'Verify Windows identity for Qiro Chat Lock' } = {}) {
     return new Promise((resolve) => {
       if (!useSystemDialog && password && password.trim().length > 0) {
         const psScript = `
@@ -76,7 +76,7 @@ if ($ok) {
         return;
       }
 
-      const safeReason = (reason || 'Grokki Studio Chat Lock').replace(/["`$]/g, '');
+      const safeReason = (reason || 'Qiro Studio Chat Lock').replace(/["`$]/g, '');
       const psDialogScript = `
 $ErrorActionPreference = 'SilentlyContinue'
 try {
@@ -125,7 +125,7 @@ public class CredUI {
 "@
 $info = New-Object CredUI+CREDUI_INFO
 $info.cbSize = [System.Runtime.InteropServices.Marshal]::SizeOf($info)
-$info.pszCaptionText = "Grokki Studio Security"
+$info.pszCaptionText = "Qiro Studio Security"
 $info.pszMessageText = "${safeReason}"
 $authPkg = [uint32]0
 $outBuf = [IntPtr]::Zero
@@ -273,7 +273,7 @@ if ($res -eq 0) {
 
       const html = `<!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"><title>Grokki Passkey</title></head>
+<head><meta charset="utf-8"><title>Qiro Passkey</title></head>
 <body style="margin:0;background:transparent;">
 <script>
 function bufferToBase64(buf) {
@@ -339,13 +339,13 @@ async function runFido2() {
       publicKey: {
         challenge,
         rp: {
-          name: 'Grokki Studio',
+          name: 'Qiro Studio',
           id: 'localhost'
         },
         user: {
           id: userId,
           name: 'grokki-chat-lock',
-          displayName: 'Grokki Chat Lock'
+          displayName: 'Qiro Chat Lock'
         },
         pubKeyCredParams: [
           { type: 'public-key', alg: -7 },

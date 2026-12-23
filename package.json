@@ -1,7 +1,7 @@
 {
-  "name": "grokki-studio",
+  "name": "qiro-studio",
   "version": "1.54.2",
-  "description": "Grokki Studio & Island - Autonomous AI Assistant for Windows",
+  "description": "Qiro Studio & Island - Autonomous AI Assistant for Windows",
   "main": "src/main/main.js",
   "scripts": {
     "dev": "node scripts/dev.js",
@@ -16,7 +16,7 @@
   "publish": {
     "provider": "github",
     "owner": "lonewolfFSD",
-    "repo": "grokki-studio"
+    "repo": "qiro-studio"
   },
   "keywords": [],
   "author": "",

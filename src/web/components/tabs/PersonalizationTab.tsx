@@ -92,7 +92,7 @@ export const PersonalizationTab = React.memo<PersonalizationTabProps>(({
             className="min-h-[64px] p-2.5 rounded-lg text-xs bg-gray-50 dark:bg-[#090a0d] border border-gray-200 dark:border-[#1e2029] text-gray-900 dark:text-gray-100 focus:border-gray-900 dark:focus:border-white focus:outline-none resize-y leading-normal transition-all"
           />
           <span className="text-[11px] text-gray-500 dark:text-gray-400">
-            Grokki remembers this context to deliver personalized code suggestions and answers.
+            Qiro remembers this context to deliver personalized code suggestions and answers.
           </span>
         </div>
       </div>

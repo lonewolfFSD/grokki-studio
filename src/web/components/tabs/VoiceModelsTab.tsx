@@ -198,13 +198,13 @@ const getSphereForId = (id: string, index: number): SphereStyle => {
 };
 
 const DEFAULT_ENGLISH_PRESETS: VoicePreset[] = [
-  { label: 'Greeting', text: 'Hey! I am Grokki, your Windows companion. How can I assist you today?' },
+  { label: 'Greeting', text: 'Hey! I am Qiro, your Windows companion. How can I assist you today?' },
   { label: 'Coding', text: 'I analyzed your codebase and fixed the memory leak in the audio worker.' },
   { label: 'Briefing', text: 'Good afternoon. You have two scheduled meetings on Google Calendar today.' },
 ];
 
 const VOICESTUDIO_VOICES: VoiceItem[] = [
-  // Grokki Voice Neural Models (On-Device Neural Synthesis)
+  // Qiro Voice Neural Models (On-Device Neural Synthesis)
   {
     id: 'expr-voice-2-f',
     name: 'Bella',
@@ -215,9 +215,9 @@ const VOICESTUDIO_VOICES: VoiceItem[] = [
     language: 'en',
     languageName: 'English',
     langCode: 'en-US',
-    sampleText: 'Hey! I am Grokki, your Windows companion. How can I assist you today?',
+    sampleText: 'Hey! I am Qiro, your Windows companion. How can I assist you today?',
     presets: [
-      { label: 'Greeting', text: 'Hey! I am Grokki, your Windows companion. How can I assist you today?' },
+      { label: 'Greeting', text: 'Hey! I am Qiro, your Windows companion. How can I assist you today?' },
       { label: 'Coding', text: 'I analyzed your codebase and fixed the memory leak in the audio worker.' },
       { label: 'Briefing', text: 'Good afternoon. You have two scheduled meetings on Google Calendar today.' },
     ],
@@ -800,7 +800,7 @@ export const VoiceModelsTab = React.memo<VoiceModelsTabProps>(({
   const [elevenLabsVoices, setElevenLabsVoices] = useState<VoiceItem[]>(DEFAULT_ELEVENLABS_VOICES);
 
   const [sandboxText, setSandboxText] = useState(
-    'Hey! I am Grokki, your Windows companion. How can I assist you today?'
+    'Hey! I am Qiro, your Windows companion. How can I assist you today?'
   );
 
   // Carousel state: which voice is in the center, and how wide the track is.
@@ -1067,7 +1067,7 @@ export const VoiceModelsTab = React.memo<VoiceModelsTabProps>(({
                   : 'bg-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
               }`}
             >
-              <span>Grokki Voice</span>
+              <span>Qiro Voice</span>
             </button>
 
             <button
@@ -1099,7 +1099,7 @@ export const VoiceModelsTab = React.memo<VoiceModelsTabProps>(({
                     </h4>
                   </div>
                   <p className="m-0 -mt-[0.5px] text-[12px] text-gray-500 dark:text-gray-400">
-                    Your key and selected voice save automatically and apply immediately in Chat & Grokki Island.
+                    Your key and selected voice save automatically and apply immediately in Chat & Qiro Island.
                   </p>
                 </div>
               </div>
@@ -1166,7 +1166,7 @@ export const VoiceModelsTab = React.memo<VoiceModelsTabProps>(({
             <span className="text-xs font-semibold px-4 py-2 rounded-xl bg-gray-100 dark:bg-[#13141a] text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-[#1e2029]">
               {isElevenLabs
                 ? `${filteredVoices.length} ElevenLabs Voices`
-                : `${filteredVoices.length} Grokki Neural Voices`}
+                : `${filteredVoices.length} Qiro Neural Voices`}
             </span>
           </div>
 
@@ -1248,7 +1248,7 @@ export const VoiceModelsTab = React.memo<VoiceModelsTabProps>(({
               placeholder={
                 isElevenLabs
                   ? `Search ${sourceVoices.length}+ ElevenLabs voices by name, character, accent, or style...`
-                  : `Search ${sourceVoices.length}+ Grokki voices by name, accent, or style...`
+                  : `Search ${sourceVoices.length}+ Qiro voices by name, accent, or style...`
               }
               className="w-full h-11 pl-10 pr-9 rounded-xl bg-white dark:bg-[#0f0f13] border border-[#e4e4eb] dark:border-[#1f1f22] text-xs text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:border-gray-900 dark:focus:border-white focus:outline-none transition-all"
             />
@@ -1720,7 +1720,7 @@ export const VoiceModelsTab = React.memo<VoiceModelsTabProps>(({
               </div>
               <div>
                 <strong className="block text-[13px] font-semibold text-gray-900 dark:text-gray-100 mb-0.5">
-                  Wake Word Activation ("Hey Grokki")
+                  Wake Word Activation ("Hey Qiro")
                 </strong>
                 <span className="text-xs text-gray-500 dark:text-gray-400">
                   Listens continuously in the background for hands-free queries.

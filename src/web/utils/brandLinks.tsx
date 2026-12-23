@@ -542,7 +542,7 @@ export interface RichBrandInputProps {
 /**
  * ChatGPT-style inline rich input that automatically detects URLs anywhere in the text
  * (before text, between text, or after text) and renders the recognizable brand icon
- * inline right before each URL in Grokki Blue (#38bdf8) with a low-opacity rounded background.
+ * inline right before each URL in Qiro Blue (#38bdf8) with a low-opacity rounded background.
  */
 export const RichBrandInput: React.FC<RichBrandInputProps> = ({
   inputRef,
@@ -774,7 +774,7 @@ export const RichBrandInput: React.FC<RichBrandInputProps> = ({
 };
 
 /**
- * Renders chat message content with recognized brand links highlighted in Grokki Blue with their brand icon.
+ * Renders chat message content with recognized brand links highlighted in Qiro Blue with their brand icon.
  */
 export function renderContentWithBrandLinks(content: string): React.ReactNode {
   if (!content) return null;

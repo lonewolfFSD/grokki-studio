@@ -49,9 +49,9 @@ class NotionWorkspaceManager {
       path.resolve(__dirname, '../../notion_credentials.json'),
       process.resourcesPath ? path.join(process.resourcesPath, 'data/notion_credentials.json') : null,
       process.resourcesPath ? path.join(process.resourcesPath, 'notion_credentials.json') : null,
-      'E:\\Grokki Studio\\data\\notion_credentials.json',
+      'E:\\Qiro Studio\\data\\notion_credentials.json',
       process.env.APPDATA ? path.join(process.env.APPDATA, 'grokki-studio', 'notion_credentials.json') : null,
-      process.env.APPDATA ? path.join(process.env.APPDATA, 'Grokki Studio', 'notion_credentials.json') : null,
+      process.env.APPDATA ? path.join(process.env.APPDATA, 'Qiro Studio', 'notion_credentials.json') : null,
     ].filter(Boolean);
 
     for (const p of candidatePaths) {
@@ -100,7 +100,7 @@ class NotionWorkspaceManager {
           this.token = data.token;
           this.profile = data.profile || {
             workspaceName: data.workspaceName || 'Personal Workspace',
-            botName: data.botName || 'Grokki Assistant',
+            botName: data.botName || 'Qiro Assistant',
           };
           return;
         }
@@ -114,7 +114,7 @@ class NotionWorkspaceManager {
       this.token = process.env.NOTION_API_KEY.trim();
       this.profile = {
         workspaceName: 'Notion Workspace (Env)',
-        botName: 'Grokki Assistant',
+        botName: 'Qiro Assistant',
       };
     }
   }
@@ -188,7 +188,7 @@ class NotionWorkspaceManager {
 
     const profile = {
       workspaceName,
-      botName: data?.name || 'Grokki Integration',
+      botName: data?.name || 'Qiro Integration',
       workspaceIcon: data?.avatar_url || null,
       ownerEmail: bot.owner?.user?.person?.email || null,
     };
@@ -256,7 +256,7 @@ class NotionWorkspaceManager {
               const profile = {
                 workspaceName: data.workspace_name || 'Notion Workspace',
                 workspaceIcon: data.workspace_icon || null,
-                botName: data.bot_id ? `Bot (${data.bot_id.slice(0, 8)})` : 'Grokki Assistant',
+                botName: data.bot_id ? `Bot (${data.bot_id.slice(0, 8)})` : 'Qiro Assistant',
                 ownerEmail: data.owner?.user?.person?.email || null,
               };
 
@@ -267,8 +267,8 @@ class NotionWorkspaceManager {
                 serviceName: 'Notion',
                 serviceType: 'notion',
                 status: 'success',
-                title: 'Notion Connected to Grokki!',
-                description: `Grokki is now linked to ${profile.workspaceName || 'your workspace'}. Pages, notes, and databases are ready to sync.`,
+                title: 'Notion Connected to Qiro!',
+                description: `Qiro is now linked to ${profile.workspaceName || 'your workspace'}. Pages, notes, and databases are ready to sync.`,
                 userIdentifier: profile.workspaceName ? `Workspace: ${profile.workspaceName}` : '',
               });
 
@@ -278,7 +278,7 @@ class NotionWorkspaceManager {
               if (Notification.isSupported()) {
                 new Notification({
                   title: 'Notion Connected',
-                  body: `Grokki successfully linked to "${profile.workspaceName}"!`,
+                  body: `Qiro successfully linked to "${profile.workspaceName}"!`,
                 }).show();
               }
 
@@ -455,7 +455,7 @@ class NotionWorkspaceManager {
         title: [
           {
             text: {
-              content: title || 'Quick Note from Grokki',
+              content: title || 'Quick Note from Qiro',
             },
           },
         ],

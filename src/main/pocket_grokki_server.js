@@ -1,9 +1,9 @@
 /**
- * Pocket Grokki — Real Living Grokki Companion (Phone <-> PC Dimension Hop)
+ * Pocket Qiro — Real Living Qiro Companion (Phone <-> PC Dimension Hop)
  *
  * Powered by WebGL2 Raymarched Fluid Shader Orb + Eye Physics Canvas.
  * Instant zero-install companion bridge.
- * Grokki is a living creature: touch-reactive, physics-driven, and travels
+ * Qiro is a living creature: touch-reactive, physics-driven, and travels
  * between your PC Dynamic Island and your Phone screen.
  */
 
@@ -33,7 +33,7 @@ class PocketGrokkiServer {
     this.qrDataUrl = null;
     this.localIp = this.detectLocalIp();
     this.connectedDevices = new Map();
-    // Who currently holds Grokki: 'pc' | 'owner' | '<guest peerId>'
+    // Who currently holds Qiro: 'pc' | 'owner' | '<guest peerId>'
     this.grokkiHolder = 'pc';
     // Capability tokens for file downloads (token -> { path, expires })
     this.downloads = new Map();
@@ -65,9 +65,9 @@ class PocketGrokkiServer {
   // ---------------------------------------------------------------------------
   // Main device (owner) vs guest devices
   //  - Exactly ONE main device: full PC control, file transfer to PC, OS controls,
-  //    and can shoot Grokki to any guest device on the LAN.
+  //    and can shoot Qiro to any guest device on the LAN.
   //  - Any number of guests: can connect, but can't control the PC. They can only
-  //    receive Grokki (+ files) from the main device and send him back (+ a file).
+  //    receive Qiro (+ files) from the main device and send him back (+ a file).
   // ---------------------------------------------------------------------------
 
   // Back-compat: "phone" always means the main device's phone.
@@ -104,7 +104,7 @@ class PocketGrokkiServer {
     try {
       fs.writeFileSync(this.getOwnerPath(), JSON.stringify(owner, null, 2), 'utf8');
     } catch (e) {
-      console.warn('[Pocket Grokki] Failed to save main device:', e);
+      console.warn('[Pocket Qiro] Failed to save main device:', e);
     }
   }
 
@@ -193,12 +193,12 @@ class PocketGrokkiServer {
   }
 
   killSubSessions() {
-    console.log('[Pocket Grokki] 🛑 Host activated Session Killer — kicking all sub-devices!');
+    console.log('[Pocket Qiro] 🛑 Host activated Session Killer — kicking all sub-devices!');
     let killedCount = 0;
 
-    // 1. If Grokki was currently visiting any sub-device, bring Grokki home to Host immediately
+    // 1. If Qiro was currently visiting any sub-device, bring Qiro home to Host immediately
     if (this.grokkiHolder !== 'owner' && this.grokkiHolder !== 'pc') {
-      console.log(`[Pocket Grokki] Recalling Grokki from guest holder ${this.grokkiHolder} back to Host`);
+      console.log(`[Pocket Qiro] Recalling Qiro from guest holder ${this.grokkiHolder} back to Host`);
       this.grokkiHolder = 'owner';
       this.sendToOwner({
         type: 'hop_land_on_phone',
@@ -295,7 +295,7 @@ class PocketGrokkiServer {
       }
       fs.writeFileSync(this.getPairedDevicesPath(), JSON.stringify(devices, null, 2), 'utf8');
     } catch (e) {
-      console.warn('[Pocket Grokki] Failed to save paired device:', e);
+      console.warn('[Pocket Qiro] Failed to save paired device:', e);
     }
   }
 
@@ -313,7 +313,7 @@ class PocketGrokkiServer {
       exec(`ping -n 1 -w 500 ${dev.ip}`, (err, stdout) => {
         const isOnline = !err && (stdout.includes('TTL=') || stdout.includes('Reply from'));
         if (isOnline) {
-          console.log(`[Pocket Grokki] 📱 Found paired ${dev.type || 'device'} (${dev.ip}) online on same LAN.`);
+          console.log(`[Pocket Qiro] 📱 Found paired ${dev.type || 'device'} (${dev.ip}) online on same LAN.`);
           dev.lastSeen = Date.now();
           this.savePairedDevice(dev);
 
@@ -401,7 +401,7 @@ class PocketGrokkiServer {
         }
       });
     } catch (e) {
-      console.warn('[Pocket Grokki] Failed to generate QR code data URL:', e);
+      console.warn('[Pocket Qiro] Failed to generate QR code data URL:', e);
       this.qrDataUrl = null;
     }
 
@@ -419,7 +419,7 @@ class PocketGrokkiServer {
     return new Promise((resolve) => {
       this.server.listen(this.port, '0.0.0.0', () => {
         this.isRunning = true;
-        console.log(`[Pocket Grokki] 🛸 Dimension Hop server running at ${pocketUrl}`);
+        console.log(`[Pocket Qiro] 🛸 Dimension Hop server running at ${pocketUrl}`);
         // Auto-check LAN for previously paired devices on launch
         this.checkLanForPairedDevices();
         resolve(this.getStatus());
@@ -430,7 +430,7 @@ class PocketGrokkiServer {
           this.port += 1;
           this.server.listen(this.port, '0.0.0.0');
         } else {
-          console.error('[Pocket Grokki] Server error:', err);
+          console.error('[Pocket Qiro] Server error:', err);
         }
       });
     });
@@ -453,9 +453,9 @@ class PocketGrokkiServer {
         this.server = null;
       }
       this.isRunning = false;
-      console.log('[Pocket Grokki] Dimension Hop Server stopped.');
+      console.log('[Pocket Qiro] Dimension Hop Server stopped.');
     } catch (e) {
-      console.warn('[Pocket Grokki] Error stopping server:', e);
+      console.warn('[Pocket Qiro] Error stopping server:', e);
     }
   }
 
@@ -638,7 +638,7 @@ class PocketGrokkiServer {
     // Role is decided in the handshake (main device proves itself with its secret key)
     ws.role = 'pending';
 
-    console.log(`[Pocket Grokki] 📱 ${ws.deviceType} (${clientIp}) connecting…`);
+    console.log(`[Pocket Qiro] 📱 ${ws.deviceType} (${clientIp}) connecting…`);
 
     // Drop sockets that never identify themselves
     ws.handshakeTimer = setTimeout(() => {
@@ -652,7 +652,7 @@ class PocketGrokkiServer {
         const msg = JSON.parse(data.toString());
         await this.processClientMessage(ws, msg);
       } catch (err) {
-        console.warn('[Pocket Grokki WS] Message error:', err);
+        console.warn('[Pocket Qiro WS] Message error:', err);
       }
     });
 
@@ -660,9 +660,9 @@ class PocketGrokkiServer {
       clearTimeout(ws.handshakeTimer);
       this.activeSockets.delete(ws);
       this.connectedDevices.delete(ws);
-      console.log(`[Pocket Grokki] 📱 ${ws.deviceName || ws.deviceType} (${ws.role}) disconnected.`);
+      console.log(`[Pocket Qiro] 📱 ${ws.deviceName || ws.deviceType} (${ws.role}) disconnected.`);
 
-      // A sub-device left while hosting Grokki -> he flies home to the host device (or PC)
+      // A sub-device left while hosting Qiro -> he flies home to the host device (or PC)
       if ((ws.role === 'sub' || ws.role === 'guest') && this.grokkiHolder === ws.peerId && this.getPeerSockets(ws.peerId).length === 0) {
         if (this.getOwnerSockets().length > 0) {
           this.grokkiHolder = 'owner';
@@ -713,7 +713,7 @@ class PocketGrokkiServer {
       ws.deviceName = `${ws.deviceType} (Host)`;
       shouldSummon = true;
       this.regenerateQr().catch(() => {});
-      console.log(`[Pocket Grokki] 👑 Claimed permanent HOST by ${ws.deviceName}`);
+      console.log(`[Pocket Qiro] 👑 Claimed permanent HOST by ${ws.deviceName}`);
     } else if (isHostKey || isHostDevice) {
       // 2. EXISTING HOST RECONNECTING
       ws.role = 'owner';
@@ -738,7 +738,7 @@ class PocketGrokkiServer {
       id: ws.peerId, type: ws.deviceType, ip: ws.clientIp, role: ws.role, connectedAt: new Date().toLocaleTimeString()
     });
 
-    console.log(`[Pocket Grokki] 📱 ${ws.deviceName} joined as ${ws.role.toUpperCase()}`);
+    console.log(`[Pocket Qiro] 📱 ${ws.deviceName} joined as ${ws.role.toUpperCase()}`);
 
     if (this.mainWindow && !this.mainWindow.isDestroyed()) {
       this.mainWindow.webContents.send('jarvis:pocket-device-connected', {
@@ -751,7 +751,7 @@ class PocketGrokkiServer {
     }
 
     if (ws.role === 'owner') {
-      // ONLY trigger departure from PC if Grokki was summoned AND is currently on PC
+      // ONLY trigger departure from PC if Qiro was summoned AND is currently on PC
       const shouldHopFromPc = shouldSummon && (this.grokkiHolder !== 'owner');
       const activeTheme = (typeof this.loadConfig === 'function' ? this.loadConfig()?.pillTheme : null) || 'grokki-blue';
 
@@ -805,7 +805,7 @@ class PocketGrokkiServer {
 
   async handleSendToDevice(ws, msg) {
     if (ws.role !== 'owner') {
-      this.denied(ws, 'send_to_device', 'Only the main device can send Grokki to other devices');
+      this.denied(ws, 'send_to_device', 'Only the main device can send Qiro to other devices');
       return;
     }
     const targetPeerId = msg.targetDeviceId;
@@ -827,11 +827,11 @@ class PocketGrokkiServer {
           dlUrl = this.registerDownload(sharedFile.path);
         }
       } catch (e) {
-        console.warn('[Pocket Grokki] Failed to write shared file:', e);
+        console.warn('[Pocket Qiro] Failed to write shared file:', e);
       }
     }
 
-    // 1. Main phone: Grokki launches
+    // 1. Main phone: Qiro launches
     this.sendTo(ws, {
       type: 'grokki_dispatched_to_guest',
       targetName: guestWs.deviceName || 'Guest Device'
@@ -843,7 +843,7 @@ class PocketGrokkiServer {
       this.syncLocations();
       this.pushDeviceList();
 
-      // 3. Guest phone: Grokki lands!
+      // 3. Guest phone: Qiro lands!
       this.sendToPeer(targetPeerId, {
         type: 'hop_land_on_phone',
         location: 'phone',
@@ -871,7 +871,7 @@ class PocketGrokkiServer {
           dlUrl = this.registerDownload(sharedFile.path);
         }
       } catch (e) {
-        console.warn('[Pocket Grokki] Failed to write guest shared file:', e);
+        console.warn('[Pocket Qiro] Failed to write guest shared file:', e);
       }
     }
 
@@ -920,13 +920,13 @@ class PocketGrokkiServer {
         sharedFile = this.writeSharedTempFile(fileData);
         if (sharedFile) dlUrl = this.registerDownload(sharedFile.path);
       } catch (e) {
-        console.warn('[Pocket Grokki] Failed to write top transfer file:', e);
+        console.warn('[Pocket Qiro] Failed to write top transfer file:', e);
       }
     }
 
-    console.log(`[Pocket Grokki] 💫 Top-touch transfer: Grokki passing from ${fromWs.deviceName} to ${toWs.deviceName}`);
+    console.log(`[Pocket Qiro] 💫 Top-touch transfer: Qiro passing from ${fromWs.deviceName} to ${toWs.deviceName}`);
 
-    // 1. Source phone: Grokki exits out the top edge!
+    // 1. Source phone: Qiro exits out the top edge!
     this.sendTo(fromWs, {
       type: 'grokki_top_exit',
       targetName: toWs.deviceName || 'Phone'
@@ -938,7 +938,7 @@ class PocketGrokkiServer {
       this.syncLocations();
       this.pushDeviceList();
 
-      // 3. Destination phone: Grokki enters through the top edge!
+      // 3. Destination phone: Qiro enters through the top edge!
       this.sendTo(toWs, {
         type: 'grokki_top_enter',
         location: 'phone',
@@ -976,19 +976,19 @@ class PocketGrokkiServer {
     }
 
     if (!matchedPeer) {
-      console.log(`[Pocket Grokki] 📱 Top contact registered from ${ws.deviceName}, waiting for matching phone...`);
+      console.log(`[Pocket Qiro] 📱 Top contact registered from ${ws.deviceName}, waiting for matching phone...`);
       return;
     }
 
-    console.log(`[Pocket Grokki] ⚡ Top touch contact between ${ws.deviceName} and ${matchedPeer.deviceName}!`);
+    console.log(`[Pocket Qiro] ⚡ Top touch contact between ${ws.deviceName} and ${matchedPeer.deviceName}!`);
 
-    // The phone that currently has Grokki gives him to the other phone!
+    // The phone that currently has Qiro gives him to the other phone!
     if (this.grokkiHolder === ws.peerId) {
       this.transferBetweenPhones(ws, matchedPeer, msg.fileData);
     } else if (this.grokkiHolder === matchedPeer.peerId) {
       this.transferBetweenPhones(matchedPeer, ws, msg.fileData);
     } else {
-      // Grokki was on PC or transitioning: Host phone gets priority
+      // Qiro was on PC or transitioning: Host phone gets priority
       if (ws.role === 'owner') {
         this.transferBetweenPhones(ws, matchedPeer, msg.fileData);
       } else if (matchedPeer.role === 'owner') {
@@ -1048,10 +1048,10 @@ class PocketGrokkiServer {
       return;
     }
 
-    // Grokki is visiting a guest — the main device must summon him back before PC tasks
+    // Qiro is visiting a guest — the main device must summon him back before PC tasks
     if (isOwner && ['mobile_chat', 'dimension_hop_to_pc', 'hop_to_pc'].includes(msg.type) &&
         this.grokkiHolder !== 'owner' && this.grokkiHolder !== 'pc') {
-      this.denied(ws, msg.type, `Grokki is visiting ${this.getHolderName()}`);
+      this.denied(ws, msg.type, `Qiro is visiting ${this.getHolderName()}`);
       return;
     }
 
@@ -1081,7 +1081,7 @@ class PocketGrokkiServer {
       return;
     }
 
-    // 1. MOBILE CHAT (Grokki stays on phone and replies directly)
+    // 1. MOBILE CHAT (Qiro stays on phone and replies directly)
     if (msg.type === 'mobile_chat') {
       const text = (msg.text || '').trim();
       if (!text) return;
@@ -1124,7 +1124,7 @@ class PocketGrokkiServer {
       } else {
         ws.send(JSON.stringify({
           type: 'mobile_chat_reply',
-          reply: `Grokki: "${text}"`
+          reply: `Qiro: "${text}"`
         }));
       }
     }
@@ -1143,7 +1143,7 @@ class PocketGrokkiServer {
       }
     }
 
-    // 2. DIMENSION TASK: GROKKI FLIES TO PC CARRYING FILE / INSTRUCTION
+    // 2. DIMENSION TASK: QIRO FLIES TO PC CARRYING FILE / INSTRUCTION
     else if (msg.type === 'dimension_hop_to_pc') {
       const instruction = (msg.instruction || '').trim();
       const fileData = msg.fileData || null;
@@ -1151,7 +1151,7 @@ class PocketGrokkiServer {
       this.grokkiHolder = 'pc';
       this.syncLocations();
 
-      // If no task or file was provided, simply return Grokki to PC with ZERO task execution
+      // If no task or file was provided, simply return Qiro to PC with ZERO task execution
       if (!instruction && !fileData) {
         if (this.mainWindow && !this.mainWindow.isDestroyed()) {
           this.mainWindow.webContents.send('jarvis:grokki-hopped-to-pc', {
@@ -1170,7 +1170,7 @@ class PocketGrokkiServer {
           tempPath = path.join(os.tmpdir(), `pocket_${Date.now()}_${fileData.name || 'file.dat'}`);
           fs.writeFileSync(tempPath, buffer);
         } catch (e) {
-          console.warn('[Pocket Grokki] Temp file write error:', e);
+          console.warn('[Pocket Qiro] Temp file write error:', e);
         }
       }
 
@@ -1211,14 +1211,14 @@ class PocketGrokkiServer {
               shell.showItemInFolder(savePath);
             } catch (err) {}
 
-            const replyMsg = `✅ Grokki saved **\`${path.basename(savePath)}\`** to your PC at:\n\`${savePath}\``;
+            const replyMsg = `✅ Qiro saved **\`${path.basename(savePath)}\`** to your PC at:\n\`${savePath}\``;
 
             ws.send(JSON.stringify({
               type: 'dimension_task_complete',
               reply: replyMsg
             }));
 
-            // Spawn Grokki on PC with pure confirmation — DO NOT EXECUTE PROMPT OR ACTIVATE VISION!
+            // Spawn Qiro on PC with pure confirmation — DO NOT EXECUTE PROMPT OR ACTIVATE VISION!
             if (this.mainWindow && !this.mainWindow.isDestroyed()) {
               this.mainWindow.webContents.send('jarvis:grokki-hopped-to-pc', {
                 action: 'file_saved',
@@ -1231,12 +1231,12 @@ class PocketGrokkiServer {
             }
             return;
           } catch (err) {
-            console.warn('[Pocket Grokki] Error saving file to folder:', err);
+            console.warn('[Pocket Qiro] Error saving file to folder:', err);
           }
         }
       }
 
-      // Notify PC Dynamic Island to spawn Grokki back
+      // Notify PC Dynamic Island to spawn Qiro back
       if (this.mainWindow && !this.mainWindow.isDestroyed()) {
         this.mainWindow.webContents.send('jarvis:grokki-hopped-to-pc', {
           instruction,
@@ -1252,7 +1252,7 @@ class PocketGrokkiServer {
 
       if (isGrabRequest) {
         const queryTerm = (grabMatch[2] || '').trim();
-        console.log(`[Pocket Grokki] Searching PC for file: "${queryTerm}"`);
+        console.log(`[Pocket Qiro] Searching PC for file: "${queryTerm}"`);
 
         try {
           const searchRes = await powerTools.searchFilesAndFolders({
@@ -1267,7 +1267,7 @@ class PocketGrokkiServer {
 
             ws.send(JSON.stringify({
               type: 'dimension_task_complete',
-              reply: `Grokki retrieved **${topMatch.name}** (${Math.round((topMatch.size || 0) / 1024)} KB) from your PC!`,
+              reply: `Qiro retrieved **${topMatch.name}** (${Math.round((topMatch.size || 0) / 1024)} KB) from your PC!`,
               file: {
                 name: topMatch.name,
                 path: topMatch.path,
@@ -1285,7 +1285,7 @@ class PocketGrokkiServer {
             return;
           }
         } catch (err) {
-          console.warn('[Pocket Grokki] Error searching for file:', err);
+          console.warn('[Pocket Qiro] Error searching for file:', err);
         }
       }
 
@@ -1356,7 +1356,7 @@ class PocketGrokkiServer {
       }
     }
 
-    // 4. SUMMON GROKKI BACK TO THE MAIN PHONE (from PC or from a guest device)
+    // 4. SUMMON QIRO BACK TO THE MAIN PHONE (from PC or from a guest device)
     else if (msg.type === 'hop_to_phone') {
       const from = this.grokkiHolder;
 
@@ -1365,7 +1365,7 @@ class PocketGrokkiServer {
           this.mainWindow.webContents.send('jarvis:grokki-hopped-to-phone');
         }
       } else if (from && from !== 'owner') {
-        // Recall from a guest: Grokki takes off from their screen first
+        // Recall from a guest: Qiro takes off from their screen first
         this.sendToPeer(from, { type: 'grokki_recalled' });
       }
 
@@ -1472,11 +1472,11 @@ class PocketGrokkiServer {
         return { success: true, message: 'Signing out of Windows...' };
       }
       case 'shutdown': {
-        exec('shutdown.exe /s /t 15 /c "Shutdown scheduled by Grokki Mobile Companion (15s to cancel)"');
+        exec('shutdown.exe /s /t 15 /c "Shutdown scheduled by Qiro Mobile Companion (15s to cancel)"');
         return { success: true, message: 'PC shutdown in 15s. Click Cancel Power to abort.' };
       }
       case 'restart': {
-        exec('shutdown.exe /r /t 15 /c "Restart scheduled by Grokki Mobile Companion (15s to cancel)"');
+        exec('shutdown.exe /r /t 15 /c "Restart scheduled by Qiro Mobile Companion (15s to cancel)"');
         return { success: true, message: 'PC restart in 15s. Click Cancel Power to abort.' };
       }
       case 'cancel_power': {
@@ -1611,7 +1611,7 @@ class PocketGrokkiServer {
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#08080a">
-  <title>Grokki</title>
+  <title>Qiro</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
@@ -1907,7 +1907,7 @@ class PocketGrokkiServer {
       box-shadow: none !important;
     }
 
-    /* Grokki Frosted Letter Folio (Human-crafted Envelope Animation) */
+    /* Qiro Frosted Letter Folio (Human-crafted Envelope Animation) */
     .envelope-pod {
       position: absolute;
       top: 50%;
@@ -2887,7 +2887,7 @@ class PocketGrokkiServer {
       100% { transform: translateY(0) scale(1); opacity: 1; }
     }
 
-    /* Grokki Portal Leap & Arrive with Envelope */
+    /* Qiro Portal Leap & Arrive with Envelope */
     .grokki.portal-leap {
       animation: grokkiPortalLeap 0.75s cubic-bezier(0.7, 0, 0.84, 0) forwards;
     }
@@ -3043,7 +3043,7 @@ class PocketGrokkiServer {
   <div class="ambient"></div>
 
   <header class="top-bar">
-    <button class="top-btn" id="shootBtn" aria-label="Shoot Grokki" title="Shoot Grokki to LAN Device" style="display: none; position: relative;">
+    <button class="top-btn" id="shootBtn" aria-label="Shoot Qiro" title="Shoot Qiro to LAN Device" style="display: none; position: relative;">
       <i class="fa-solid fa-paper-plane"></i>
       <span class="shoot-badge" id="guestBadge" style="display: none;">0</span>
     </button>
@@ -3070,7 +3070,7 @@ class PocketGrokkiServer {
       <canvas id="characterCanvas"></canvas>
     </div>
 
-    <!-- Grokki Frosted Letter Folio (Human-crafted Envelope Animation) -->
+    <!-- Qiro Frosted Letter Folio (Human-crafted Envelope Animation) -->
     <div class="envelope-pod" id="envelopePod">
       <div class="env-letter">
         <div class="env-sheet" id="envCard">
@@ -3106,12 +3106,12 @@ class PocketGrokkiServer {
     </div>
 
     <div class="reply" id="reply"></div>
-    <div class="subtitle" id="subtitle">Summoning Grokki…</div>
+    <div class="subtitle" id="subtitle">Summoning Qiro…</div>
   </main>
 
   <footer class="dock">
     <div class="input-bar" id="inputBar">
-      <input type="text" id="promptInput" placeholder="Message Grokki" enterkeyhint="send" autocomplete="off" />
+      <input type="text" id="promptInput" placeholder="Message Qiro" enterkeyhint="send" autocomplete="off" />
       <button class="go" id="goBtn" aria-label="Send">
         <i class="fa-solid fa-arrow-up"></i>
       </button>
@@ -3124,7 +3124,7 @@ class PocketGrokkiServer {
       <button class="btn" id="fileBtn" aria-label="Attach file">
         <i class="fa-solid fa-paperclip"></i>
       </button>
-      <button class="btn" id="micBtn" aria-label="Talk with Grokki" title="Talk with Grokki" style="display: none;">
+      <button class="btn" id="micBtn" aria-label="Talk with Qiro" title="Talk with Qiro" style="display: none;">
         <i class="fa-solid fa-microphone"></i>
       </button>
       <button class="btn primary" id="pcBtn" aria-label="Send to PC">
@@ -3147,7 +3147,7 @@ class PocketGrokkiServer {
     <div class="sheet delivery-sheet">
       <div class="grab"></div>
       <div class="delivery-hero">
-        <div class="delivery-badge">Grokki Delivered a File!</div>
+        <div class="delivery-badge">Qiro Delivered a File!</div>
         <div class="delivery-sender" id="deliverySender">From Connected Device</div>
       </div>
       <div class="delivery-file-box">
@@ -3367,14 +3367,14 @@ class PocketGrokkiServer {
     </div>
   </div>
 
-  <!-- Shoot Grokki Sheet -->
+  <!-- Shoot Qiro Sheet -->
   <div class="sheet-wrap" id="shootSheetWrap">
     <div class="sheet os-sheet">
       <div class="grab"></div>
       <div class="os-header">
         <div class="os-island-pill">
           <svg style="width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2;" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-          <span>Shoot Grokki to LAN Device</span>
+          <span>Shoot Qiro to LAN Device</span>
         </div>
         <button class="os-close-x" id="shootSheetClose" aria-label="Close">✕</button>
       </div>
@@ -3750,7 +3750,7 @@ void main() {
       }
     }
 
-    // --- 2D Obsidian Grokki Creature Engine (With Fallback) ---
+    // --- 2D Obsidian Qiro Creature Engine (With Fallback) ---
     const charCanvas = document.getElementById('characterCanvas');
     const charCtx = charCanvas.getContext('2d');
 
@@ -3859,7 +3859,7 @@ void main() {
         charCtx.fill();
       }
 
-      // Expressive Grokki Eyes (Scaled accurately from PC island grokbot.js, completely transparent body)
+      // Expressive Qiro Eyes (Scaled accurately from PC island grokbot.js, completely transparent body)
       const baseOffsetX = 6.8 * sf;
       const baseOffsetY = -4.2 * sf;
       const gazeX = eyeCurrentX * 7.5 * sf;
@@ -4286,7 +4286,7 @@ void main() {
         playChirp();
       }, 650);
 
-      // Step 3: Grokki gets super happy! ^ ^ (950ms)
+      // Step 3: Qiro gets super happy! ^ ^ (950ms)
       setTimeout(() => {
         isHappy = true;
         eyeScaleX = 1.35;
@@ -4339,7 +4339,7 @@ void main() {
       envCard.classList.add('tucked');
       envCard.classList.remove('ejected');
 
-      subtitle.innerText = (fromName ? fromName + ' sent a file!' : 'Grokki brought an envelope!');
+      subtitle.innerText = (fromName ? fromName + ' sent a file!' : 'Qiro brought an envelope!');
 
       // Step 1: Unseal and open flap (750ms)
       setTimeout(() => {
@@ -4481,7 +4481,7 @@ void main() {
           if (micBtn) micBtn.disabled = false;
         } else if (isAway) {
           pcIcon.innerHTML = ICON_SUMMON;
-          pcBtn.setAttribute('aria-label', 'Recall Grokki');
+          pcBtn.setAttribute('aria-label', 'Recall Qiro');
           pcBtn.disabled = false;
           [kbBtn, fileBtn].forEach(b => { if (b) b.disabled = true; });
           if (micBtn) micBtn.disabled = false;
@@ -4496,7 +4496,7 @@ void main() {
         if (micBtn) micBtn.style.display = 'none';
         if (onPhone) {
           pcIcon.innerHTML = ICON_SEND;
-          pcBtn.setAttribute('aria-label', 'Send Grokki Back to Host');
+          pcBtn.setAttribute('aria-label', 'Send Qiro Back to Host');
           pcBtn.disabled = false;
           [kbBtn, fileBtn].forEach(b => { if (b) b.disabled = false; });
         } else {
@@ -4659,17 +4659,17 @@ void main() {
         if (msg.grokkiLocation === 'pc') {
           updateLocation('pc');
           hideGrokki();
-          subtitle.innerText = userRole === 'owner' ? 'Grokki is on your PC · Tap to summon' : 'Grokki is on Host PC';
+          subtitle.innerText = userRole === 'owner' ? 'Qiro is on your PC · Tap to summon' : 'Qiro is on Host PC';
         } else if (msg.grokkiLocation === 'phone') {
           updateLocation('phone');
           showGrokki();
-          subtitle.innerText = userRole === 'owner' ? 'I’m here' : 'Grokki is visiting from Host!';
+          subtitle.innerText = userRole === 'owner' ? 'I’m here' : 'Qiro is visiting from Host!';
         } else if (msg.grokkiLocation === 'away') {
           updateLocation('away');
           hideGrokki();
           subtitle.innerText = (userRole === 'sub' || userRole === 'guest')
-            ? 'Sub-Device · Waiting for Host to send Grokki…'
-            : 'Grokki is visiting ' + (msg.holderName || 'another device');
+            ? 'Sub-Device · Waiting for Host to send Qiro…'
+            : 'Qiro is visiting ' + (msg.holderName || 'another device');
         }
       } else if (msg.type === 'theme_changed') {
         if (msg.theme) {
@@ -4683,7 +4683,7 @@ void main() {
         playLaunch();
         creature.classList.add('launching');
         if (activeFile) filePill.classList.add('launching');
-        subtitle.innerText = 'Grokki is flying to ' + msg.targetName + '…';
+        subtitle.innerText = 'Qiro is flying to ' + msg.targetName + '…';
         updateLocation('away');
         setTimeout(() => { hideGrokki(); clearInputs(); }, 850);
         if (shootSheetWrap) shootSheetWrap.classList.remove('open');
@@ -4691,13 +4691,13 @@ void main() {
         playLaunch();
         creature.classList.add('launching');
         if (activeFile) filePill.classList.add('launching');
-        subtitle.innerText = 'Grokki is flying back home…';
+        subtitle.innerText = 'Qiro is flying back home…';
         updateLocation('away');
         setTimeout(() => { hideGrokki(); clearInputs(); }, 850);
       } else if (msg.type === 'grokki_recalled') {
         playLaunch();
         creature.classList.add('launching');
-        subtitle.innerText = 'Grokki flew back to Host Phone';
+        subtitle.innerText = 'Qiro flew back to Host Phone';
         updateLocation('away');
         setTimeout(() => { hideGrokki(); }, 850);
       } else if (msg.type === 'access_denied') {
@@ -4726,15 +4726,15 @@ void main() {
         updateLocation(msg.location);
         if (msg.location === 'phone') {
           showGrokki();
-          subtitle.innerText = userRole === 'owner' ? 'I’m here' : 'Grokki is visiting from Host!';
+          subtitle.innerText = userRole === 'owner' ? 'I’m here' : 'Qiro is visiting from Host!';
         } else if (msg.location === 'pc') {
           hideGrokki();
-          subtitle.innerText = userRole === 'owner' ? 'Grokki is on your PC' : 'Grokki is on Host PC';
+          subtitle.innerText = userRole === 'owner' ? 'Qiro is on your PC' : 'Qiro is on Host PC';
         } else if (msg.location === 'away') {
           hideGrokki();
           subtitle.innerText = (userRole === 'sub' || userRole === 'guest')
-            ? 'Sub-Device · Waiting for Host to send Grokki…'
-            : 'Grokki is visiting ' + (msg.holderName || 'another device');
+            ? 'Sub-Device · Waiting for Host to send Qiro…'
+            : 'Qiro is visiting ' + (msg.holderName || 'another device');
         }
       } else if (msg.type === 'hop_land_on_phone') {
         if (msg.file && msg.file.downloadUrl) {
@@ -4745,7 +4745,7 @@ void main() {
           triggerPortalFlare();
           playChime();
           if (msg.fromName) {
-            subtitle.innerText = 'Grokki visited from ' + msg.fromName + '!';
+            subtitle.innerText = 'Qiro visited from ' + msg.fromName + '!';
           } else {
             subtitle.innerText = 'I’m here';
           }
@@ -4777,16 +4777,16 @@ void main() {
           sheetDownload.style.display = 'none';
         }
         sheetWrap.classList.add('open');
-        // Grokki stays on PC!
+        // Qiro stays on PC!
         updateLocation('pc');
         hideGrokki();
-        subtitle.innerText = 'Grokki is on your PC';
+        subtitle.innerText = 'Qiro is on your PC';
       } else if (msg.type === 'file_beamed_to_phone') {
         if (msg.downloadUrl) {
           arriveWithEnvelope({ name: msg.fileName, downloadUrl: msg.downloadUrl }, 'Host PC');
         } else {
           playChime();
-          sheetBody.innerText = 'Grokki brought ' + msg.fileName;
+          sheetBody.innerText = 'Qiro brought ' + msg.fileName;
           sheetWrap.classList.add('open');
           updateLocation('phone');
           showGrokki();
@@ -4809,7 +4809,7 @@ void main() {
           triggerPortalFlare();
           playChime();
           try { if (navigator.vibrate) navigator.vibrate([40, 70, 40]); } catch (e) {}
-          subtitle.innerText = msg.fromName ? 'Grokki arrived from ' + msg.fromName + '!' : 'I’m here';
+          subtitle.innerText = msg.fromName ? 'Qiro arrived from ' + msg.fromName + '!' : 'I’m here';
           pokeCreature();
           updateShootBtnVisibility();
         }
@@ -4846,7 +4846,7 @@ void main() {
             creature.classList.remove('landing', 'portal-arrive', 'top-enter');
             creature.classList.add('launching');
             updateLocation('away');
-            subtitle.innerText = 'Grokki is flying back to Host…';
+            subtitle.innerText = 'Qiro is flying back to Host…';
             setTimeout(() => {
               hideGrokki();
               clearInputs();
@@ -4856,7 +4856,7 @@ void main() {
             }, 750);
           } else {
             packFileAndLaunch((fileToSend) => {
-              subtitle.innerText = 'Grokki is flying back to Host…';
+              subtitle.innerText = 'Qiro is flying back to Host…';
               if (ws && ws.readyState === WebSocket.OPEN) {
                 ws.send(JSON.stringify({ type: 'guest_return', fileData: fileToSend }));
               }
@@ -4866,10 +4866,10 @@ void main() {
         return;
       }
 
-      // Owner device: if Grokki is visiting a sub-device, recall him!
+      // Owner device: if Qiro is visiting a sub-device, recall him!
       if (grokkiLocation === 'away') {
         playChirp();
-        subtitle.innerText = 'Recalling Grokki from Sub-Device…';
+        subtitle.innerText = 'Recalling Qiro from Sub-Device…';
         if (ws && ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({ type: 'hop_to_phone' }));
         }
@@ -4880,18 +4880,18 @@ void main() {
 
       if (grokkiLocation !== 'phone' && !instruction && !activeFile) {
         playChirp();
-        subtitle.innerText = 'Summoning Grokki…';
+        subtitle.innerText = 'Summoning Qiro…';
         if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'hop_to_phone' }));
         return;
       }
 
-      // If sending Grokki to PC without a file, use the clean launching animation
+      // If sending Qiro to PC without a file, use the clean launching animation
       if (!activeFile) {
         playLaunch();
         creature.classList.remove('landing', 'portal-arrive', 'top-enter');
         creature.classList.add('launching');
         updateLocation('away');
-        subtitle.innerText = instruction ? 'Grokki hopped to your PC…' : 'Grokki is on your PC';
+        subtitle.innerText = instruction ? 'Qiro hopped to your PC…' : 'Qiro is on your PC';
         setTimeout(() => {
           hideGrokki();
           clearInputs();
@@ -4908,7 +4908,7 @@ void main() {
 
       // With file: pack into envelope and launch
       packFileAndLaunch((fileToSend) => {
-        subtitle.innerText = instruction || fileToSend ? 'Grokki hopped to your PC…' : 'Grokki is on your PC';
+        subtitle.innerText = instruction || fileToSend ? 'Qiro hopped to your PC…' : 'Qiro is on your PC';
         if (ws && ws.readyState === WebSocket.OPEN) {
           if (!instruction && !fileToSend) {
             ws.send(JSON.stringify({ type: 'hop_to_pc' }));
@@ -5098,7 +5098,7 @@ void main() {
       recognition.onstart = () => {
         isListening = true;
         if (micBtn) micBtn.classList.add('listening');
-        subtitle.innerText = 'Listening… speak to Grokki';
+        subtitle.innerText = 'Listening… speak to Qiro';
         playChirp();
       };
 
@@ -5176,10 +5176,10 @@ void main() {
       micBtn.addEventListener('click', () => {
         if (userRole !== 'owner') return;
 
-        // If Grokki is currently on PC or away, summon him to phone first!
+        // If Qiro is currently on PC or away, summon him to phone first!
         if (grokkiLocation !== 'phone') {
           playChirp();
-          subtitle.innerText = 'Summoning Grokki…';
+          subtitle.innerText = 'Summoning Qiro…';
           if (ws && ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({ type: 'hop_to_phone' }));
           }
@@ -5368,7 +5368,7 @@ void main() {
         if (shootSheetWrap) shootSheetWrap.classList.remove('open');
 
         packFileAndLaunch((fileToSend) => {
-          subtitle.innerText = 'Grokki hopped to ' + (found ? found.name : 'Sub-Device') + '…';
+          subtitle.innerText = 'Qiro hopped to ' + (found ? found.name : 'Sub-Device') + '…';
           ws.send(JSON.stringify({
             type: 'send_to_device',
             targetDeviceId: targetId,

@@ -3,7 +3,7 @@ const path = require('path');
 const { getDataDir } = require('./data_dir');
 
 /**
- * Grokki Skills Engine
+ * Qiro Skills Engine
  * Conforms to the Open Agent Skills (SKILL.md) standard pioneered by Claude Code & Antigravity.
  * Skills are modular, versioned markdown playbooks with YAML frontmatter.
  */
@@ -423,7 +423,7 @@ class SkillsManager {
         title: `${title} (Learned)`,
         description: `Auto-learned workflow for ${words.join(' ')}: ${cleanPrompt.slice(0, 110)}`,
         category: 'auto-learned',
-        author: 'Grokki Self-Learner',
+        author: 'Qiro Self-Learner',
         version: '1.0.0',
         instructions,
       });
@@ -552,7 +552,7 @@ class SkillsManager {
       const t = setTimeout(() => controller.abort(), 12000);
       try {
         const res = await fetchFn(url, {
-          headers: { 'User-Agent': 'Grokki-Studio-SkillsInstaller/1.0' },
+          headers: { 'User-Agent': 'Qiro-Studio-SkillsInstaller/1.0' },
           signal: controller.signal,
         });
         if (!res.ok) return null;

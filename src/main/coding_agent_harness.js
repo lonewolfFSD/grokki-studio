@@ -5,7 +5,7 @@ const { exec, spawn } = require('child_process');
 const workspaceContext = require('./workspace_context');
 
 /**
- * DeepSeek Harness - Inspired Coding Agent Engine for Grokki
+ * DeepSeek Harness - Inspired Coding Agent Engine for Qiro
  * Provides high-precision coding tools, sandbox boundaries, multi-turn tool loops,
  * and unified diff calculations.
  */
@@ -753,7 +753,7 @@ class CodingAgentHarness {
     if (/(?:rmdir\s+\/s\s+[a-z]:\\|format\s+[a-z]:|diskpart|del\s+\/f\s+\/s\s+\/q\s+[a-z]:\\)/i.test(command)) {
       return {
         success: false,
-        error: '⚠️ Command blocked by Grokki Harness sandbox: Destructive disk format or recursive root deletion is not allowed.',
+        error: '⚠️ Command blocked by Qiro Harness sandbox: Destructive disk format or recursive root deletion is not allowed.',
       };
     }
 

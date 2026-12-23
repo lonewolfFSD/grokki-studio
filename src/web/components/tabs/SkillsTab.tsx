@@ -51,7 +51,7 @@ export const SkillsTab: React.FC<SkillsTabProps> = ({
   const [editorMarkdown, setEditorMarkdown] = useState('');
   const [editorError, setEditorError] = useState<string | null>(null);
 
-  // Write with Grokki Modal State
+  // Write with Qiro Modal State
   const [isGrokkiModalOpen, setIsGrokkiModalOpen] = useState(false);
   const [grokkiPrompt, setGrokkiPrompt] = useState('');
   const [generateError, setGenerateError] = useState<string | null>(null);
@@ -142,7 +142,7 @@ export const SkillsTab: React.FC<SkillsTabProps> = ({
   const handleGenerateWithGrokki = () => {
     const trimmed = grokkiPrompt.trim();
     if (!trimmed) {
-      setGenerateError('Please describe the skill you want Grokki to create.');
+      setGenerateError('Please describe the skill you want Qiro to create.');
       return;
     }
 
@@ -288,7 +288,7 @@ ${skill.instructions}
               <div>
                 <h1 className="text-2xl font-bold tracking-tight text-gray-950 dark:text-white">Skills</h1>
                 <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">
-                  Modular execution playbooks and procedural instructions for Grokki Agent.
+                  Modular execution playbooks and procedural instructions for Qiro Agent.
                 </p>
               </div>
 
@@ -527,7 +527,7 @@ ${skill.instructions}
                 {editingSkillId ? `Edit Skill (/${editingSkillId})` : 'Add Custom Skill'}
               </h2>
               <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">
-                Define the YAML frontmatter (`name` and `description`) and markdown procedures for Grokki Agent.
+                Define the YAML frontmatter (`name` and `description`) and markdown procedures for Qiro Agent.
               </p>
             </div>
 
@@ -540,7 +540,7 @@ ${skill.instructions}
 
             {/* Editor Textarea Container */}
             <div className="relative flex flex-col gap-2">
-              {/* "Write with Grokki" Button: Visible ONLY when input is empty */}
+              {/* "Write with Qiro" Button: Visible ONLY when input is empty */}
               {!editorMarkdown.trim() && (
                 <button
                   type="button"
@@ -552,7 +552,7 @@ ${skill.instructions}
                   className="absolute top-3 right-3 z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-900/95 hover:bg-black dark:bg-zinc-800/90 dark:hover:bg-zinc-700 text-white dark:text-zinc-100 text-xs font-medium border border-gray-700/80 dark:border-zinc-700 shadow-sm transition-all cursor-pointer backdrop-blur-xs select-none"
                 >
                   <img src={grokkiIcon} alt="" className="w-3.5 h-3.5 object-contain" />
-                  <span>Write with Grokki</span>
+                  <span>Write with Qiro</span>
                 </button>
               )}
 
@@ -717,7 +717,7 @@ ${skill.instructions}
           </motion.div>
         )}
       </AnimatePresence>
-      {/* Write with Grokki Skill Generator Modal */}
+      {/* Write with Qiro Skill Generator Modal */}
       {isGrokkiModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 dark:bg-black/80 backdrop-blur-xs">
           <div className="w-full max-w-lg bg-white dark:bg-[#0c0d10] border border-gray-200 dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
@@ -729,10 +729,10 @@ ${skill.instructions}
                 </div>
                 <div>
                   <h3 className="text-sm font-semibold text-gray-950 dark:text-white">
-                    Write Skill with Grokki
+                    Write Skill with Qiro
                   </h3>
                   <p className="text-[11px] text-gray-500 dark:text-zinc-400">
-                    Describe what you want Grokki to do and generate a standard SKILL.md
+                    Describe what you want Qiro to do and generate a standard SKILL.md
                   </p>
                 </div>
               </div>

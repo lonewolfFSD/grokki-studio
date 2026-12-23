@@ -939,7 +939,7 @@ export const App: React.FC = () => {
     }
   }, [config.ollamaEndpoint]);
 
-  // Global Grokki Skill Writing State (persists across all tabs & does not auto-hide on finish)
+  // Global Qiro Skill Writing State (persists across all tabs & does not auto-hide on finish)
   const [skillWritingState, setSkillWritingState] = useState<SkillWritingState>({ status: 'idle' });
   const [pendingSkillMarkdown, setPendingSkillMarkdown] = useState<string | null>(null);
 
@@ -1308,7 +1308,7 @@ export const App: React.FC = () => {
     'Friend';
 
   const tabTitles: Record<TabId, string> = {
-    chat: appMode === 'agent' ? 'Grokki Agent' : 'Grokki Chat',
+    chat: appMode === 'agent' ? 'Qiro Agent' : 'Qiro Chat',
     schedules: 'Scheduled',
     images: 'Kinetix',
     office: 'Scribe',
@@ -1322,7 +1322,7 @@ export const App: React.FC = () => {
     google: 'Plugins',
     appearance: 'Appearance',
     settings: 'Studio Settings',
-    about: 'About Grokki Studio',
+    about: 'About Qiro Studio',
   };
 
   return (
@@ -1722,7 +1722,7 @@ export const App: React.FC = () => {
         onSave={handleSave}
       />
 
-      {/* Global Bottom-Right Toast for Grokki Skill Writing (appears on every tab & persists when done) */}
+      {/* Global Bottom-Right Toast for Qiro Skill Writing (appears on every tab & persists when done) */}
       <SkillWritingToast
         state={skillWritingState}
         onOpenInEditor={handleOpenSkillInEditor}

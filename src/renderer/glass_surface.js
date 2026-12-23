@@ -1,5 +1,5 @@
 /**
- * GlassSurface Effect for Grokki Dynamic Island
+ * GlassSurface Effect for Qiro Dynamic Island
  * Ported directly from React Bits GlassSurface
  * 
  * Exact parameters:

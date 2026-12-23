@@ -953,5 +953,61 @@
     "category": "fact",
     "mode": "chat",
     "created_at": 1798019031689
+  },
+  {
+    "id": "mem_1798032537191_1k46",
+    "memory": "User goes by the name Ajx",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798032537191
+  },
+  {
+    "id": "mem_1798032537192_45ey",
+    "memory": "User follows chess news and activity on Chess.com",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798032537192
+  },
+  {
+    "id": "mem_1798034735056_wv3e",
+    "memory": "User has a Cloudflare Workers account and deploys their projects there",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798034735056
+  },
+  {
+    "id": "mem_1798034735056_kclu",
+    "memory": "User runs a Discord bot Worker named faye-discord-bot deployed on Cloudflare Workers",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798034735056
+  },
+  {
+    "id": "mem_1798034735056_hvcv",
+    "memory": "User's Cloudflare account is under the email Zyphorstudio@gmail.com",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798034735056
+  },
+  {
+    "id": "mem_1798036420378_dd11",
+    "memory": "User uses a Windows PC that the assistant can control remotely (volume, brightness, screenshots, locking)",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798036420378
+  },
+  {
+    "id": "mem_1798036463457_tgnz",
+    "memory": "User is a university student whose attendance and marks are tracked in their university ERP",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798036463457
+  },
+  {
+    "id": "mem_1798036463457_hfxl",
+    "memory": "User uses a Windows machine as their primary desktop computer",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798036463457
   }
 ]

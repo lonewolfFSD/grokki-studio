@@ -70,9 +70,9 @@ class GoogleWorkspaceManager {
       path.resolve(__dirname, '../../google_credentials.json'),
       process.resourcesPath ? path.join(process.resourcesPath, 'data/google_credentials.json') : null,
       process.resourcesPath ? path.join(process.resourcesPath, 'google_credentials.json') : null,
-      'E:\\Grokki Studio\\data\\google_credentials.json',
+      'E:\\Qiro Studio\\data\\google_credentials.json',
       process.env.APPDATA ? path.join(process.env.APPDATA, 'grokki-studio', 'google_credentials.json') : null,
-      process.env.APPDATA ? path.join(process.env.APPDATA, 'Grokki Studio', 'google_credentials.json') : null,
+      process.env.APPDATA ? path.join(process.env.APPDATA, 'Qiro Studio', 'google_credentials.json') : null,
     ].filter(Boolean);
 
     for (const p of candidatePaths) {
@@ -310,8 +310,8 @@ class GoogleWorkspaceManager {
                 serviceName: 'Google Workspace',
                 serviceType: 'google',
                 status: 'success',
-                title: 'Google Connected to Grokki!',
-                description: 'Grokki now has autonomous access to your Gmail, Calendar, Drive, Sheets, Docs, and Tasks.',
+                title: 'Google Connected to Qiro!',
+                description: 'Qiro now has autonomous access to your Gmail, Calendar, Drive, Sheets, Docs, and Tasks.',
                 userIdentifier,
               });
 
@@ -320,7 +320,7 @@ class GoogleWorkspaceManager {
 
               if (Notification.isSupported()) {
                 new Notification({
-                  title: 'Grokki Connected',
+                  title: 'Qiro Connected',
                   body: 'Google Workspace access enabled for Gmail, Calendar, Drive & Docs!',
                 }).show();
               }
@@ -372,7 +372,7 @@ class GoogleWorkspaceManager {
         // Resolve immediately so UI is not blocked
         resolve({
           success: true,
-          message: 'Google Sign-In opened in your browser! Please select your account and grant permissions to connect Grokki.',
+          message: 'Google Sign-In opened in your browser! Please select your account and grant permissions to connect Qiro.',
         });
       });
 
@@ -1334,7 +1334,7 @@ class GoogleWorkspaceManager {
         md += `3. **Block 3 (15m)**: Organize study notes and wind down.\n`;
       }
     } else if (exams.length > 0) {
-      md += `1. **Block 1 (45m)**: Deep revision for **${exams[0].title}** (say "create exam cheat sheet" to Grokki).\n`;
+      md += `1. **Block 1 (45m)**: Deep revision for **${exams[0].title}** (say "create exam cheat sheet" to Qiro).\n`;
       md += `2. **Block 2 (35m)**: Practice probable exam questions.\n`;
       md += `3. **Block 3 (15m)**: Review flashcards.\n`;
     } else if (thisWeekAssignments.length > 0) {

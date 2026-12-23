@@ -97,7 +97,7 @@ import GlideSelect, { GlideSelectOption } from './GlideSelect';
 import { GrainientCustomizerModal } from '../GrainientCustomizerModal';
 
 const GRADIENT_EFFECT_OPTIONS: GlideSelectOption[] = [
-  { value: 'grokki-threads', label: 'Grokki Threads', tag: 'Threads' },
+  { value: 'grokki-threads', label: 'Qiro Threads', tag: 'Threads' },
   { value: 'grainient', label: 'Grainient', tag: 'Fluid' },
 ];
 
@@ -314,7 +314,7 @@ const CustomActionSelect: React.FC<CustomActionSelectProps> = ({
 };
 
 const PRESET_APP_OPTIONS: CustomDropdownOption[] = [
-  { id: 'grokki', name: 'Grokki Island', icon: <img src={grokkiLogo} alt="" className="w-4 h-4 rounded-sm object-contain shrink-0" />, hint: 'Island' },
+  { id: 'grokki', name: 'Qiro Island', icon: <img src={grokkiLogo} alt="" className="w-4 h-4 rounded-sm object-contain shrink-0" />, hint: 'Island' },
   { id: 'whatsapp', name: 'WhatsApp', icon: <FaWhatsapp className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 shrink-0" />, hint: 'Chat' },
   { id: 'chrome', name: 'Google Chrome', icon: <FaChrome className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 shrink-0" />, hint: 'Browser' },
   { id: 'msedge', name: 'Microsoft Edge', icon: <FaEdge className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 shrink-0" />, hint: 'Browser' },
@@ -340,7 +340,7 @@ const OS_SETTINGS_OPTIONS: CustomDropdownOption[] = [
   { id: 'open_settings', name: 'Open Windows Settings', icon: <FaGear className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 shrink-0" />, hint: 'ms-settings:' },
   { id: 'empty_recycle_bin', name: 'Empty Recycle Bin', icon: <FaTrashCan className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 shrink-0" />, hint: 'Clean Trash' },
   { id: 'sleep_pc', name: 'Sleep Computer', icon: <FaPowerOff className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 shrink-0" />, hint: 'Low Power' },
-  { id: 'open_island', name: 'Summon Grokki Island', icon: <img src={grokkiLogo} alt="" className="w-4 h-4 rounded-sm object-contain shrink-0" />, hint: 'Top Island' },
+  { id: 'open_island', name: 'Summon Qiro Island', icon: <img src={grokkiLogo} alt="" className="w-4 h-4 rounded-sm object-contain shrink-0" />, hint: 'Top Island' },
   { id: 'toggle_recording', name: 'Start/Stop Recording', icon: <FaCircleDot className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 shrink-0" />, hint: 'Game Bar' },
   { id: 'stop_air_cursor', name: 'Turn Off Air Cursor', icon: <FaHand className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300 shrink-0" />, hint: 'Stop Tracking' },
 ];
@@ -500,7 +500,7 @@ export const StudioSettingsTab = React.memo<StudioSettingsTabProps>(({
   }, []);
 
   const defaultGestures: LeftHandGestureItem[] = [
-    { id: 'left-finger-1', fingers: 1, type: 'app', target: config.spatialLeftHand1FingerApp || 'grokki', label: 'Grokki Island', enabled: true },
+    { id: 'left-finger-1', fingers: 1, type: 'app', target: config.spatialLeftHand1FingerApp || 'grokki', label: 'Qiro Island', enabled: true },
     { id: 'left-finger-2', fingers: 2, type: 'app', target: config.spatialLeftHand2FingersApp || 'whatsapp', label: 'WhatsApp', enabled: true },
   ];
 
@@ -671,7 +671,7 @@ export const StudioSettingsTab = React.memo<StudioSettingsTabProps>(({
     if (window.jarvisAPI?.openConfigFolder) {
       const res = await window.jarvisAPI.openConfigFolder();
       if (res?.success) {
-        showToast('Opened Grokki data folder in Explorer');
+        showToast('Opened Qiro data folder in Explorer');
       }
     } else {
       showToast('Config folder: %APPDATA%/grokki');
@@ -845,7 +845,7 @@ export const StudioSettingsTab = React.memo<StudioSettingsTabProps>(({
                         handleUpdateFingerItem(item.id, {
                           type: 'app',
                           target: 'grokki',
-                          label: 'Grokki Island',
+                          label: 'Qiro Island',
                         });
                       }
                     }}
@@ -1092,7 +1092,7 @@ export const StudioSettingsTab = React.memo<StudioSettingsTabProps>(({
               Launch Window Mode
             </h3>
             <p className="text-[11px] text-gray-500 dark:text-gray-400">
-              Choose the default window state when Grokki Studio opens.
+              Choose the default window state when Qiro Studio opens.
             </p>
           </div>
         </div>
@@ -1177,7 +1177,7 @@ export const StudioSettingsTab = React.memo<StudioSettingsTabProps>(({
                 Always on Top
               </strong>
               <span className="text-[10.5px] text-gray-500 dark:text-gray-400">
-                Keep Grokki Studio pinned above other active windows while working.
+                Keep Qiro Studio pinned above other active windows while working.
               </span>
             </div>
           </div>
@@ -1274,7 +1274,7 @@ export const StudioSettingsTab = React.memo<StudioSettingsTabProps>(({
               )}
             </div>
             <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5 leading-snug">
-              Completely exits Grokki Studio and shuts down background services.
+              Completely exits Qiro Studio and shuts down background services.
             </p>
           </div>
         </div>
@@ -1289,7 +1289,7 @@ export const StudioSettingsTab = React.memo<StudioSettingsTabProps>(({
               Windows Startup & Launcher Behavior
             </h3>
             <p className="text-[11px] text-gray-500 dark:text-gray-400">
-              Customize how Grokki initializes on computer start and app launch.
+              Customize how Qiro initializes on computer start and app launch.
             </p>
           </div>
         </div>
@@ -1302,7 +1302,7 @@ export const StudioSettingsTab = React.memo<StudioSettingsTabProps>(({
                 Launch on Windows Startup
               </strong>
               <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                Automatically start Grokki in the background when logging into Windows.
+                Automatically start Qiro in the background when logging into Windows.
               </span>
             </div>
             <button
@@ -1327,7 +1327,7 @@ export const StudioSettingsTab = React.memo<StudioSettingsTabProps>(({
                 Auto-Open Studio Window on Startup
               </strong>
               <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                Open the full Grokki Studio window on Windows login instead of remaining in tray.
+                Open the full Qiro Studio window on Windows login instead of remaining in tray.
               </span>
             </div>
             <button
@@ -1370,14 +1370,14 @@ export const StudioSettingsTab = React.memo<StudioSettingsTabProps>(({
             </button>
           </div>
 
-          {/* Grokki Island on Boot */}
+          {/* Qiro Island on Boot */}
           <div className="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-[#1e2029]/60">
             <div>
               <strong className="block text-xs font-bold text-gray-900 dark:text-gray-100">
-                Show Grokki Island on Launch
+                Show Qiro Island on Launch
               </strong>
               <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                Display the floating Grokki Island immediately on launch (if disabled, only summons via Alt+Q or "Hey Grokki").
+                Display the floating Qiro Island immediately on launch (if disabled, only summons via Alt+Q or "Hey Qiro").
               </span>
             </div>
             <button
@@ -1402,7 +1402,7 @@ export const StudioSettingsTab = React.memo<StudioSettingsTabProps>(({
                 Hands-Free Voice Activation (Wake Word)
               </strong>
               <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                Summon Grokki Island by speaking "Hey Grokki" in the background without touching the keyboard.
+                Summon Qiro Island by speaking "Hey Qiro" in the background without touching the keyboard.
               </span>
             </div>
             <button
@@ -1428,15 +1428,15 @@ export const StudioSettingsTab = React.memo<StudioSettingsTabProps>(({
                   Custom Wake Phrase
                 </strong>
                 <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                  The phrase you speak to activate Grokki (default: Hey Grokki).
+                  The phrase you speak to activate Qiro (default: Hey Qiro).
                 </span>
               </div>
               <input
                 type="text"
-                value={config.wakeWord || 'Hey Grokki'}
+                value={config.wakeWord || 'Hey Qiro'}
                 onChange={(e) => onChangeConfig({ wakeWord: e.target.value })}
                 className="w-36 px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 dark:border-[#252836] bg-gray-50 dark:bg-[#161822] text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-black dark:focus:ring-white"
-                placeholder="Hey Grokki"
+                placeholder="Hey Qiro"
               />
             </div>
           )}
@@ -1446,7 +1446,7 @@ export const StudioSettingsTab = React.memo<StudioSettingsTabProps>(({
       </>
       )}
 
-      {/* Grokki Experimentals Section */}
+      {/* Qiro Experimentals Section */}
       {showExperimental && (
       <div>
         <div className="bg-white dark:bg-[#0f0f13] border border-[#e4e4eb] dark:border-[#1f1f22] rounded-xl p-5 shadow-xs flex flex-col gap-4">
@@ -1454,7 +1454,7 @@ export const StudioSettingsTab = React.memo<StudioSettingsTabProps>(({
             <div className="flex items-center gap-3">
               <div>
                 <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 tracking-tight">
-                  Grokki Experimentals
+                  Qiro Experimentals
                 </h3>
                 <p className="text-[11px] text-gray-500 dark:text-gray-400">
                   Experimental prototyping features.
@@ -1506,7 +1506,7 @@ export const StudioSettingsTab = React.memo<StudioSettingsTabProps>(({
                 Word-by-Word Fade-in Animation
               </strong>
               <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                Animate Grokki's responses word-by-word with smooth opacity streaming.
+                Animate Qiro's responses word-by-word with smooth opacity streaming.
               </span>
             </div>
             <button
@@ -1557,7 +1557,7 @@ export const StudioSettingsTab = React.memo<StudioSettingsTabProps>(({
                   Gradient Style Effect
                 </strong>
                 <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                  Select between Grokki Threads wave and Grainient fluid shader.
+                  Select between Qiro Threads wave and Grainient fluid shader.
                 </span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -1718,7 +1718,7 @@ export const StudioSettingsTab = React.memo<StudioSettingsTabProps>(({
                 </h3>
               </div>
               <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                Share your geographic location with Grokki for accurate local weather forecasts, restaurant recommendations, directions, and time zone calculations.
+                Share your geographic location with Qiro for accurate local weather forecasts, restaurant recommendations, directions, and time zone calculations.
               </p>
             </div>
           </div>

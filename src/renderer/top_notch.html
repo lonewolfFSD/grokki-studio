@@ -1063,7 +1063,7 @@
       color: var(--text-main);
     }
 
-    /* Expanded Reply & Grokki AI Drawer inside Mini Island */
+    /* Expanded Reply & Qiro AI Drawer inside Mini Island */
     .island-notif-reply-drawer {
       display: none;
       flex-direction: column;
@@ -2787,7 +2787,7 @@
               </div>
             </div>
             <div class="island-notif-actions">
-              <button type="button" class="island-notif-reply-pill" id="islandNotifReplyBtn" title="Reply or ask Grokki to reply">
+              <button type="button" class="island-notif-reply-pill" id="islandNotifReplyBtn" title="Reply or ask Qiro to reply">
                 <i class="fa-solid fa-reply" style="font-size: 8.5px;"></i>
                 <span>Reply</span>
               </button>
@@ -2797,12 +2797,12 @@
             </div>
           </div>
 
-          <!-- Expanded Grokki Smart Reply Drawer (Revealed on Hover or Clicking Reply) -->
+          <!-- Expanded Qiro Smart Reply Drawer (Revealed on Hover or Clicking Reply) -->
           <div class="island-notif-reply-drawer" id="islandNotifReplyDrawer">
             <div class="island-notif-chips-row" id="islandNotifChipsRow">
               <button type="button" class="island-notif-chip ai-primary" id="islandNotifAutoAiBtn">
                 <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 8.5px;"></i>
-                <span>Grokki Auto-Reply</span>
+                <span>Qiro Auto-Reply</span>
               </button>
             </div>
             <div class="island-notif-input-row">
@@ -2810,7 +2810,7 @@
                 type="text"
                 id="islandNotifInput"
                 class="island-notif-input"
-                placeholder="Type reply or tell Grokki what to say..."
+                placeholder="Type reply or tell Qiro what to say..."
                 autocomplete="off"
                 spellcheck="false"
               />
@@ -2818,7 +2818,7 @@
                 type="button"
                 class="island-notif-icon-btn"
                 id="islandNotifAiBtn"
-                title="Have Grokki write & send reply from your instruction"
+                title="Have Qiro write & send reply from your instruction"
               >
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
               </button>
@@ -3547,11 +3547,11 @@
 
       if (!isWhatsApp) return;
 
-      // 1. Primary Grokki Auto-Reply Chip
+      // 1. Primary Qiro Auto-Reply Chip
       const aiBtn = document.createElement('button');
       aiBtn.type = 'button';
       aiBtn.className = 'island-notif-chip ai-primary';
-      aiBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles" style="font-size:8.5px;"></i><span>Grokki Auto-Reply</span>';
+      aiBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles" style="font-size:8.5px;"></i><span>Qiro Auto-Reply</span>';
       aiBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         handleSendNotifReply('', true);
@@ -3646,7 +3646,7 @@
       if (snippetEl) {
         snippetEl.style.color = 'var(--cream)';
         snippetEl.textContent = forceAi || /^(tell|say|reply|ask)\b/i.test(instruction)
-          ? '• Grokki is crafting reply...'
+          ? '• Qiro is crafting reply...'
           : '• Sending...';
       }
 
@@ -5606,7 +5606,7 @@
     // Unified Skewed Parallelogram Theme Carousel (Full-Color Grainy Squares + Direct Apply)
     const THEMES_CATALOG = [
       { id: 'none', name: 'None (Default)', accent: '#71717a', deep: '#27272a' },
-      { id: 'grokki-blue', name: 'Grokki Blue', accent: '#5b9bf8', deep: '#2563eb' },
+      { id: 'grokki-blue', name: 'Qiro Blue', accent: '#5b9bf8', deep: '#2563eb' },
       { id: 'cream', name: 'Cream', accent: '#efeac6', deep: '#cbbd82' },
       { id: 'jungle', name: 'Jungle', accent: '#34d399', deep: '#059669' },
       { id: 'sakura', name: 'Sakura', accent: '#f472b6', deep: '#db2777' },

@@ -116,18 +116,18 @@ export const AboutTab = React.memo<AboutTabProps>(({ systemInfo, hotkey }) => {
           <div className="flex items-center -mt-2 gap-4">
             <img
               src={grokkiLogo}
-              alt="Grokki Studio"
+              alt="Qiro Studio"
               className="w-14 h-14 mt-2 rounded-2xl object-contain flex-shrink-0"
             />
             <div>
               <img
                 src={grokkiWordmarkDark}
-                alt="Grokki Studio"
+                alt="Qiro Studio"
                 className="hidden dark:block h-14 -mb-4 w-auto object-contain select-none"
               />
               <img
                 src={grokkiWordmarkLight}
-                alt="Grokki Studio"
+                alt="Qiro Studio"
                 className="block dark:hidden h-14 -mb-4 w-auto object-contain select-none"
               />
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
@@ -203,7 +203,7 @@ export const AboutTab = React.memo<AboutTabProps>(({ systemInfo, hotkey }) => {
             </div>
           </a>
           <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-            Grokki Studio is built and maintained by an independent developer. If it saves you time,
+            Qiro Studio is built and maintained by an independent developer. If it saves you time,
             a star or a coffee goes a long way.
           </p>
         </div>

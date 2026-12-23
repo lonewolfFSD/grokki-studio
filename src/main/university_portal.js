@@ -1,5 +1,5 @@
 /**
- * Grokki Universal University & College ERP Portal Engine
+ * Qiro Universal University & College ERP Portal Engine
  * 
  * Securely accesses university and college ERPs, student portals, and LMS platforms
  * (e.g. ADBU ERP, TCS iON, CollPoll, ERPAL, Moodle, Blackboard, Canvas, custom college portals).
@@ -24,7 +24,7 @@ const PRIVACY_STATEMENT = `🔒 **Privacy & Data Security Guarantee**:
 Your login credentials, portal access tokens, and academic records are processed **100% locally on your computer** in your private session. Your data is strictly confidential and is **never shared, logged, or uploaded** to any external server.`;
 
 const RESTRICTION_DISCLAIMER = `⚠️ **Important Notice on University Portal Restrictions**:
-Some colleges and universities protect their portals with strict anti-bot systems, Cloudflare challenge pages, dynamic CAPTCHAs, or campus intranet IP-restrictions that restrict automated crawling and fetching, which may lead to failed results. If your institution blocks automated fetching, you can simply copy and paste your portal text or upload a screenshot, and Grokki will compile your complete academic report instantly!`;
+Some colleges and universities protect their portals with strict anti-bot systems, Cloudflare challenge pages, dynamic CAPTCHAs, or campus intranet IP-restrictions that restrict automated crawling and fetching, which may lead to failed results. If your institution blocks automated fetching, you can simply copy and paste your portal text or upload a screenshot, and Qiro will compile your complete academic report instantly!`;
 
 function loadPortalConfig() {
   try {
@@ -244,7 +244,7 @@ async function fetchFromAdbuPortal(username, password) {
     success: false,
     invalidAuth: true,
     portalUrl: 'https://erp.dbuniversity.ac.in/adbu_erp_new/',
-    message: `❌ **Authentication Failed on ADBU Portal**\n\nAssam Don Bosco University (ADBU) ERP rejected the login for Student ID **\`${cleanUser}\`**.\n\n**Possible reasons**:\n1. **Password Mismatch**: ADBU passwords are case-sensitive. Please ensure caps-lock is off and verify your password.\n2. **Student ID Format**: Verify your student enrollment ID (e.g. \`DC2025BCA0020\`).\n\n💡 **Instant Offline Alternative**: Log in to ADBU ERP in your browser, copy your attendance table or take a screenshot, and paste or drop it right here. Grokki will generate your complete report immediately!`,
+    message: `❌ **Authentication Failed on ADBU Portal**\n\nAssam Don Bosco University (ADBU) ERP rejected the login for Student ID **\`${cleanUser}\`**.\n\n**Possible reasons**:\n1. **Password Mismatch**: ADBU passwords are case-sensitive. Please ensure caps-lock is off and verify your password.\n2. **Student ID Format**: Verify your student enrollment ID (e.g. \`DC2025BCA0020\`).\n\n💡 **Instant Offline Alternative**: Log in to ADBU ERP in your browser, copy your attendance table or take a screenshot, and paste or drop it right here. Qiro will generate your complete report immediately!`,
   };
 }
 
@@ -417,7 +417,7 @@ ${RESTRICTION_DISCLAIMER}
 💡 **What you can do right now**:
 1. Log in to your portal in your regular browser.
 2. Copy the attendance table or take a screenshot of your portal.
-3. Paste or drag it into this chat — Grokki will instantly compile your complete report!`;
+3. Paste or drag it into this chat — Qiro will instantly compile your complete report!`;
   }
 
   let totalAttended = 0;

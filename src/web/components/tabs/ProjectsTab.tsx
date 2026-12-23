@@ -122,7 +122,7 @@ export const ProjectsTab: React.FC = () => {
               )}
             </div>
             <p className="text-[12px] font-mono text-gray-500 dark:text-zinc-400 truncate mt-0.5 mb-0">
-              {activeRoot || 'Select a project folder for Grokki Agent'}
+              {activeRoot || 'Select a project folder for Qiro Agent'}
             </p>
           </div>
         </div>

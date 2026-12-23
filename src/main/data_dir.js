@@ -33,7 +33,47 @@ function getDataDir() {
 }
 
 function syncPackagedUserData(targetDir) {
+  const markerPath = path.join(targetDir, '.migrated_from_grokki');
+  const appDataDir = (() => {
+    try { return app.getPath('appData'); } catch (_) { return null; }
+  })();
+
+  // 1. Auto-migrate legacy Qiro Studio userData folders into Qiro Studio userData (one-time, non-destructive)
+  if (appDataDir && !fs.existsSync(markerPath)) {
+    const legacyUserDataDirs = [
+      path.join(appDataDir, 'Grokki Studio'),
+      path.join(appDataDir, 'grokki-studio'),
+    ].filter((p) => path.resolve(p) !== path.resolve(targetDir));
+
+    let migratedAny = false;
+    for (const legacyDir of legacyUserDataDirs) {
+      if (!fs.existsSync(legacyDir)) continue;
+      try {
+        const entries = fs.readdirSync(legacyDir);
+        for (const entry of entries) {
+          // Skip Electron Chromium cache/lock dirs that belong to the runtime
+          if (/^(Cache|Code Cache|GPUCache|DawnCache|DawnGraphiteCache|DawnWebGPUCache|Crashpad|Session Storage|blob_storage|Dictionaries|SingletonLock|SingletonCookie|SingletonSocket|lockfile)$/i.test(entry)) {
+            continue;
+          }
+          const srcItem = path.join(legacyDir, entry);
+          const tgtItem = path.join(targetDir, entry);
+          if (fs.existsSync(tgtItem)) continue;
+          try {
+            fs.cpSync(srcItem, tgtItem, { recursive: true, force: false, errorOnExist: false });
+            migratedAny = true;
+          } catch (_) {}
+        }
+      } catch (_) {}
+    }
+
+    try {
+      fs.writeFileSync(markerPath, JSON.stringify({ migratedAt: new Date().toISOString(), migratedAny }), 'utf8');
+    } catch (_) {}
+  }
+
+  // 2. Seed bundled/workspace defaults if missing
   const sourceCandidates = [
+    'E:\\Qiro Studio\\data',
     'E:\\Grokki Studio\\data',
     path.resolve(__dirname, '../../data'),
     process.resourcesPath ? path.join(process.resourcesPath, 'data') : null,
