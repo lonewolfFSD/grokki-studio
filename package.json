@@ -10,7 +10,7 @@
     "test:desktop": "electron scripts/test_agent_desktop.js",
     "pack": "npm run build && electron-builder --dir",
     "dist": "npm run build && electron-builder --win nsis",
-    "release": "npm run build && electron-builder --win nsis --publish always",
+    "release": "node scripts/release.js",
     "dist:appx": "npm run build && electron-builder --win appx"
   },
   "publish": {
