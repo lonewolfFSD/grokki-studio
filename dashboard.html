@@ -32,10 +32,10 @@
       <style>
         @keyframes grokkiFadePulse {
           0%, 100% {
-            opacity: 0.03;
+            opacity: 0.04;
           }
           50% {
-            opacity: 0.12;
+            opacity: 0.14;
           }
         }
         .launch-pulse-logo {
@@ -47,7 +47,25 @@
           user-select: none;
           -webkit-user-drag: none;
         }
+        html.light #app-launch-loader {
+          background-color: #f3f4f8 !important;
+        }
+        html.light .launch-pulse-logo {
+          filter: brightness(0);
+        }
       </style>
+      <script>
+        (function() {
+          try {
+            var t = localStorage.getItem('grokki_theme');
+            if (t === 'light') {
+              document.documentElement.classList.remove('dark');
+              document.documentElement.classList.add('light');
+              document.body.style.backgroundColor = '#f3f4f8';
+            }
+          } catch (e) {}
+        })();
+      </script>
       <img src="./assets/grokki_logo.png" onerror="this.onerror=null; this.src='/assets/grokki_logo.png';" class="launch-pulse-logo" alt="Grokki" />
     </div>
     <script>

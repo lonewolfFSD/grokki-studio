@@ -12,9 +12,9 @@ const REPO_URL = `https://github.com/${REPO}`;
 const DEVELOPER = 'lonewolfFSD';
 const BMC_URL = 'https://buymeacoffee.com/itzajx';
 
-const APP_VERSION = '1.52.324';
-const RELEASE = '2026.10';
-const BUILD = '2026.10.16';
+const APP_VERSION = '1.54.0';
+const RELEASE = '2026.12';
+const BUILD = '2026.12.23';
 
 const STARS_CACHE_KEY = 'grokki_about_stars';
 const CONTRIBUTORS_CACHE_KEY = 'grokki_about_contributors';

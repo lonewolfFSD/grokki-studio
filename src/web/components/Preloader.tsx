@@ -8,11 +8,14 @@ import {
 } from 'motion/react';
 import grokkiLogo from '../assets/grokki_logo.png';
 import grokkiWordmark from '../assets/grokki_wordmark.png';
+import grokkiWordmarkLight from '../assets/grokki_wordmark_light.png';
 import grokkiVoice from '../assets/grokki-intro.webm';
 
 interface PreloaderProps {
   onComplete: () => void;
   onReveal?: () => void;
+  /** Active interface theme ('dark' | 'light'). */
+  theme?: 'dark' | 'light';
   /** Minimum time (ms) the intro stays up, even if everything is already loaded. */
   duration?: number;
   /** Safety cap (ms): reveal anyway if some asset never finishes. */
@@ -22,7 +25,8 @@ interface PreloaderProps {
 }
 
 const LOGO = grokkiLogo;
-const WORDMARK = grokkiWordmark;
+const WORDMARK_DARK = grokkiWordmark;
+const WORDMARK_LIGHT = grokkiWordmarkLight;
 const GROKKI_VOICE = grokkiVoice;
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -218,10 +222,17 @@ const playWhooshSound = (ctx: AudioContext) => {
 export const Preloader: React.FC<PreloaderProps> = ({
   onComplete,
   onReveal,
+  theme,
   duration = 2800,
   maxWait = 8000,
   assets = [],
 }) => {
+  const isDark = theme
+    ? theme === 'dark'
+    : typeof document !== 'undefined' &&
+      (document.documentElement.classList.contains('dark') ||
+        document.body.classList.contains('dark'));
+  const activeWordmark = isDark ? WORDMARK_DARK : WORDMARK_LIGHT;
   const reduce = !!useReducedMotion();
   const [exiting, setExiting] = useState(false);
   const exitedRef = useRef(false);
@@ -407,7 +418,8 @@ export const Preloader: React.FC<PreloaderProps> = ({
       whenWindowLoaded(),
       fontsReady(),
       preloadImage(LOGO),
-      preloadImage(WORDMARK),
+      preloadImage(WORDMARK_DARK),
+      preloadImage(WORDMARK_LIGHT),
       preloadAudio(GROKKI_VOICE),
       ...assets.map(preloadImage),
     ])
@@ -451,7 +463,9 @@ export const Preloader: React.FC<PreloaderProps> = ({
           ? { opacity: fade }
           : { WebkitMaskImage: mask, maskImage: mask }
       }
-      className="fixed inset-0 z-[9999] flex select-none items-center justify-center bg-[#07080b]"
+      className={`fixed inset-0 z-[9999] flex select-none items-center justify-center transition-colors duration-200 ${
+        isDark ? 'bg-[#07080b]' : 'bg-[#f3f4f8]'
+      }`}
       onClick={unlockAndPlay}
     >
       {/* Logo + wordmark */}
@@ -488,7 +502,7 @@ export const Preloader: React.FC<PreloaderProps> = ({
           className="overflow-hidden"
         >
           <img
-            src={WORDMARK}
+            src={activeWordmark}
             alt="Grokki Studio"
             draggable={false}
             className="block h-16 md:h-24 w-auto max-w-none object-contain"

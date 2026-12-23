@@ -178,10 +178,16 @@ class TaskScheduler {
     const startedAt = Date.now();
     try {
       const result = await this.executor(job);
-      const reply = String(result?.reply || result?.message || 'Completed.').trim();
+      const rawReply = String(result?.reply || result?.message || 'Completed.').trim();
+      // Strip <think>...</think> reasoning blocks (and any unclosed trailing <think>) before saving/notifying
+      const strippedReply = rawReply
+        .replace(/<think>[\s\S]*?<\/think>/gi, '')
+        .replace(/<think>[\s\S]*$/gi, '')
+        .trim();
+      const reply = strippedReply || 'Completed (no final output was returned).';
       job.lastRunAt = startedAt;
       job.lastStatus = result?.success === false ? 'failed' : 'completed';
-      job.lastResult = reply.slice(0, 1200);
+      job.lastResult = reply.slice(0, 4000);
       if (job.runOnceAt) {
         job.enabled = false;
         job.nextRunAt = null;

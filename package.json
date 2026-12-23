@@ -1,6 +1,6 @@
 {
   "name": "grokki-studio",
-  "version": "1.52.331",
+  "version": "1.54.0",
   "description": "Grokki Studio & Island - Autonomous AI Assistant for Windows",
   "main": "src/main/main.js",
   "scripts": {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { marked } from 'marked';
 import {
   CalendarCheck2,
   Clock,
@@ -487,11 +488,29 @@ export const ScheduledTasksTab: React.FC<ScheduledTasksTabProps> = ({ activeWork
                     </div>
                   </div>
 
-                  {isExpanded && job.lastResult && (
-                    <div className="mt-1 pt-2 border-t border-gray-100 dark:border-white/[0.06] text-xs text-gray-600 dark:text-gray-300 whitespace-pre-wrap break-words max-h-48 overflow-y-auto">
-                      {job.lastResult}
-                    </div>
-                  )}
+                  {isExpanded && job.lastResult && (() => {
+                    const cleaned = String(job.lastResult)
+                      .replace(/<think>[\s\S]*?<\/think>/gi, '')
+                      .replace(/<think>[\s\S]*$/gi, '')
+                      .trim();
+                    const html = cleaned
+                      ? (marked.parse(cleaned, { async: false, breaks: true }) as string)
+                      : '';
+                    return (
+                      <div className="mt-1 pt-2.5 border-t border-gray-100 dark:border-white/[0.06] text-xs text-gray-700 dark:text-gray-300 leading-relaxed max-h-60 overflow-y-auto no-scrollbar">
+                        {html ? (
+                          <div
+                            className="prose prose-xs dark:prose-invert max-w-none [&_p]:my-1 [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0.5 [&_strong]:text-gray-900 dark:[&_strong]:text-white"
+                            dangerouslySetInnerHTML={{ __html: html }}
+                          />
+                        ) : (
+                          <span className="italic text-gray-400 dark:text-gray-500">
+                            No final response captured — run this task again.
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })}

@@ -429,6 +429,9 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const isDark = config.dashboardTheme === 'dark';
+    try {
+      localStorage.setItem('grokki_theme', isDark ? 'dark' : 'light');
+    } catch {}
     document.documentElement.removeAttribute('data-theme');
     document.body.removeAttribute('data-theme');
     document.documentElement.classList.toggle('dark', isDark);
@@ -598,6 +601,9 @@ export const App: React.FC = () => {
           setShowPreloader(false);
         }
         const isDark = merged.dashboardTheme === 'dark';
+        try {
+          localStorage.setItem('grokki_theme', isDark ? 'dark' : 'light');
+        } catch {}
         document.documentElement.removeAttribute('data-theme');
         document.body.removeAttribute('data-theme');
         document.documentElement.classList.toggle('dark', isDark);
@@ -1314,7 +1320,12 @@ export const App: React.FC = () => {
 
   return (
     <>
-      {showPreloader && <Preloader onComplete={() => setShowPreloader(false)} />}
+      {showPreloader && (
+        <Preloader
+          theme={theme}
+          onComplete={() => setShowPreloader(false)}
+        />
+      )}
       {!showPreloader && !!config.smoothCursorEnabled && <SmoothCursor />}
       <GlowCursor
         color="#5f8bff"

@@ -107,10 +107,15 @@ async function callOpenAICompatible({
     if (apiKey) headers['Helicone-Auth'] = `Bearer ${apiKey.trim()}`;
   }
 
+  const isLocalEndpoint = Boolean(
+    endpoint && (endpoint.includes('127.0.0.1') || endpoint.includes('localhost') || endpoint.includes('[::1]'))
+  );
+
   const payload = {
     model: model || 'openai/gpt-oss-120b',
     messages,
-    temperature,
+    // Small local reasoning models easily loop at greedy temperatures (<= 0.25)
+    temperature: isLocalEndpoint && temperature <= 0.25 ? 0.6 : temperature,
     max_tokens,
   };
 
@@ -123,13 +128,21 @@ async function callOpenAICompatible({
     payload.tool_choice = 'auto';
   }
 
-  // If connecting to local Ollama, pass optimized hardware options to cut VRAM and eliminate memory thrashing
-  if (endpoint && (endpoint.includes('127.0.0.1') || endpoint.includes('localhost') || endpoint.includes('11434'))) {
+  // Anti-repetition penalties & hardware tuning for local llama.cpp / Ollama servers
+  if (isLocalEndpoint) {
+    payload.repeat_penalty = 1.12;
+    payload.repeat_last_n = 128;
+    payload.presence_penalty = 0.2;
+    payload.frequency_penalty = 0.15;
     payload.options = {
       num_ctx: 8192,
       num_predict: max_tokens || 2048,
       num_thread: Math.max(1, Math.min(8, Math.floor((os.cpus()?.length || 4) / 2) || 4)),
       use_mmap: true,
+      repeat_penalty: 1.12,
+      repeat_last_n: 128,
+      presence_penalty: 0.2,
+      frequency_penalty: 0.15,
     };
   }
 
@@ -183,7 +196,24 @@ async function callOpenAICompatible({
       const toolCallsMap = new Map();
       let streamModel = payload.model;
 
-      while (true) {
+      // Detect degenerate consecutive repetition loops (exact 25-180 char phrase repeated 4+ times back-to-back)
+      const trimTrailingRepetitionLoop = (text) => {
+        if (!text || text.length < 110) return { looped: false, text };
+        const tail = text.slice(-900);
+        const match = tail.match(/(.{25,180}?)\s*\1\s*\1\s*\1\s*$/s);
+        if (match) {
+          const phrase = match[1];
+          let trimmed = text;
+          const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const collapseRe = new RegExp(`(?:${escaped}\\s*){4,}$`, 's');
+          trimmed = trimmed.replace(collapseRe, phrase.trim());
+          return { looped: true, text: trimmed };
+        }
+        return { looped: false, text };
+      };
+
+      let loopAborted = false;
+      while (!loopAborted) {
         const { done, value } = await reader.read();
         if (done) break;
         sseBuffer += decoder.decode(value, { stream: true });
@@ -222,12 +252,94 @@ async function callOpenAICompatible({
                 toolCallsMap.set(idx, existing);
               }
             }
+
+            // Abort runaway repetition loops cleanly instead of hanging for minutes
+            if (rDelta.length > 0 && fullReasoning.length >= 110) {
+              const rCheck = trimTrailingRepetitionLoop(fullReasoning);
+              if (rCheck.looped) {
+                fullReasoning = rCheck.text;
+                loopAborted = true;
+                try { await reader.cancel(); } catch (_) {}
+                controller.abort();
+                break;
+              }
+            } else if (fullContent.length >= 110) {
+              const cCheck = trimTrailingRepetitionLoop(fullContent);
+              if (cCheck.looped) {
+                fullContent = cCheck.text;
+                loopAborted = true;
+                try { await reader.cancel(); } catch (_) {}
+                controller.abort();
+                break;
+              }
+            }
+
             onStreamDelta({
               content: fullContent,
               reasoning: fullReasoning,
               toolCalls: Array.from(toolCallsMap.values()),
             });
           } catch (_) {}
+        }
+      }
+
+      // If thinking looped or consumed the stream without producing an answer, issue one direct-answer follow-up
+      if (!fullContent.trim() && toolCallsMap.size === 0 && fullReasoning.trim() && (!signal || !signal.aborted)) {
+        try {
+          const recoveryController = new AbortController();
+          const recoveryTimeout = setTimeout(() => recoveryController.abort(), Math.min(timeout, 45000));
+          if (signal) {
+            signal.addEventListener('abort', () => recoveryController.abort(), { once: true });
+          }
+
+          const recoveryPayload = {
+            model: payload.model,
+            messages: [
+              ...messages,
+              {
+                role: 'assistant',
+                content: `<think>\n${fullReasoning.trim().slice(-1500)}\n</think>\n\n`,
+              },
+              {
+                role: 'user',
+                content: 'Now give your final answer directly and concisely in Markdown. Do not repeat your thought process.',
+              },
+            ],
+            temperature: isLocalEndpoint ? 0.65 : temperature,
+            max_tokens: Math.min(max_tokens || 2048, 2048),
+            stream: false,
+            ...(isLocalEndpoint ? {
+              repeat_penalty: 1.18,
+              repeat_last_n: 128,
+              presence_penalty: 0.3,
+              frequency_penalty: 0.25,
+              chat_template_kwargs: { enable_thinking: false },
+            } : {}),
+          };
+
+          const recRes = await fetch(url, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(recoveryPayload),
+            signal: recoveryController.signal,
+          });
+          clearTimeout(recoveryTimeout);
+
+          if (recRes.ok) {
+            const recData = await recRes.json();
+            const recMsg = recData?.choices?.[0]?.message?.content || '';
+            const cleanedRec = recMsg.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+            if (cleanedRec) {
+              fullContent = cleanedRec;
+              onStreamDelta({
+                content: fullContent,
+                reasoning: fullReasoning,
+                toolCalls: [],
+              });
+            }
+          }
+        } catch (recErr) {
+          console.warn('[AI Providers] Direct-answer recovery warning:', recErr?.message);
         }
       }
 

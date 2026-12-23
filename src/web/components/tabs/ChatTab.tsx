@@ -3957,6 +3957,11 @@ export const ChatTab = React.memo<ChatTabProps>(({
   const currentLiveThinking = liveThinkingByConvo[activeConversation.id] || '';
 
   useEffect(() => {
+    if (!currentLiveThinking) return;
+    scrollToBottom(false);
+  }, [currentLiveThinking, scrollToBottom]);
+
+  useEffect(() => {
     if (!isChatThinking) {
       setLiveThinkingByConvo((prev) => {
         if (!prev[activeConversation.id]) return prev;
@@ -7991,7 +7996,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
                     </div>
                   )}
                   {currentLiveThinking && (
-                    <div className="grokki-think-body mt-1 max-h-56 overflow-y-auto no-scrollbar">
+                    <div className="grokki-think-body mt-1">
                       <div className="whitespace-pre-wrap break-words">
                         {currentLiveThinking}
                         <span className="inline-block w-1.5 h-3.5 ml-0.5 align-middle bg-gray-400 dark:bg-zinc-400 animate-pulse rounded-[1px]" />

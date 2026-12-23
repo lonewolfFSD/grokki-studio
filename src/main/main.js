@@ -4900,9 +4900,16 @@ taskScheduler.start(
     try {
       const { Notification } = require('electron');
       if (Notification && Notification.isSupported()) {
+        const cleanBody = String(result?.reply || 'Completed')
+          .replace(/<think>[\s\S]*?<\/think>/gi, '')
+          .replace(/<think>[\s\S]*$/gi, '')
+          .replace(/[*_`#>]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 180) || 'Completed';
         new Notification({
           title: `Grokki Automation: ${job.name}`,
-          body: String(result?.reply || 'Completed').slice(0, 180),
+          body: cleanBody,
         }).show();
       }
     } catch (_) {}
