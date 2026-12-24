@@ -924,7 +924,7 @@ export const Sidebar = React.memo<SidebarProps>(({
             </div>
           ) : (
           <div className="flex items-center justify-between px-1.5 pt-1 pb-1 gap-1.5 -mb-4">
-            <div className="flex items-center min-w-0">
+            <div className="flex items-center min-w-0 -ml-5">
               <img
                 src={qiroWordmarkDark}
                 alt="Qiro Studio"

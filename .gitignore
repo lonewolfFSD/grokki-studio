@@ -79,3 +79,7 @@ data/models/
 *.gguf
 
 scripts/publish_release.js
+
+release-*/
+*.asar
+*.blockmap

@@ -1,0 +1,13 @@
+2026/12/23-21:34:31.340 144e8 Reusing MANIFEST E:\Assistant AI\data\Partitions\grokki-browser\IndexedDB\https_www.zyphorstudios.com_0.indexeddb.leveldb/MANIFEST-000001
+2026/12/23-21:34:31.348 144e8 Recovering log #6
+2026/12/23-21:34:31.349 144e8 Reusing old log E:\Assistant AI\data\Partitions\grokki-browser\IndexedDB\https_www.zyphorstudios.com_0.indexeddb.leveldb/000006.log 
+2026/12/23-21:34:32.262 16290 Level-0 table #10: started
+2026/12/23-21:34:32.286 16290 Level-0 table #10: 1302 bytes OK
+2026/12/23-21:34:32.288 16290 Delete type=0 #6
+2026/12/23-21:34:32.289 144e8 Manual compaction at level-0 from '\x00\x06\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x07\x00\x00\x00' @ 0 : 0; will stop at '\x00\x06\x00\x00\x05' @ 198 : 1
+2026/12/23-21:34:32.289 144e8 Compacting 1@0 + 1@1 files
+2026/12/23-21:34:32.304 144e8 Generated table #11@0: 56 keys, 1537 bytes
+2026/12/23-21:34:32.304 144e8 Compacted 1@0 + 1@1 files => 1537 bytes
+2026/12/23-21:34:32.305 144e8 compacted to: files[ 0 1 1 0 0 0 0 ]
+2026/12/23-21:34:32.306 144e8 Delete type=2 #10
+2026/12/23-21:34:32.306 144e8 Manual compaction at level-0 from '\x00\x06\x00\x00\x05' @ 198 : 1 .. '\x00\x07\x00\x00\x00' @ 0 : 0; will stop at (end)

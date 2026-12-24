@@ -1,0 +1,5 @@
+2026/12/23-21:34:49.935 144e8 Reusing MANIFEST E:\Assistant AI\data\Partitions\grokki-browser\IndexedDB\https_www.zyphorstudios.com_0.indexeddb.leveldb/MANIFEST-000001
+2026/12/23-21:34:49.944 144e8 Recovering log #9
+2026/12/23-21:34:49.945 144e8 Reusing old log E:\Assistant AI\data\Partitions\grokki-browser\IndexedDB\https_www.zyphorstudios.com_0.indexeddb.leveldb/000009.log 
+2026/12/23-21:34:49.945 144e8 Delete type=2 #7
+2026/12/23-21:34:50.180 16308 Manual compaction at level-0 from '\x00\x07\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x08\x00\x00\x00' @ 0 : 0; will stop at (end)

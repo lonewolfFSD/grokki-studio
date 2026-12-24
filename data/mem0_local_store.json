@@ -1009,5 +1009,61 @@
     "category": "fact",
     "mode": "chat",
     "created_at": 1798036463457
+  },
+  {
+    "id": "mem_1798040297026_t3f7",
+    "memory": "User is on Windows",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798040297026
+  },
+  {
+    "id": "mem_1798040297026_tbmu",
+    "memory": "User prefers Regular Chat mode",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798040297026
+  },
+  {
+    "id": "mem_1798040297026_h7i0",
+    "memory": "User may need Agent Mode for advanced tasks",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798040297026
+  },
+  {
+    "id": "mem_1798048232438_2waa",
+    "memory": "User wants summary of YouTube trending highlights and recent activity",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798048232438
+  },
+  {
+    "id": "mem_1798048232439_g3e1",
+    "memory": "User is seeking analysis of YouTube content trends",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798048232439
+  },
+  {
+    "id": "mem_1798048232439_bh1e",
+    "memory": "Current toolset only allows transcript extraction from specific videos",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798048232439
+  },
+  {
+    "id": "mem_1798053080704_why5",
+    "memory": "User runs the assistant on a Windows desktop machine",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798053080704
+  },
+  {
+    "id": "mem_1798053080705_xmrq",
+    "memory": "User has integrations connected for Gmail, Google Calendar, Google Sheets, WhatsApp, YouTube, and the ADBU university ERP portal",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798053080705
   }
 ]
