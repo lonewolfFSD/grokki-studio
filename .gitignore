@@ -23,7 +23,12 @@ data/mcp_servers.json
 dist/
 build/
 release/
+release-*/
 dist-release/
+*.asar
+*.blockmap
+data/generated_audio/
+data/web_snapshots/
 
 # Electron & OS Cache
 data/lockfile

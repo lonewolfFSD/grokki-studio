@@ -653,3 +653,107 @@
   background: rgba(255, 255, 255, 0.05);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
+
+/* ==========================================================================
+   Full Light Mode Contrast Parity for Settings Sheet
+   ========================================================================== */
+html[data-color-mode="light"] .settings-sheet {
+  --gs-text: #111827;
+  --gs-text-2: #4b5563;
+  --gs-text-3: #6b7280;
+  --gs-fill: rgba(15, 23, 42, 0.04);
+  --gs-fill-2: rgba(15, 23, 42, 0.08);
+  --gs-fill-3: rgba(15, 23, 42, 0.13);
+  --gs-line: rgba(15, 23, 42, 0.1);
+  --gs-surface: #ffffff;
+  --gs-select-text: #111827;
+  --gs-highlight: rgba(15, 23, 42, 0.07);
+  --gs-blue: #2563eb;
+  color: #111827;
+}
+
+html[data-color-mode="light"] .settings-sheet .gs-body::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.18);
+}
+html[data-color-mode="light"] .settings-sheet .gs-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.3);
+}
+
+html[data-color-mode="light"] .settings-sheet .gs-group {
+  background: rgba(15, 23, 42, 0.035);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+html[data-color-mode="light"] .settings-sheet .gs-input {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+}
+html[data-color-mode="light"] .settings-sheet .gs-input input {
+  color: #111827;
+}
+html[data-color-mode="light"] .settings-sheet .gs-input input::placeholder {
+  color: #9ca3af;
+}
+
+html[data-color-mode="light"] .settings-sheet .gs-select {
+  --gs-surface: #ffffff;
+  --gs-select-text: #111827;
+  --gs-highlight: rgba(15, 23, 42, 0.07);
+}
+html[data-color-mode="light"] .settings-sheet .gs-select-btn {
+  background: #ffffff;
+  color: #111827;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  box-shadow: none;
+}
+html[data-color-mode="light"] .settings-sheet .gs-select-menu {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  box-shadow: none;
+}
+
+html[data-color-mode="light"] .settings-sheet .gs-btn {
+  background: rgba(15, 23, 42, 0.07);
+  color: #111827;
+}
+html[data-color-mode="light"] .settings-sheet .gs-btn:hover {
+  background: rgba(15, 23, 42, 0.12);
+}
+html[data-color-mode="light"] .settings-sheet .gs-btn.gs-primary {
+  background: #111827;
+  color: #ffffff;
+}
+html[data-color-mode="light"] .settings-sheet .gs-btn.gs-primary:hover {
+  background: #1f2937;
+}
+
+.settings-sheet .gs-native-select {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--gs-line);
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--gs-text);
+  font-size: 12px;
+  font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  outline: none;
+  cursor: pointer;
+}
+.settings-sheet .gs-native-select option {
+  background: #18181b;
+  color: #f4f4f5;
+}
+html[data-color-mode="light"] .settings-sheet .gs-native-select {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  color: #111827;
+}
+html[data-color-mode="light"] .settings-sheet .gs-native-select option {
+  background: #ffffff;
+  color: #111827;
+}
+
+html[data-color-mode="light"] .settings-sheet .gs-switch .gs-track {
+  background: rgba(15, 23, 42, 0.2);
+}

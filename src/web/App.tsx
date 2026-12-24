@@ -133,6 +133,9 @@ const DEFAULT_CONFIG: JarvisConfig = {
 
 export const App: React.FC = () => {
   const [showPreloader, setShowPreloader] = useState(true);
+  // Defer mounting the heavy dashboard tree until the Preloader entrance motion settles (~1.1s)
+  // so 100% of the main thread stays free for a locked 60/120fps intro animation.
+  const [appShellReady, setAppShellReady] = useState(false);
   const [splitMode, setSplitMode] = useState<'none' | 'right' | 'down'>('none');
   const [splitConversationId, setSplitConversationId] = useState<string | null>(null);
   const [splitRatio, setSplitRatio] = useState<number>(50);
@@ -599,6 +602,7 @@ export const App: React.FC = () => {
         setOriginalConfig(merged);
         if (merged.showSplashScreen === false) {
           setShowPreloader(false);
+          setAppShellReady(true);
         }
         // Persist onboarding completion via userData config so updates/reinstalls never re-trigger onboarding
         if ((merged as any).onboardingCompleted === true || (merged.userName && merged.userName.trim() !== '')) {
@@ -1325,15 +1329,46 @@ export const App: React.FC = () => {
     about: 'About Qiro Studio',
   };
 
+  useEffect(() => {
+    if (!showPreloader) {
+      setAppShellReady(true);
+      return;
+    }
+    const fallback = window.setTimeout(() => setAppShellReady(true), 1250);
+    return () => window.clearTimeout(fallback);
+  }, [showPreloader]);
+
+  // Listen for deep-link navigation requests from Qiro Island (e.g. Manage Plugins, Open Skills, Full Studio)
+  useEffect(() => {
+    const api = (window as any).jarvisAPI;
+    if (!api || typeof api.onNavigateTab !== 'function') return;
+    const unsub = api.onNavigateTab((targetTab: string) => {
+      setShowPreloader(false);
+      setAppShellReady(true);
+      if (targetTab === 'settings') {
+        handleOpenSettings('providers');
+      } else if (targetTab) {
+        setIsSettingsOpen(false);
+        setActiveTab(targetTab);
+      }
+    });
+    return () => unsub?.();
+  }, [handleOpenSettings]);
+
   return (
     <>
       {showPreloader && (
         <Preloader
           theme={theme}
-          onComplete={() => setShowPreloader(false)}
+          onIntroSettled={() => setAppShellReady(true)}
+          onComplete={() => {
+            setAppShellReady(true);
+            setShowPreloader(false);
+          }}
         />
       )}
       {!showPreloader && !!config.smoothCursorEnabled && <SmoothCursor />}
+      {appShellReady && (
       <GlowCursor
         color="#5f8bff"
         intensity={1.3}
@@ -1731,6 +1766,7 @@ export const App: React.FC = () => {
       />
       </div>
       </GlowCursor>
+      )}
     </>
   );
 };

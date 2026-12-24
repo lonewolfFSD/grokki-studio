@@ -232,9 +232,24 @@ async function callOpenAICompatible({
             if (typeof delta.content === 'string' && delta.content.length > 0) {
               fullContent += delta.content;
             }
-            const rDelta = typeof delta.reasoning_content === 'string'
-              ? delta.reasoning_content
-              : (typeof delta.reasoning === 'string' ? delta.reasoning : '');
+            const extractReasoningDelta = (d) => {
+              if (!d || typeof d !== 'object') return '';
+              if (typeof d.reasoning_content === 'string' && d.reasoning_content) return d.reasoning_content;
+              if (typeof d.reasoning === 'string' && d.reasoning) return d.reasoning;
+              if (Array.isArray(d.reasoning_details)) {
+                return d.reasoning_details
+                  .map((item) => {
+                    if (!item || typeof item !== 'object') return '';
+                    if (typeof item.text === 'string') return item.text;
+                    if (typeof item.summary === 'string') return item.summary;
+                    return '';
+                  })
+                  .filter(Boolean)
+                  .join('');
+              }
+              return '';
+            };
+            const rDelta = extractReasoningDelta(delta);
             if (rDelta.length > 0) {
               fullReasoning += rDelta;
             }
@@ -364,6 +379,34 @@ async function callOpenAICompatible({
     }
 
     const data = await res.json();
+    // Normalize reasoning / reasoning_details on non-streaming JSON responses (e.g. OpenRouter / Smart Route proxies)
+    const msgObj = data?.choices?.[0]?.message;
+    if (msgObj) {
+      let extracted = '';
+      if (typeof msgObj.reasoning_content === 'string' && msgObj.reasoning_content.trim()) {
+        extracted = msgObj.reasoning_content.trim();
+      } else if (typeof msgObj.reasoning === 'string' && msgObj.reasoning.trim()) {
+        extracted = msgObj.reasoning.trim();
+      } else if (Array.isArray(msgObj.reasoning_details)) {
+        extracted = msgObj.reasoning_details
+          .map((item) => (typeof item?.text === 'string' ? item.text : typeof item?.summary === 'string' ? item.summary : ''))
+          .filter(Boolean)
+          .join('\n')
+          .trim();
+      }
+      if (extracted && !/<think>/i.test(msgObj.content || '')) {
+        msgObj.content = `<think>\n${extracted}\n</think>\n\n${msgObj.content || ''}`;
+        if (typeof onStreamDelta === 'function') {
+          try {
+            onStreamDelta({
+              content: msgObj.content,
+              reasoning: extracted,
+              toolCalls: msgObj.tool_calls || [],
+            });
+          } catch (_) {}
+        }
+      }
+    }
     return data;
   } catch (err) {
     clearTimeout(timeoutId);

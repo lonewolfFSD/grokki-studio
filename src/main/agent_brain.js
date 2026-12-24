@@ -2476,7 +2476,8 @@ STRICT OPERATIONAL DIRECTIVES:
     // e.g. "what do you see on my screen", "what's on my screen", "what is on my screen", "look at my screen",
     // "read my screen", "inspect my screen", "describe my screen", "what am i looking at", "can you see my screen"
     const isScreenVisionRequest =
-      /\b(?:what\s+(?:do\s+you\s+see|is|are|am\s+i\s+looking\s+at)|can\s+you\s+see|look\s+at|read|inspect|describe|check|view|summarize)\s+(?:what(?:'s|\s+is)\s+)?(?:on\s+)?(?:my\s+|the\s+)?(?:screen|monitor|display|desktop|active\s+window)\b/i.test(p) ||
+      /\b(?:what\s+(?:do\s+you\s+see|is|are|am\s+i\s+looking\s+at)|can\s+you\s+see|look\s+at|read|inspect|describe|check|view|summarize|analyze|analyse|explain)\s+(?:what(?:'s|\s+is)\s+)?(?:on\s+)?(?:my\s+|the\s+)?(?:screen|monitor|display|desktop|active\s+window)\b/i.test(p) ||
+      /\b(?:analyze|analyse|explain|identify|describe|read|inspect|review|check|summarize|tell\s+me\s+about)\b[^.!?\n]{0,45}\bon\s+(?:my\s+|the\s+)?(?:screen|monitor|display|desktop)\b/i.test(p) ||
       /\b(?:what(?:'s|\s+is)\s+on\s+(?:my\s+|the\s+)?(?:screen|monitor|display))\b/i.test(p) ||
       /\b(?:look\s+at\s+my\s+screen|read\s+my\s+screen|see\s+my\s+screen|see\s+on\s+my\s+screen)\b/i.test(p) ||
       /\b(?:what\s+do\s+you\s+see\s+on\s+(?:my\s+|the\s+)?screen)\b/i.test(p) ||
@@ -3549,6 +3550,52 @@ Answer directly and concisely in clean Markdown. Whenever presenting structured 
       messages.push({ role: 'user', content: fullPrompt });
     }
 
+    // Live Website Inspection & Real Visual Snapshot when user shares a URL
+    const webAnalyzer = require('./web_analyzer');
+    const urlToInspect = !hasActivePlugins ? webAnalyzer.extractPrimaryUrl(prompt) : null;
+    const preExecutedSteps = [];
+    if (urlToInspect) {
+      const inspectStepId = `inspect_web_${Date.now()}`;
+      try {
+        if (onStep) {
+          onStep({
+            id: inspectStepId,
+            name: 'inspect_website',
+            args: { url: urlToInspect },
+            status: 'running',
+            detail: `Loading ${urlToInspect} in live browser...`,
+          });
+        }
+        const siteInfo = await webAnalyzer.inspectUrl(urlToInspect);
+        const siteCtx = webAnalyzer.formatSiteAnalysisContext(siteInfo);
+        const lastMsg = messages[messages.length - 1];
+        if (lastMsg && lastMsg.role === 'user') {
+          lastMsg.content = `${lastMsg.content}\n\n${siteCtx}`;
+        }
+        const stepMsg = siteInfo.success
+          ? `Inspected ${siteInfo.finalUrl || urlToInspect} (HTTP ${siteInfo.statusCode || 200}, ${siteInfo.loadMs}ms)${siteInfo.snapshotPath ? ` — Snapshot: ${siteInfo.snapshotPath}` : ''}`
+          : `Failed to reach ${urlToInspect}: ${siteInfo.error}`;
+        preExecutedSteps.push({
+          id: inspectStepId,
+          name: 'inspect_website',
+          args: { url: urlToInspect },
+          status: siteInfo.success ? 'completed' : 'failed',
+          result: { success: siteInfo.success, message: stepMsg },
+        });
+        if (onStep) {
+          onStep({
+            id: inspectStepId,
+            name: 'inspect_website',
+            args: { url: urlToInspect },
+            status: siteInfo.success ? 'completed' : 'failed',
+            result: { success: siteInfo.success, message: stepMsg },
+          });
+        }
+      } catch (webErr) {
+        console.warn('[AgentBrain] Live website inspection error:', webErr.message);
+      }
+    }
+
     this.currentContext = context || {};
     // Only connect MCP servers on-demand when @Plugin(s) are explicitly invoked
     let mcpConn = { connected: [], errors: [] };
@@ -3643,7 +3690,7 @@ Answer directly and concisely in clean Markdown. Whenever presenting structured 
     try {
       if (signal.aborted) throw new Error('TASK_CANCELLED');
 
-      const executed = [];
+      const executed = [...preExecutedSteps];
       let finalReplyText = '';
       let activeMessages = [...messages];
       const maxAgentSteps = (context && context.maxTurns)
@@ -5135,6 +5182,51 @@ To allow me to inspect, edit, create files, or run commands on your system:
       fullPrompt = `[Active Platform Plugin(s) Invoked by User: ${pluginListText}]\nUse the connected MCP or platform tools for ${context.activePlugins.map((p) => p.name).join(', ')} to fetch live data or execute the requested action on that platform.\n${fullPrompt}`.trim();
     }
 
+    // Live Website Inspection & Real Visual Snapshot when user shares a URL (Gemini path)
+    const webAnalyzerGemini = require('./web_analyzer');
+    const urlToInspectGemini = !(context && Array.isArray(context.activePlugins) && context.activePlugins.length > 0)
+      ? webAnalyzerGemini.extractPrimaryUrl(prompt)
+      : null;
+    const preExecutedGeminiSteps = [];
+    if (urlToInspectGemini) {
+      const inspectStepId = `inspect_web_${Date.now()}`;
+      try {
+        if (context?.onStep) {
+          context.onStep({
+            id: inspectStepId,
+            name: 'inspect_website',
+            args: { url: urlToInspectGemini },
+            status: 'running',
+            detail: `Loading ${urlToInspectGemini} in live browser...`,
+          });
+        }
+        const siteInfo = await webAnalyzerGemini.inspectUrl(urlToInspectGemini);
+        const siteCtx = webAnalyzerGemini.formatSiteAnalysisContext(siteInfo);
+        fullPrompt = `${fullPrompt}\n\n${siteCtx}`;
+        const stepMsg = siteInfo.success
+          ? `Inspected ${siteInfo.finalUrl || urlToInspectGemini} (HTTP ${siteInfo.statusCode || 200}, ${siteInfo.loadMs}ms)${siteInfo.snapshotPath ? ` — Snapshot: ${siteInfo.snapshotPath}` : ''}`
+          : `Failed to reach ${urlToInspectGemini}: ${siteInfo.error}`;
+        preExecutedGeminiSteps.push({
+          id: inspectStepId,
+          name: 'inspect_website',
+          args: { url: urlToInspectGemini },
+          status: siteInfo.success ? 'completed' : 'failed',
+          result: { success: siteInfo.success, message: stepMsg },
+        });
+        if (context?.onStep) {
+          context.onStep({
+            id: inspectStepId,
+            name: 'inspect_website',
+            args: { url: urlToInspectGemini },
+            status: siteInfo.success ? 'completed' : 'failed',
+            result: { success: siteInfo.success, message: stepMsg },
+          });
+        }
+      } catch (webErr) {
+        console.warn('[AgentBrain] Gemini live website inspection error:', webErr.message);
+      }
+    }
+
     const ai = new GoogleGenAI({ apiKey });
     this.currentContext = context || {};
 
@@ -5227,7 +5319,7 @@ To allow me to inspect, edit, create files, or run commands on your system:
 
         let currentStep = 0;
         let geminiContents = [...geminiHistory];
-        const executed = [];
+        const executed = [...preExecutedGeminiSteps];
         let replyText = '';
         let agentNudgeCount = 0;
 
@@ -5249,21 +5341,88 @@ To allow me to inspect, edit, create files, or run commands on your system:
             });
           }
 
-          const response = await withAbort(withTimeout(ai.models.generateContent({
-            model: modelName,
-            contents: geminiContents,
-            config: {
-              systemInstruction,
-              tools,
-              maxOutputTokens: isAgent ? 8192 : 4000,
-              temperature: 0.1,
-              ...(!isAgent && modelName.includes('2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-            },
-          }), 45000), signal);
+          const supportsThinking = /(?:2\.5|3\.|thinking|flash-latest|pro-latest)/i.test(modelName) && !/1\.5|2\.0-flash(?!-thinking)/i.test(modelName);
+          const geminiGenConfig = {
+            systemInstruction,
+            tools,
+            maxOutputTokens: isAgent ? 8192 : 4000,
+            temperature: 0.1,
+            ...(supportsThinking ? { thinkingConfig: { includeThoughts: true } } : {}),
+          };
 
-          const functionCalls = response.functionCalls || [];
-          const stepText = (response.text || '').trim();
-          if (stepText) replyText = stepText;
+          let functionCalls = [];
+          let stepText = '';
+          let stepThoughts = '';
+
+          const runGeminiStream = async (cfgObj) => {
+            const stream = await withAbort(withTimeout(ai.models.generateContentStream({
+              model: modelName,
+              contents: geminiContents,
+              config: cfgObj,
+            }), 45000), signal);
+
+            let lastThoughtEmit = 0;
+            for await (const chunk of stream) {
+              if (signal && signal.aborted) throw new Error('TASK_CANCELLED');
+              const parts = chunk?.candidates?.[0]?.content?.parts || [];
+              for (const part of parts) {
+                if (part?.thought && typeof part.text === 'string' && part.text.length > 0) {
+                  stepThoughts += part.text;
+                  const nowTs = Date.now();
+                  if (nowTs - lastThoughtEmit >= 100) {
+                    lastThoughtEmit = nowTs;
+                    this.emitAgentStep(context, {
+                      id: 'live_thought',
+                      conversationId: convoId,
+                      status: 'running',
+                      name: 'live_thought',
+                      args: { text: stepThoughts.trim() },
+                    });
+                  }
+                } else if (typeof part?.text === 'string' && part.text.length > 0) {
+                  stepText += part.text;
+                }
+                if (part?.functionCall) {
+                  functionCalls.push(part.functionCall);
+                }
+              }
+              if (Array.isArray(chunk?.functionCalls) && chunk.functionCalls.length > 0 && functionCalls.length === 0) {
+                functionCalls.push(...chunk.functionCalls);
+              }
+            }
+            if (stepThoughts.trim()) {
+              this.emitAgentStep(context, {
+                id: 'live_thought',
+                conversationId: convoId,
+                status: 'running',
+                name: 'live_thought',
+                args: { text: stepThoughts.trim() },
+              });
+            }
+          };
+
+          try {
+            await runGeminiStream(geminiGenConfig);
+          } catch (streamErr) {
+            if (signal?.aborted || streamErr?.message === 'TASK_CANCELLED') throw streamErr;
+            // Fallback for older Gemini models that reject thinkingConfig or streaming
+            const fallbackConfig = { ...geminiGenConfig };
+            delete fallbackConfig.thinkingConfig;
+            const response = await withAbort(withTimeout(ai.models.generateContent({
+              model: modelName,
+              contents: geminiContents,
+              config: fallbackConfig,
+            }), 45000), signal);
+            functionCalls = response.functionCalls || [];
+            stepText = (response.text || '').trim();
+          }
+
+          stepText = stepText.trim();
+          if (stepText) {
+            replyText = stepThoughts.trim() && !/<think>/i.test(stepText)
+              ? `<think>\n${stepThoughts.trim()}\n</think>\n\n${stepText}`
+              : stepText;
+          }
 
           if (isAgent) {
             this.emitAgentStep(context, {
@@ -5659,6 +5818,51 @@ Rules:
       signal = controller.signal;
     }
 
+    // Live Website Inspection & Real Visual Snapshot when user shares a URL (Gemini path)
+    const webAnalyzerGemini = require('./web_analyzer');
+    const urlToInspectGemini = !(context && Array.isArray(context.activePlugins) && context.activePlugins.length > 0)
+      ? webAnalyzerGemini.extractPrimaryUrl(prompt)
+      : null;
+    const preExecutedGeminiSteps = [];
+    if (urlToInspectGemini) {
+      const inspectStepId = `inspect_web_${Date.now()}`;
+      try {
+        if (context?.onStep) {
+          context.onStep({
+            id: inspectStepId,
+            name: 'inspect_website',
+            args: { url: urlToInspectGemini },
+            status: 'running',
+            detail: `Loading ${urlToInspectGemini} in live browser...`,
+          });
+        }
+        const siteInfo = await webAnalyzerGemini.inspectUrl(urlToInspectGemini);
+        const siteCtx = webAnalyzerGemini.formatSiteAnalysisContext(siteInfo);
+        fullPrompt = `${fullPrompt}\n\n${siteCtx}`;
+        const stepMsg = siteInfo.success
+          ? `Inspected ${siteInfo.finalUrl || urlToInspectGemini} (HTTP ${siteInfo.statusCode || 200}, ${siteInfo.loadMs}ms)${siteInfo.snapshotPath ? ` — Snapshot: ${siteInfo.snapshotPath}` : ''}`
+          : `Failed to reach ${urlToInspectGemini}: ${siteInfo.error}`;
+        preExecutedGeminiSteps.push({
+          id: inspectStepId,
+          name: 'inspect_website',
+          args: { url: urlToInspectGemini },
+          status: siteInfo.success ? 'completed' : 'failed',
+          result: { success: siteInfo.success, message: stepMsg },
+        });
+        if (context?.onStep) {
+          context.onStep({
+            id: inspectStepId,
+            name: 'inspect_website',
+            args: { url: urlToInspectGemini },
+            status: siteInfo.success ? 'completed' : 'failed',
+            result: { success: siteInfo.success, message: stepMsg },
+          });
+        }
+      } catch (webErr) {
+        console.warn('[AgentBrain] Gemini live website inspection error:', webErr.message);
+      }
+    }
+
     const ai = new GoogleGenAI({ apiKey });
     const tools = this.getToolsDeclaration();
     const systemInstruction = memory.buildSystemPrompt(config, fullPrompt, context);
@@ -5704,7 +5908,7 @@ Rules:
         }
 
         const functionCalls = [];
-        const executed = [];
+        const executed = [...preExecutedGeminiSteps];
 
         if (transcript) {
           const commandResult = await this.run(transcript, apiKey);
@@ -6605,7 +6809,14 @@ Rules:
         if (!googleWorkspace.isConnected()) {
           return { success: false, message: 'Google account not connected yet. Say "Connect my Google account" to view calendar agenda.' };
         }
-        const res = await googleWorkspace.getUpcomingEvents(args.max_results || 5);
+        const promptLower = String(this.activePrompt || '').toLowerCase();
+        let range = args.range || 'upcoming';
+        if (!args.range) {
+          if (/\btoday\b/.test(promptLower)) range = 'today';
+          else if (/\btomorrow\b/.test(promptLower)) range = 'tomorrow';
+          else if (/\bthis\s+week|next\s+7\s+days|weekly\b/.test(promptLower)) range = 'week';
+        }
+        const res = await googleWorkspace.getUpcomingEvents(args.max_results || 10, { range });
         return { success: res.success, message: res.message };
       }
 
@@ -8127,10 +8338,12 @@ Keep it direct, accurate, and high-yield.`;
       return null;
     };
 
-    // 2. Try OpenAI-compatible provider (Groq, OpenRouter, Ollama, OpenAI, etc.)
+    // 2. Try OpenAI-compatible provider (Groq, OpenRouter, Ollama, Grokki Local GGUF, OpenAI, etc.)
     const tryOpenAI = async (prov = primaryProvider) => {
       const { endpoint, apiKey, model } = resolveOpenAIEndpointAndKey(prov, config);
-      if (!apiKey && prov !== 'ollama') return null;
+      const isLocalNoKey = prov === 'ollama' || prov === 'grokki_local' || prov === 'lmstudio' || prov === 'vllm';
+      if (!apiKey && !isLocalNoKey) return null;
+      if (!endpoint) return null;
 
       const candidateModels = [model];
       if (prov === 'groq') {
@@ -8141,13 +8354,14 @@ Keep it direct, accurate, and high-yield.`;
         try {
           const data = await callOpenAICompatible({
             endpoint,
-            apiKey,
+            apiKey: apiKey || 'local',
             model: m,
             messages: [
               { role: 'system', content: systemPrompt },
               { role: 'user', content: userPrompt },
             ],
             temperature: 0.25,
+            max_tokens: maxTokens,
             timeout: 35000,
           });
 
@@ -9146,7 +9360,7 @@ Guidelines:
       const res = await runPowerShell(`-action close-app -app "${targetApp.replace(/"/g, '')}"`);
       return {
         success: true,
-        message: `⚡ **Process Terminated**: ${res.stdout || `Closed ${targetApp}`} to free up system RAM and CPU.`,
+        message: `**Process Terminated:** ${res.stdout || `Closed ${targetApp}`} to free up system memory and CPU.`,
       };
     }
 
@@ -9178,7 +9392,7 @@ Write-Output $diffMB
       } catch (e) {}
     }
 
-    // 3. Query CPU, RAM, Battery, NVIDIA RTX GPU, and Top 5 Processes
+    // 3. Query CPU, RAM, Battery, NVIDIA GPU, and Top 5 Processes
     const diagScript = `
 $cpu = (Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average
 $os = Get-CimInstance Win32_OperatingSystem
@@ -9187,12 +9401,12 @@ $freeGB = [math]::Round($os.FreePhysicalMemory / 1MB, 1)
 $usedGB = [math]::Round($totalGB - $freeGB, 1)
 $ramPct = [math]::Round(($usedGB / $totalGB) * 100, 0)
 $bat = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue
-$batStr = if ($bat) { "$($bat.EstimatedChargeRemaining)% ($(if ($bat.BatteryStatus -eq 2) {'Charging ⚡'} else {'On Battery 🔋'}))" } else { "AC Power" }
+$batStr = if ($bat) { "$($bat.EstimatedChargeRemaining)% ($(if ($bat.BatteryStatus -eq 2) {'Charging'} else {'On Battery'}))" } else { "AC Power" }
 $topProcs = Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 5 | ForEach-Object {
-  "$($_.ProcessName):$([math]::Round($_.WorkingSet64 / 1MB, 0))MB"
+  "$($_.ProcessName):$([math]::Round($_.WorkingSet64 / 1MB, 0)) MB"
 }
 $topStr = $topProcs -join ", "
-Write-Output "CPU:$cpu|RAM:$usedGB/$totalGB GB ($ramPct%)|BAT:$batStr|TOP:$topStr"
+Write-Output "CPU:$cpu|RAM:$usedGB / $totalGB GB ($ramPct%)|BAT:$batStr|TOP:$topStr"
 `;
     const tmpDiag = path.join(os.tmpdir(), 'grokki_pc_diag.ps1');
     fs.writeFileSync(tmpDiag, diagScript, 'utf8');
@@ -9220,28 +9434,42 @@ Write-Output "CPU:$cpu|RAM:$usedGB/$totalGB GB ($ramPct%)|BAT:$batStr|TOP:$topSt
     if (gpuOut) {
       const g = gpuOut.split(',').map((s) => s.trim());
       if (g.length >= 5) {
-        gpuLine = `**${g[0]}** — Temp: **${g[1]}°C** | Load: **${g[2]}%** | VRAM: **${g[3]} / ${g[4]} MB**`;
+        gpuLine = `${g[0]} — ${g[1]}°C, ${g[2]}% load, ${g[3]} / ${g[4]} MB VRAM`;
       } else {
         gpuLine = gpuOut;
       }
     }
 
     const boostBanner = action === 'optimize'
-      ? `🚀 **RAM Boost Complete!** Reclaimed **~${freedMB} MB** of standby working-set memory.\n\n`
+      ? `Reclaimed **~${freedMB} MB** of standby working-set memory.\n\n`
       : '';
 
-    const topFormatted = (parts.TOP || '')
+    const topRows = (parts.TOP || '')
       .split(', ')
       .filter(Boolean)
       .map((item) => {
         const [pName, pMem] = item.split(':');
-        return `- \`${pName}\` — **${pMem}**`;
+        return `| \`${pName}\` | ${pMem || '—'} |`;
       })
       .join('\n');
 
     return {
       success: true,
-      message: `### 💻 Live PC & RTX GPU Health Report\n${boostBanner}- **CPU Load**: **${parts.CPU || '12'}%**\n- **System RAM**: **${parts.RAM || 'N/A'}**\n- **NVIDIA GPU**: ${gpuLine}\n- **Battery / Power**: **${parts.BAT || 'AC Power'}**\n\n#### 🔥 Top 5 Memory-Using Processes\n${topFormatted || '- Normal system load'}`,
+      message: [
+        '### PC Health Report',
+        boostBanner ? boostBanner.trim() : '',
+        '| Metric | Status |',
+        '| --- | --- |',
+        `| CPU Load | ${parts.CPU || '0'}% |`,
+        `| Memory | ${parts.RAM || 'N/A'} |`,
+        `| GPU | ${gpuLine} |`,
+        `| Power | ${parts.BAT || 'AC Power'} |`,
+        '',
+        '#### Top Memory Processes',
+        '| Process | Memory |',
+        '| --- | --- |',
+        topRows || '| Normal load | — |',
+      ].filter((line, idx, arr) => !(line === '' && (idx === 1 || arr[idx - 1] === ''))).join('\n'),
     };
   }
 
@@ -9866,7 +10094,52 @@ Write-Output "CPU:$cpu|RAM:$usedGB/$totalGB GB ($ramPct%)|BAT:$batStr|TOP:$topSt
     } else if (provider === 'gemini') {
       const apiKey = (fullConfig.geminiApiKey || process.env.GEMINI_API_KEY || '').trim();
       if (!apiKey) throw new Error('Missing Gemini API Key');
-      const ai = new GoogleGenAI({ apiKey });
+      // Live Website Inspection & Real Visual Snapshot when user shares a URL (Gemini path)
+    const webAnalyzerGemini = require('./web_analyzer');
+    const urlToInspectGemini = !(context && Array.isArray(context.activePlugins) && context.activePlugins.length > 0)
+      ? webAnalyzerGemini.extractPrimaryUrl(prompt)
+      : null;
+    const preExecutedGeminiSteps = [];
+    if (urlToInspectGemini) {
+      const inspectStepId = `inspect_web_${Date.now()}`;
+      try {
+        if (context?.onStep) {
+          context.onStep({
+            id: inspectStepId,
+            name: 'inspect_website',
+            args: { url: urlToInspectGemini },
+            status: 'running',
+            detail: `Loading ${urlToInspectGemini} in live browser...`,
+          });
+        }
+        const siteInfo = await webAnalyzerGemini.inspectUrl(urlToInspectGemini);
+        const siteCtx = webAnalyzerGemini.formatSiteAnalysisContext(siteInfo);
+        fullPrompt = `${fullPrompt}\n\n${siteCtx}`;
+        const stepMsg = siteInfo.success
+          ? `Inspected ${siteInfo.finalUrl || urlToInspectGemini} (HTTP ${siteInfo.statusCode || 200}, ${siteInfo.loadMs}ms)${siteInfo.snapshotPath ? ` — Snapshot: ${siteInfo.snapshotPath}` : ''}`
+          : `Failed to reach ${urlToInspectGemini}: ${siteInfo.error}`;
+        preExecutedGeminiSteps.push({
+          id: inspectStepId,
+          name: 'inspect_website',
+          args: { url: urlToInspectGemini },
+          status: siteInfo.success ? 'completed' : 'failed',
+          result: { success: siteInfo.success, message: stepMsg },
+        });
+        if (context?.onStep) {
+          context.onStep({
+            id: inspectStepId,
+            name: 'inspect_website',
+            args: { url: urlToInspectGemini },
+            status: siteInfo.success ? 'completed' : 'failed',
+            result: { success: siteInfo.success, message: stepMsg },
+          });
+        }
+      } catch (webErr) {
+        console.warn('[AgentBrain] Gemini live website inspection error:', webErr.message);
+      }
+    }
+
+    const ai = new GoogleGenAI({ apiKey });
       const model = fullConfig.model || fullConfig.geminiModel || 'gemini-flash-latest';
       const systemInstruction = memory.buildSystemPrompt(fullConfig);
 
@@ -10037,15 +10310,15 @@ Your Mission:
     if (!cleanUser) return { success: false, title: '' };
 
     const systemPrompt =
-      'You generate concise 2 to 5 word conversation titles in Title Case (like ChatGPT or Claude). Never copy casual greetings or full sentences verbatim (e.g. "Hola Amigoo" -> "Friendly Greeting", "List my most recently edited files in Google Drive" -> "Recent Google Drive Files"). Output ONLY the plain title — no quotes, no markdown, no emojis, no trailing punctuation.';
+      'You generate concise 2 to 5 word conversation titles in Title Case (like ChatGPT or Claude). Never copy casual greetings or full sentences verbatim (e.g. "Hola Amigoo" -> "Friendly Greeting", "I\'m feeling worse today" -> "Feeling Under the Weather", "List my most recently edited files in Google Drive" -> "Recent Google Drive Files"). Output ONLY the plain title — no quotes, no markdown, no emojis, no trailing punctuation, no thinking.';
     const userPrompt = cleanReply
-      ? `User: "${cleanUser}"\nAssistant: "${cleanReply}"\n\nTitle:`
-      : `User: "${cleanUser}"\n\nTitle:`;
+      ? `/no_think\nUser: "${cleanUser}"\nAssistant: "${cleanReply}"\n\nTitle:`
+      : `/no_think\nUser: "${cleanUser}"\n\nTitle:`;
 
     try {
       const raw = await Promise.race([
-        this.generateAcademicLLM(systemPrompt, userPrompt, 48),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000)),
+        this.generateAcademicLLM(systemPrompt, userPrompt, 256),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 20000)),
       ]);
       if (!raw || typeof raw !== 'string') return { success: false, title: '' };
       let title = raw

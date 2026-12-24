@@ -33,10 +33,14 @@ class GrokkiAgent {
       };
     }
 
-    // 1. Prioritize Gemini AI Brain
+    // 1. Prioritize active AI Brain (keep normal companion/vision mode — NOT coding-only mode: 'agent' which strips screen tools)
+    const enrichedContext = {
+      ...context,
+      source: 'island',
+    };
     let lastAiError = null;
     try {
-      const aiRes = await this.timeout(api.executeAI(goal, context), 60000, 'Request timed out');
+      const aiRes = await this.timeout(api.executeAI(goal, enrichedContext), 60000, 'Request timed out');
       if (aiRes && aiRes.success) {
         return {
           reply: aiRes.reply || 'Done.',

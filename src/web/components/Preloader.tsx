@@ -4,16 +4,17 @@ import {
   animate,
   useMotionValue,
   useReducedMotion,
-  useTransform,
 } from 'motion/react';
 import grokkiLogo from '../assets/grokki_logo.png';
 import grokkiWordmark from '../assets/qiro_wordmark.png';
 import grokkiWordmarkLight from '../assets/qiro_wordmark_light.png';
-import grokkiVoice from '../assets/grokki-intro.webm';
+import grokkiVoice from '../assets/grokki-intro.mp3';
 
 interface PreloaderProps {
   onComplete: () => void;
   onReveal?: () => void;
+  /** Fired once the entrance motion settles so the host can mount heavy UI silently behind the preloader. */
+  onIntroSettled?: () => void;
   /** Active interface theme ('dark' | 'light'). */
   theme?: 'dark' | 'light';
   /** Minimum time (ms) the intro stays up, even if everything is already loaded. */
@@ -155,12 +156,9 @@ const playTechBeepsSound = (ctx: AudioContext) => {
   }
 };
 
-const playWhooshSound = (ctx: AudioContext) => {
+const createWhooshBuffer = (ctx: AudioContext): AudioBuffer | null => {
   try {
-    const now = ctx.currentTime;
-    const duration = 0.85;
-
-    // Air displacement pink noise buffer
+    const duration = 0.65;
     const bufferSize = Math.floor(ctx.sampleRate * duration);
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
@@ -175,6 +173,18 @@ const playWhooshSound = (ctx: AudioContext) => {
       b2 = 0.96900 * b2 + white * 0.1538520;
       data[i] = (b0 + b1 + b2 + white * 0.5362) * 0.18;
     }
+    return buffer;
+  } catch {
+    return null;
+  }
+};
+
+const playWhooshSound = (ctx: AudioContext, prebuiltBuffer?: AudioBuffer | null) => {
+  try {
+    const now = ctx.currentTime;
+    const duration = 0.65;
+    const buffer = prebuiltBuffer || createWhooshBuffer(ctx);
+    if (!buffer) return;
 
     const noise = ctx.createBufferSource();
     noise.buffer = buffer;
@@ -184,12 +194,12 @@ const playWhooshSound = (ctx: AudioContext) => {
     filter.type = 'bandpass';
     filter.Q.setValueAtTime(1.8, now);
     filter.frequency.setValueAtTime(180, now);
-    filter.frequency.exponentialRampToValueAtTime(1200, now + 0.28);
+    filter.frequency.exponentialRampToValueAtTime(1200, now + 0.24);
     filter.frequency.exponentialRampToValueAtTime(90, now + duration);
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.22, now + 0.22);
+    gain.gain.linearRampToValueAtTime(0.2, now + 0.18);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
     noise.connect(filter);
@@ -204,7 +214,7 @@ const playWhooshSound = (ctx: AudioContext) => {
     sub.frequency.exponentialRampToValueAtTime(50, now + duration);
 
     subGain.gain.setValueAtTime(0.001, now);
-    subGain.gain.linearRampToValueAtTime(0.08, now + 0.18);
+    subGain.gain.linearRampToValueAtTime(0.07, now + 0.14);
     subGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
     sub.connect(subGain);
@@ -222,9 +232,10 @@ const playWhooshSound = (ctx: AudioContext) => {
 export const Preloader: React.FC<PreloaderProps> = ({
   onComplete,
   onReveal,
+  onIntroSettled,
   theme,
-  duration = 2800,
-  maxWait = 8000,
+  duration = 2200,
+  maxWait = 6000,
   assets = [],
 }) => {
   const isDark = theme
@@ -240,10 +251,13 @@ export const Preloader: React.FC<PreloaderProps> = ({
   onCompleteRef.current = onComplete;
   const onRevealRef = useRef(onReveal);
   onRevealRef.current = onReveal;
+  const onIntroSettledRef = useRef(onIntroSettled);
+  onIntroSettledRef.current = onIntroSettled;
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const grokkiVoiceRef = useRef<HTMLAudioElement | null>(null);
   const grokkiBufferRef = useRef<AudioBuffer | null>(null);
+  const whooshBufferRef = useRef<AudioBuffer | null>(null);
   const voicePlayedRef = useRef(false);
   const wordmarkStartedRef = useRef(false);
 
@@ -310,42 +324,40 @@ export const Preloader: React.FC<PreloaderProps> = ({
     }
   }, [getAudioContext, playGrokkiVoice]);
 
-  // Iris: a transparent hole that grows from the centre.
-  const radius = useMotionValue(0);
-  const mask = useTransform(
-    radius,
-    (v) => `radial-gradient(circle at 50% 50%, transparent ${v}px, #000 ${v + 1}px)`
-  );
-  // Reduced motion: plain fade instead.
+  // Pure GPU-composited exit (opacity + subtle scale — zero per-frame CPU mask repaint)
   const fade = useMotionValue(1);
+  const overlayScale = useMotionValue(1);
 
   const startExit = useCallback(() => {
     if (exitedRef.current) return;
     exitedRef.current = true;
     setExiting(true);
+    onIntroSettledRef.current?.();
     onRevealRef.current?.();
 
     if (!reduce) {
       const ctx = getAudioContext();
-      if (ctx) playWhooshSound(ctx);
+      if (ctx) playWhooshSound(ctx, whooshBufferRef.current);
     }
 
     if (reduce) {
       animate(fade, 0, {
-        duration: 0.3,
+        duration: 0.25,
         onComplete: () => onCompleteRef.current(),
       });
       return;
     }
 
-    const maxRadius = Math.hypot(window.innerWidth, window.innerHeight) / 2 + 40;
-    animate(radius, maxRadius, {
-      duration: 1,
-      delay: 0.15,
-      ease: [0.76, 0, 0.24, 1],
+    animate(overlayScale, 1.05, {
+      duration: 0.45,
+      ease: EASE,
+    });
+    animate(fade, 0, {
+      duration: 0.42,
+      ease: EASE,
       onComplete: () => onCompleteRef.current(),
     });
-  }, [reduce, radius, fade, getAudioContext]);
+  }, [reduce, fade, overlayScale, getAudioContext]);
 
   const assetsKey = assets.join('|');
 
@@ -359,12 +371,13 @@ export const Preloader: React.FC<PreloaderProps> = ({
     let cuteTimer: number | undefined;
     let beepsTimer: number | undefined;
     let voiceTimer: number | undefined;
+    let settledTimer: number | undefined;
 
     const tryExit = () => {
       if (!cancelled && minDone && assetsDone) startExit();
     };
 
-    // Pre-decode audio buffer into Web Audio API for zero latency playback
+    // Pre-decode audio buffer & pre-build whoosh noise buffer asynchronously so exit frame 0 is never blocked
     const ctx = getAudioContext();
     if (ctx) {
       fetch(GROKKI_VOICE)
@@ -374,32 +387,42 @@ export const Preloader: React.FC<PreloaderProps> = ({
           grokkiBufferRef.current = decoded;
         })
         .catch(() => {});
+      window.setTimeout(() => {
+        if (!cancelled && !whooshBufferRef.current) {
+          whooshBufferRef.current = createWhooshBuffer(ctx);
+        }
+      }, 950);
     }
 
+    // Once the logo + wordmark entrance finishes (~1100ms), signal host to mount heavy app UI silently underneath
+    settledTimer = window.setTimeout(() => {
+      if (!cancelled) onIntroSettledRef.current?.();
+    }, reduce ? 50 : 1100);
+
     if (!reduce) {
-      // 1. Cute Qiro chirp sound when the logo zooms in (synced with delay 0.2s)
+      // 1. Cute Qiro chirp sound when the logo zooms in (synced with delay 0.15s)
       cuteTimer = window.setTimeout(() => {
         if (!cancelled) {
           const aCtx = getAudioContext();
           if (aCtx) playCuteGrokkiSound(aCtx);
         }
-      }, 200);
+      }, 150);
 
-      // 2. Short technical data beeps as wordmark begins unfolding (synced with delay 0.75s)
+      // 2. Short technical data beeps as wordmark begins unfolding (synced with delay 0.55s)
       beepsTimer = window.setTimeout(() => {
         if (!cancelled) {
           const aCtx = getAudioContext();
           if (aCtx) playTechBeepsSound(aCtx);
         }
-      }, 750);
+      }, 550);
 
-      // 3. Play Qiro voice when the second image (wordmark) starts revealing (synced with delay 0.75s)
+      // 3. Play Qiro voice when the wordmark starts revealing (synced with delay 0.55s)
       voiceTimer = window.setTimeout(() => {
         if (!cancelled) {
           wordmarkStartedRef.current = true;
           playGrokkiVoice();
         }
-      }, 750);
+      }, 550);
     }
 
     // Stays up at least `duration`...
@@ -413,13 +436,12 @@ export const Preloader: React.FC<PreloaderProps> = ({
       if (!cancelled) startExit();
     }, Math.max(maxWait, duration));
 
-    // ...and waits for real assets if they're slow.
+    // ...and waits for real assets if they're slow (only active wordmark, not both themes).
     Promise.all([
       whenWindowLoaded(),
       fontsReady(),
       preloadImage(LOGO),
-      preloadImage(WORDMARK_DARK),
-      preloadImage(WORDMARK_LIGHT),
+      preloadImage(activeWordmark),
       preloadAudio(GROKKI_VOICE),
       ...assets.map(preloadImage),
     ])
@@ -446,6 +468,7 @@ export const Preloader: React.FC<PreloaderProps> = ({
       window.clearTimeout(cuteTimer);
       window.clearTimeout(beepsTimer);
       window.clearTimeout(voiceTimer);
+      window.clearTimeout(settledTimer);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointerdown', unlockAndPlay);
       document.body.style.overflow = originalOverflow;
@@ -458,54 +481,61 @@ export const Preloader: React.FC<PreloaderProps> = ({
       role="status"
       aria-live="polite"
       aria-label="Loading Qiro Studio"
-      style={
-        reduce
-          ? { opacity: fade }
-          : { WebkitMaskImage: mask, maskImage: mask }
-      }
-      className={`fixed inset-0 z-[9999] flex select-none items-center justify-center transition-colors duration-200 ${
+      style={{
+        opacity: fade,
+        scale: reduce ? 1 : overlayScale,
+        willChange: 'transform, opacity',
+      }}
+      className={`fixed inset-0 z-[9999] flex select-none items-center justify-center ${
         isDark ? 'bg-[#07080b]' : 'bg-[#f3f4f8]'
       }`}
       onClick={unlockAndPlay}
     >
-      {/* Logo + wordmark */}
+      {/* Logo + wordmark (pure GPU transforms — zero layout reflow) */}
       <motion.div
-        initial={reduce ? false : { scale: 0.2, opacity: 0 }}
+        initial={reduce ? false : { scale: 0.72, opacity: 0 }}
         animate={
           exiting && !reduce
-            ? { scale: 0.85, opacity: 0 }
+            ? { scale: 0.94, opacity: 0 }
             : { scale: 1, opacity: 1 }
         }
         transition={
           exiting
-            ? { duration: 0.35, ease: EASE }
-            : { duration: 0.55, ease: EASE }
+            ? { duration: 0.28, ease: EASE }
+            : { duration: 0.45, ease: EASE }
         }
-        className="flex h-16 items-center"
+        style={{ willChange: 'transform, opacity' }}
+        className="flex h-16 items-center gap-3"
       >
         {/* Logo pops in first */}
         <motion.img
           src={LOGO}
           alt=""
           draggable={false}
-          initial={reduce ? false : { scale: 0, opacity: 0, rotate: -20 }}
+          initial={reduce ? false : { scale: 0.3, opacity: 0, rotate: -18 }}
           animate={{ scale: 1, opacity: 1, rotate: 0 }}
-          transition={{ duration: 0.6, delay: 0.2, ease: EASE }}
-          className="h-10 w-auto md:h-[50px] md:w-[50px] md:mr-1 -mt-1 shrink-0 object-contain"
+          transition={{ duration: 0.48, delay: 0.12, ease: EASE }}
+          style={{ willChange: 'transform, opacity' }}
+          className="h-10 w-auto md:h-[52px] md:w-[52px] -mt-1 shrink-0 object-contain"
         />
 
-        {/* Wordmark unfolds beside it */}
+        {/* Wordmark unfolds beside it via GPU clipPath + translateX (zero width reflow!) */}
         <motion.div
-          initial={reduce ? false : { width: 0, opacity: 0, marginLeft: 0 }}
-          animate={{ width: 'auto', opacity: 1, marginLeft: 12 }}
-          transition={{ duration: 0.7, delay: 0.75, ease: EASE }}
+          initial={
+            reduce
+              ? false
+              : { clipPath: 'inset(0 100% 0 0)', x: -16, opacity: 0 }
+          }
+          animate={{ clipPath: 'inset(0 0% 0 0)', x: 0, opacity: 1 }}
+          transition={{ duration: 0.55, delay: 0.52, ease: EASE }}
+          style={{ willChange: 'clip-path, transform, opacity' }}
           className="overflow-hidden"
         >
           <img
             src={activeWordmark}
             alt="Qiro Studio"
             draggable={false}
-            className="block h-16 md:h-24 w-auto max-w-none object-contain"
+            className="block h-16 md:h-22 -ml-12 w-auto max-w-none object-contain"
           />
         </motion.div>
       </motion.div>

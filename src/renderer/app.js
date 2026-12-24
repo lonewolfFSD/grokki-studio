@@ -17,6 +17,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const badgeRow = document.getElementById('badgeRow');
   const settingsBtn = document.getElementById('settingsBtn');
   const pocketGrokkiBtn = document.getElementById('pocketGrokkiBtn');
+  const circleScreenBtn = document.getElementById('circleScreenBtn');
+  const islandCopyBtn = document.getElementById('islandCopyBtn');
+  const islandCircleBtn = document.getElementById('islandCircleBtn');
+  const islandStudioBtn = document.getElementById('islandStudioBtn');
+  const islandClearBtn = document.getElementById('islandClearBtn');
   const settingsSheet = document.getElementById('settingsSheet');
   const closeSettingsBtn = document.getElementById('closeSettingsBtn');
   const cancelSettingsBtn = document.getElementById('cancelSettingsBtn');
@@ -143,6 +148,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!text) return '';
     let raw = String(text).trim();
 
+    // 0. Extract <think>...</think> into a clean collapsible Thought process block
+    let thoughtHtml = '';
+    const thinkMatch = raw.match(/<think>([\s\S]*?)<\/think>/i);
+    if (thinkMatch) {
+      const thoughtText = thinkMatch[1].trim()
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      if (thoughtText) {
+        thoughtHtml = `<details class="island-thought-box"><summary>Thought process</summary><div class="island-thought-scroll"><div class="island-thought-track"><span class="island-thought-dot"></span><div class="island-thought-body">${thoughtText}</div></div></div></details>`;
+      }
+      raw = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+    }
+
     // 1. Extract and protect Code Blocks first so math inside code blocks isn't touched
     const codeSlots = [];
     raw = raw.replace(/```([a-z0-9_-]*)\n([\s\S]*?)```/gi, (match, lang, code) => {
@@ -180,7 +199,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     out = out.replace(/%%MATHSLOT(\d+)%%/g, (_, i) => mathSlots[Number(i)] || '');
     out = out.replace(/%%CODESLOT(\d+)%%/g, (_, i) => codeSlots[Number(i)] || '');
 
-    return out;
+    return `${thoughtHtml}${out}`;
   }
 
   function getIslandFileIconClass(ext) {
@@ -204,22 +223,67 @@ document.addEventListener('DOMContentLoaded', async () => {
   function parseMarkdownFallback(text) {
     let out = text;
 
-    // Inline code (detect filenames with extension -> Qiro Blue file chip)
-    out = out.replace(/`([^`\n]+)`/g, (_, c) => {
-      if (/(\\frac|\\int|\\sum|\\sqrt|\^[0-9a-zA-Z{]|_[0-9a-zA-Z{])/.test(c) && !/[{};=]/.test(c.replace(/\\[a-zA-Z]+\{[^{}]*\}/g, ''))) {
-        return renderMathExpr(c, false);
+    // Helper for inline formatting inside table cells & text
+    const formatInline = (str) => {
+      let s = str;
+      s = s.replace(/`([^`\n]+)`/g, (_, c) => {
+        if (/(\\frac|\\int|\\sum|\\sqrt|\^[0-9a-zA-Z{]|_[0-9a-zA-Z{])/.test(c) && !/[{};=]/.test(c.replace(/\\[a-zA-Z]+\{[^{}]*\}/g, ''))) {
+          return renderMathExpr(c, false);
+        }
+        const trimmed = c.trim();
+        const rawFile = trimmed.startsWith('@') ? trimmed.slice(1) : trimmed;
+        const fileMatch = rawFile.match(/^([a-zA-Z0-9_\-\.\/\\]+\.(tsx|ts|jsx|js|mjs|cjs|py|html|css|scss|json|ya?ml|toml|sql|rs|go|c|cpp|h|hpp|cs|java|sh|ps1|md|txt|pdf|docx?|pptx?|xlsx?|csv))$/i);
+        if (fileMatch) {
+          const cleanName = fileMatch[1];
+          const ext = fileMatch[2].toLowerCase();
+          const iconCls = getIslandFileIconClass(ext);
+          return `<span class="island-file-chip" data-grokki-file-chip="true" data-file-name="${cleanName}" title="Ctrl + Click to open ${cleanName}"><i class="${iconCls}"></i><span>${trimmed}</span></span>`;
+        }
+        return `<code>${c}</code>`;
+      });
+      s = s.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      s = s.replace(/__(.*?)__/g, '<strong>$1</strong>');
+      s = s.replace(/(^|[^\*])\*([^\*\n]+)\*([^\*]|$)/g, '$1<em>$2</em>$3');
+      s = s.replace(/(^|[^_])_([^_\n]+)_([^_]|$)/g, '$1<em>$2</em>$3');
+      s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s\)]+)\)/g, '<a href="#" data-external-href="$2" rel="noopener noreferrer">$1 ↗</a>');
+      return s;
+    };
+
+    // Extract Markdown pipe tables before paragraph/line-break conversion
+    const tableSlots = [];
+    const lines = out.split('\n');
+    const rebuilt = [];
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      const next = lines[i + 1];
+      if (
+        line && next &&
+        line.includes('|') &&
+        /^\s*\|?[\s:\-]+\|[\s:\-|]*$/.test(next)
+      ) {
+        const parseRow = (rowStr) => rowStr.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => formatInline(c.trim()));
+        const headers = parseRow(line);
+        const bodyRows = [];
+        i += 2;
+        while (i < lines.length && lines[i].trim() && lines[i].includes('|')) {
+          bodyRows.push(parseRow(lines[i]));
+          i++;
+        }
+        const thead = `<thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead>`;
+        const tbody = `<tbody>${bodyRows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+        const slotIdx = tableSlots.length;
+        tableSlots.push(`<div class="island-table-wrap"><table class="island-table">${thead}${tbody}</table></div>`);
+        rebuilt.push(`%%TABLESLOT${slotIdx}%%`);
+        continue;
       }
-      const trimmed = c.trim();
-      const rawFile = trimmed.startsWith('@') ? trimmed.slice(1) : trimmed;
-      const fileMatch = rawFile.match(/^([a-zA-Z0-9_\-\.\/\\]+\.(tsx|ts|jsx|js|mjs|cjs|py|html|css|scss|json|ya?ml|toml|sql|rs|go|c|cpp|h|hpp|cs|java|sh|ps1|md|txt|pdf|docx?|pptx?|xlsx?|csv))$/i);
-      if (fileMatch) {
-        const cleanName = fileMatch[1];
-        const ext = fileMatch[2].toLowerCase();
-        const iconCls = getIslandFileIconClass(ext);
-        return `<span class="island-file-chip" data-grokki-file-chip="true" data-file-name="${cleanName}" title="Ctrl + Click to open ${cleanName}"><i class="${iconCls}"></i><span>${trimmed}</span></span>`;
-      }
-      return `<code>${c}</code>`;
-    });
+      rebuilt.push(line);
+      i++;
+    }
+    out = rebuilt.join('\n');
+
+    // Inline code, bold, italic, links
+    out = formatInline(out);
 
     // Headers
     out = out.replace(/^#### (.*$)/gim, '<h4>$1</h4>');
@@ -227,16 +291,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     out = out.replace(/^## (.*$)/gim, '<h3>$1</h3>');
     out = out.replace(/^# (.*$)/gim, '<h3>$1</h3>');
 
-    // Bold
-    out = out.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-    out = out.replace(/__(.*?)__/g, '<strong>$1</strong>');
-
-    // Italic
-    out = out.replace(/(^|[^\*])\*([^\*\n]+)\*([^\*]|$)/g, '$1<em>$2</em>$3');
-    out = out.replace(/(^|[^_])_([^_\n]+)_([^_]|$)/g, '$1<em>$2</em>$3');
-
-    // Markdown Links: [label](url)
-    out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s\)]+)\)/g, '<a href="#" data-external-href="$2" rel="noopener noreferrer">$1 ↗</a>');
+    // Horizontal rules
+    out = out.replace(/^\s*(?:---|\*\*\*)\s*$/gim, '<hr/>');
 
     // Auto-link remaining bare URLs (http:// or https:// not preceded by href=" or >)
     out = out.replace(/(^|[^"'>])(https?:\/\/[a-zA-Z0-9\-_.]+(\.[a-zA-Z]{2,})[^\s<]*)/g, '$1<a href="#" data-external-href="$2" rel="noopener noreferrer">$2 ↗</a>');
@@ -248,6 +304,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Paragraphs / Linebreaks
     out = out.replace(/\n\n+/g, '</p><p>');
     out = out.replace(/\n/g, '<br/>');
+
+    // Clean up redundant <br/> next to block elements
+    out = out.replace(/(<\/(?:h3|h4|ul|hr)>)\s*<br\/>/gi, '$1');
+    out = out.replace(/<br\/>\s*(<(?:h3|h4|ul|hr)>|%%TABLESLOT\d+%%)/gi, '$1');
+    out = out.replace(/(%%TABLESLOT\d+%%)\s*<br\/>/gi, '$1');
+
+    // Restore tables
+    out = out.replace(/%%TABLESLOT(\d+)%%/g, (_, idx) => tableSlots[Number(idx)] || '');
 
     return `<p>${out}</p>`;
   }
@@ -303,6 +367,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       activeCursorEl = null;
     }
     responseText.classList.remove('grokki-typing-active');
+
+    if (islandDrawer) islandDrawer.classList.toggle('has-reply', Boolean(html && html.trim()));
 
     if (!animate) {
       responseText.innerHTML = html;
@@ -519,6 +585,80 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  function applyColorMode(mode, cfg = null) {
+    const isLight = mode === 'light';
+    document.documentElement.setAttribute('data-color-mode', isLight ? 'light' : 'dark');
+    document.documentElement.classList.toggle('dark', !isLight);
+    document.documentElement.classList.toggle('light', isLight);
+
+    if (cfg) {
+      const customBg = isLight ? cfg.lightBgColor : cfg.darkBgColor;
+      const customFg = isLight ? cfg.lightFgColor : cfg.darkFgColor;
+      if (customBg && String(customBg).trim()) {
+        document.documentElement.style.setProperty('--studio-island-bg', String(customBg).trim());
+      } else {
+        document.documentElement.style.removeProperty('--studio-island-bg');
+      }
+      if (customFg && String(customFg).trim()) {
+        document.documentElement.style.setProperty('--studio-island-fg', String(customFg).trim());
+      } else {
+        document.documentElement.style.removeProperty('--studio-island-fg');
+      }
+    }
+  }
+
+  // Initialize Island color mode immediately from saved Studio theme
+  try {
+    const savedTheme = localStorage.getItem('grokki_theme');
+    applyColorMode(savedTheme === 'light' ? 'light' : 'dark');
+  } catch (_) {
+    applyColorMode('dark');
+  }
+
+  // Wire up Modern Island Quick Actions (Circle Screen, Copy, Open Studio, Clear)
+  const triggerCircleToAsk = () => {
+    if (window.jarvisAPI && typeof window.jarvisAPI.startCircleToAsk === 'function') {
+      window.jarvisAPI.startCircleToAsk();
+    }
+  };
+  if (circleScreenBtn) circleScreenBtn.addEventListener('click', triggerCircleToAsk);
+  if (islandCircleBtn) islandCircleBtn.addEventListener('click', triggerCircleToAsk);
+  if (islandStudioBtn) {
+    islandStudioBtn.addEventListener('click', () => {
+      if (window.jarvisAPI && typeof window.jarvisAPI.openDashboard === 'function') {
+        window.jarvisAPI.openDashboard();
+      }
+    });
+  }
+  if (islandCopyBtn) {
+    islandCopyBtn.addEventListener('click', async () => {
+      const text = (responseText?.innerText || '').trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        islandCopyBtn.innerHTML = '<i class="fa-solid fa-check"></i><span>Copied</span>';
+        setTimeout(() => {
+          islandCopyBtn.innerHTML = '<i class="fa-regular fa-copy"></i><span>Copy</span>';
+        }, 1600);
+      } catch (_) {}
+    });
+  }
+  if (islandClearBtn) {
+    islandClearBtn.addEventListener('click', () => {
+      if (userText) userText.innerHTML = '';
+      if (responseText) responseText.innerHTML = '';
+      if (badgeRow) badgeRow.innerHTML = '';
+      if (optionRow) optionRow.innerHTML = '';
+      if (islandDrawer) {
+        islandDrawer.classList.remove('open', 'has-reply');
+      }
+      if (islandContainer) islandContainer.classList.remove('has-drawer-open');
+      if (window.jarvisAPI && window.jarvisAPI.setIslandExpanded) {
+        window.jarvisAPI.setIslandExpanded(false);
+      }
+    });
+  }
+
   applyPillTheme('grokki-blue');
 
   // 5. Initialize Screen Worker (Mini-Grokki Cursor)
@@ -719,14 +859,144 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   );
 
-  // Multi-Provider UI Controller
+  const localGgufConfigFields = document.getElementById('localGgufConfigFields');
+  const localGgufModelSelect = document.getElementById('localGgufModelSelect');
+  const localGgufCountBadge = document.getElementById('localGgufCountBadge');
+  const smartRouteConfigFields = document.getElementById('smartRouteConfigFields');
+  const geminiModelInput = document.getElementById('geminiModelInput');
+  const byokConfigFields = document.getElementById('byokConfigFields');
+  const byokKeyLabel = document.getElementById('byokKeyLabel');
+  const byokApiKeyInput = document.getElementById('byokApiKeyInput');
+  const byokModelInput = document.getElementById('byokModelInput');
+  const islandThemeModeSelect = document.getElementById('islandThemeModeSelect');
+  const islandPluginsCountBadge = document.getElementById('islandPluginsCountBadge');
+  const islandPluginsSummary = document.getElementById('islandPluginsSummary');
+  const islandSkillsCountBadge = document.getElementById('islandSkillsCountBadge');
+  const islandSkillsSummary = document.getElementById('islandSkillsSummary');
+  const openStudioPluginsBtn = document.getElementById('openStudioPluginsBtn');
+  const openStudioSkillsBtn = document.getElementById('openStudioSkillsBtn');
+  const openStudioFromSettingsBtn = document.getElementById('openStudioFromSettingsBtn');
+
+  let cachedIslandConfig = {};
+
+  async function refreshIslandModernSettings() {
+    // 1. Load installed HuggingFace GGUF models
+    try {
+      if (window.jarvisAPI?.getGrokkiLocalStatus && localGgufModelSelect) {
+        const st = await window.jarvisAPI.getGrokkiLocalStatus();
+        const models = Array.isArray(st?.models) ? st.models : [];
+        if (localGgufCountBadge) localGgufCountBadge.textContent = `${models.length} installed`;
+        localGgufModelSelect.innerHTML = '';
+        if (models.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = 'No GGUF models yet — download in Studio';
+          localGgufModelSelect.appendChild(opt);
+        } else {
+          models.forEach((m) => {
+            const fileName = m.fileName || m.name || String(m);
+            const opt = document.createElement('option');
+            opt.value = fileName;
+            opt.textContent = fileName;
+            localGgufModelSelect.appendChild(opt);
+          });
+          if (cachedIslandConfig.grokkiLocalModel) {
+            localGgufModelSelect.value = cachedIslandConfig.grokkiLocalModel;
+          }
+        }
+        localGgufModelSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    } catch (_) {}
+
+    // 2. Load live Connected Plugins summary
+    try {
+      if (window.jarvisAPI?.getPlugins) {
+        const [pRes, gSt, waSt] = await Promise.all([
+          window.jarvisAPI.getPlugins().catch(() => null),
+          window.jarvisAPI.getGoogleStatus ? window.jarvisAPI.getGoogleStatus().catch(() => null) : Promise.resolve(null),
+          window.jarvisAPI.getOpenWAStatus ? window.jarvisAPI.getOpenWAStatus().catch(() => null) : Promise.resolve(null),
+        ]);
+        const connectedNames = [];
+        if (gSt?.connected) connectedNames.push('Google Workspace');
+        if (waSt?.connected) connectedNames.push('WhatsApp');
+        for (const cp of pRes?.custom || []) {
+          if (cp.isEnabled) connectedNames.push(cp.name);
+        }
+        if (islandPluginsCountBadge) islandPluginsCountBadge.textContent = String(connectedNames.length);
+        if (islandPluginsSummary) {
+          islandPluginsSummary.textContent =
+            connectedNames.length > 0
+              ? connectedNames.slice(0, 4).join(', ') + (connectedNames.length > 4 ? ` +${connectedNames.length - 4} more` : '')
+              : 'No external plugins connected yet';
+        }
+      }
+    } catch (_) {}
+
+    // 3. Load live Active Skills summary
+    try {
+      if (window.jarvisAPI?.getSkills) {
+        const sRes = await window.jarvisAPI.getSkills();
+        const skillsList = Array.isArray(sRes) ? sRes : (sRes?.skills || []);
+        const enabledSkills = skillsList.filter((s) => s.isEnabled !== false);
+        if (islandSkillsCountBadge) islandSkillsCountBadge.textContent = String(enabledSkills.length);
+        if (islandSkillsSummary) {
+          islandSkillsSummary.textContent =
+            enabledSkills.length > 0
+              ? enabledSkills.slice(0, 3).map((s) => `/${s.id}`).join(', ') + (enabledSkills.length > 3 ? ` +${enabledSkills.length - 3} more` : '')
+              : 'No skills active yet';
+        }
+      }
+    } catch (_) {}
+  }
+
+  const openStudioPage = (tab) => {
+    if (typeof closeSettings === 'function') {
+      try { closeSettings(false); } catch (_) {}
+    }
+    if (window.jarvisAPI && typeof window.jarvisAPI.openStudioTab === 'function') {
+      window.jarvisAPI.openStudioTab(tab);
+    } else if (window.jarvisAPI && typeof window.jarvisAPI.openDashboard === 'function') {
+      window.jarvisAPI.openDashboard();
+    }
+  };
+  if (openStudioPluginsBtn) openStudioPluginsBtn.addEventListener('click', () => openStudioPage('plugins'));
+  if (openStudioSkillsBtn) openStudioSkillsBtn.addEventListener('click', () => openStudioPage('skills'));
+  if (openStudioFromSettingsBtn) openStudioFromSettingsBtn.addEventListener('click', () => openStudioPage('settings'));
+
+  if (islandThemeModeSelect) {
+    islandThemeModeSelect.addEventListener('change', () => {
+      applyColorMode(islandThemeModeSelect.value, cachedIslandConfig);
+    });
+  }
+
+  if (settingsBtn) {
+    settingsBtn.addEventListener('click', () => {
+      refreshIslandModernSettings();
+    });
+  }
+
+  // Multi-Provider UI Controller (Synced with Qiro Studio — no Ollama)
   function updateProviderUI(provider) {
-    const p = provider || 'gemini';
+    const p = provider === 'ollama' ? 'grokki_local' : (provider || 'grokki_local');
     if (providerSelect) providerSelect.value = p;
+    if (localGgufConfigFields) localGgufConfigFields.classList.toggle('hidden', p !== 'grokki_local');
+    if (smartRouteConfigFields) smartRouteConfigFields.classList.toggle('hidden', p !== 'grokki_free_proxy');
     if (geminiConfigFields) geminiConfigFields.classList.toggle('hidden', p !== 'gemini');
     if (groqConfigFields) groqConfigFields.classList.toggle('hidden', p !== 'groq');
-    if (ollamaConfigFields) ollamaConfigFields.classList.toggle('hidden', p !== 'ollama');
     if (openrouterConfigFields) openrouterConfigFields.classList.toggle('hidden', p !== 'openrouter');
+
+    const isByok = ['openai', 'anthropic', 'deepseek'].includes(p);
+    if (byokConfigFields) byokConfigFields.classList.toggle('hidden', !isByok);
+    if (isByok) {
+      const meta = {
+        openai: { label: 'OpenAI API Key', keyField: 'openaiApiKey', modelField: 'openaiModel', defModel: 'gpt-4o-mini' },
+        anthropic: { label: 'Anthropic API Key', keyField: 'anthropicApiKey', modelField: 'anthropicModel', defModel: 'claude-3-5-sonnet-latest' },
+        deepseek: { label: 'DeepSeek API Key', keyField: 'deepseekApiKey', modelField: 'deepseekModel', defModel: 'deepseek-chat' },
+      }[p];
+      if (byokKeyLabel) byokKeyLabel.textContent = meta.label;
+      if (byokApiKeyInput) byokApiKeyInput.value = cachedIslandConfig[meta.keyField] || '';
+      if (byokModelInput) byokModelInput.value = cachedIslandConfig[meta.modelField] || meta.defModel;
+    }
   }
 
   if (providerSelect) {
@@ -738,11 +1008,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Load Preferences
   try {
     const config = await window.jarvisAPI.getConfig();
+    cachedIslandConfig = config || {};
     if (config.provider) {
       updateProviderUI(config.provider);
     } else {
-      updateProviderUI('gemini');
+      updateProviderUI('grokki_local');
     }
+    if (config.geminiModel && geminiModelInput) geminiModelInput.value = config.geminiModel;
+    if (islandThemeModeSelect) {
+      islandThemeModeSelect.value = config.dashboardTheme === 'dark' ? 'dark' : 'light';
+    }
+    refreshIslandModernSettings();
     if (config.geminiApiKey) {
       agent.setApiKey(config.geminiApiKey);
       geminiApiKeyInput.value = config.geminiApiKey;
@@ -763,6 +1039,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     if (config.hotkey) {
       hotkeyInput.value = config.hotkey;
+    }
+    if (config.dashboardTheme || config.lightBgColor || config.darkBgColor) {
+      applyColorMode(config.dashboardTheme || 'light', config);
     }
     if (config.pillTheme) {
       savedPillTheme = config.pillTheme;
@@ -792,9 +1071,42 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   } catch (e) {}
 
+  // Live Scrollable Thinking Stream in Qiro Island (matches Qiro Studio ChatTab)
+  if (window.jarvisAPI && typeof window.jarvisAPI.onAgentStep === 'function') {
+    window.jarvisAPI.onAgentStep((step) => {
+      if (!step || !agentProcessing) return;
+      if (step.name === 'live_thought' && step.args && typeof step.args.text === 'string' && step.args.text.trim()) {
+        const safeThought = step.args.text.trim()
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        let liveBox = responseText.querySelector('.island-live-thought');
+        if (!liveBox) {
+          responseText.innerHTML =
+            `<div class="island-live-thought">` +
+              `<div class="island-live-thought-head"><span class="island-thought-pulse"></span><span>Thinking</span></div>` +
+              `<div class="island-live-thought-scroll"><div class="island-live-thought-track"><span class="island-thought-dot"></span><div class="island-live-thought-text"></div></div></div>` +
+            `</div>`;
+          liveBox = responseText.querySelector('.island-live-thought');
+        }
+        const textEl = liveBox.querySelector('.island-live-thought-text');
+        const scrollEl = liveBox.querySelector('.island-live-thought-scroll');
+        if (textEl) textEl.innerHTML = safeThought.replace(/\n/g, '<br/>');
+        if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
+        if (islandDrawer) islandDrawer.scrollTop = islandDrawer.scrollHeight;
+      }
+    });
+  }
+
   // Live Sync with Dashboard Studio Updates
   if (window.jarvisAPI && window.jarvisAPI.onConfigUpdated) {
     window.jarvisAPI.onConfigUpdated((updated) => {
+      if (updated.dashboardTheme || updated.lightBgColor !== undefined || updated.darkBgColor !== undefined) {
+        applyColorMode(
+          updated.dashboardTheme || document.documentElement.getAttribute('data-color-mode') || 'light',
+          updated
+        );
+      }
       if (updated.pillTheme) {
         savedPillTheme = updated.pillTheme;
         applyPillTheme(updated.pillTheme);
@@ -1616,7 +1928,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     updateSendButtonState();
     badgeRow.innerHTML = '';
     userText.innerText = text;
-    setResponseHTML('<span style="color:rgba(255,255,255,0.5);">Thinking...</span>');
+    setResponseHTML('<span class="island-thinking-status">Thinking...</span>');
     islandDrawer.classList.add('open');
     islandContainer.classList.add('has-drawer-open');
 
@@ -2635,18 +2947,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   cancelSettingsBtn.addEventListener('click', () => closeSettings(true));
 
   saveSettingsBtn.addEventListener('click', async () => {
-    const newProvider = providerSelect ? providerSelect.value : 'gemini';
-    const newApiKey = geminiApiKeyInput.value.trim();
+    const newProvider = providerSelect ? providerSelect.value : 'grokki_local';
+    const newApiKey = geminiApiKeyInput ? geminiApiKeyInput.value.trim() : '';
+    const newGeminiModel = (geminiModelInput && geminiModelInput.value.trim()) || 'gemini-2.5-flash';
     const newGroqApiKey = groqApiKeyInput ? groqApiKeyInput.value.trim() : '';
     const newGroqModel = (groqModelInput && groqModelInput.value.trim()) || 'openai/gpt-oss-120b';
-    const newOllamaEndpoint = (ollamaEndpointInput && ollamaEndpointInput.value.trim()) || 'http://127.0.0.1:11434';
-    const newOllamaModel = (ollamaModelInput && ollamaModelInput.value.trim()) || 'llama3.2';
     const newOpenrouterApiKey = openrouterApiKeyInput ? openrouterApiKeyInput.value.trim() : '';
-    const newOpenrouterModel = (openrouterModelInput && openrouterModelInput.value.trim()) || 'meta-llama/llama-3.3-70b-instruct:free';
-    const newWakeWord = wakeWordInput.value.trim() || 'Hey Qiro';
-    const newHotkey = hotkeyInput.value.trim() || 'Alt+Q';
+    const newOpenrouterModel = (openrouterModelInput && openrouterModelInput.value.trim()) || 'openrouter/free';
+    const newLocalGgufModel = localGgufModelSelect ? localGgufModelSelect.value : '';
+    const newThemeMode = islandThemeModeSelect ? islandThemeModeSelect.value : (document.documentElement.getAttribute('data-color-mode') || 'light');
+    const newWakeWord = wakeWordInput ? (wakeWordInput.value.trim() || 'Hey Qiro') : 'Hey Qiro';
+    const newHotkey = hotkeyInput ? (hotkeyInput.value.trim() || 'Alt+Q') : 'Alt+Q';
     const newWakeWordEnabled = wakeWordToggle ? wakeWordToggle.checked : false;
-    const newMusicProvider = musicProviderSelect ? musicProviderSelect.value : 'ytmusic';
     const newTtsEnabled = ttsEnabledToggle ? ttsEnabledToggle.checked : true;
     const newTtsVoice = ttsVoiceSelect ? ttsVoiceSelect.value : 'af_bella';
 
@@ -2654,26 +2966,41 @@ document.addEventListener('DOMContentLoaded', async () => {
     voice.setWakeWord(newWakeWord);
     voice.setTTSEnabled(newTtsEnabled);
     voice.setVoice(newTtsVoice);
+    applyColorMode(newThemeMode, cachedIslandConfig);
 
     savedPillTheme = activePillTheme;
 
-    await window.jarvisAPI.saveConfig({
+    const patch = {
       provider: newProvider,
+      dashboardTheme: newThemeMode,
       geminiApiKey: newApiKey,
+      geminiModel: newGeminiModel,
       groqApiKey: newGroqApiKey,
       groqModel: newGroqModel,
-      ollamaEndpoint: newOllamaEndpoint,
-      ollamaModel: newOllamaModel,
       openrouterApiKey: newOpenrouterApiKey,
       openrouterModel: newOpenrouterModel,
+      ...(newLocalGgufModel ? { grokkiLocalModel: newLocalGgufModel } : {}),
       wakeWord: newWakeWord,
       hotkey: newHotkey,
       pillTheme: savedPillTheme,
       wakeWordEnabled: newWakeWordEnabled,
-      musicProvider: newMusicProvider,
       ttsEnabled: newTtsEnabled,
       ttsVoice: newTtsVoice,
-    });
+    };
+
+    if (newProvider === 'openai') {
+      patch.openaiApiKey = byokApiKeyInput ? byokApiKeyInput.value.trim() : '';
+      patch.openaiModel = (byokModelInput && byokModelInput.value.trim()) || 'gpt-4o-mini';
+    } else if (newProvider === 'anthropic') {
+      patch.anthropicApiKey = byokApiKeyInput ? byokApiKeyInput.value.trim() : '';
+      patch.anthropicModel = (byokModelInput && byokModelInput.value.trim()) || 'claude-3-5-sonnet-latest';
+    } else if (newProvider === 'deepseek') {
+      patch.deepseekApiKey = byokApiKeyInput ? byokApiKeyInput.value.trim() : '';
+      patch.deepseekModel = (byokModelInput && byokModelInput.value.trim()) || 'deepseek-chat';
+    }
+
+    cachedIslandConfig = { ...cachedIslandConfig, ...patch };
+    await window.jarvisAPI.saveConfig(patch);
 
     sound.playSuccess();
     closeSettings(false);

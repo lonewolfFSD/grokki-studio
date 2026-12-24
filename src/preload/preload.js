@@ -454,6 +454,14 @@ try {
     // Inline Chat Media Helpers (Audio / Video / Image playback & Explorer reveal)
     readMediaDataUrl: (filePath) => ipcRenderer.invoke('jarvis:read-media-data-url', filePath),
     revealInFolder: (filePath) => ipcRenderer.invoke('jarvis:reveal-in-folder', filePath),
+
+    // Open Qiro Studio directly to a specific page (plugins, skills, settings, chat)
+    openStudioTab: (tab) => ipcRenderer.invoke('dashboard:open-studio-tab', tab),
+    onNavigateTab: (callback) => {
+      const handler = (event, tab) => callback(tab);
+      ipcRenderer.on('dashboard:navigate-tab', handler);
+      return () => ipcRenderer.removeListener('dashboard:navigate-tab', handler);
+    },
     getHfGgufFiles: (repoId) => ipcRenderer.invoke('grokki-local:repo-files', { repoId }),
     downloadHfGgufModel: (repoId, filePath) => ipcRenderer.invoke('grokki-local:download-model', { repoId, filePath }),
     cancelHfGgufDownload: () => ipcRenderer.invoke('grokki-local:cancel-download'),

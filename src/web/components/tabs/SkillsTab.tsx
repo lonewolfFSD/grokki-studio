@@ -261,7 +261,7 @@ ${skill.instructions}
   }, [skills, filterView]);
 
   return (
-    <div className="flex-1 w-full min-h-full bg-[#fff] dark:bg-[#070709] text-gray-900 dark:text-zinc-100 font-sans select-none px-8 py-10 overflow-y-auto">
+    <div className="flex-1 w-full h-full bg-transparent text-gray-900 dark:text-zinc-100 font-sans select-none px-4 sm:px-6 py-4 overflow-y-auto">
       {/* Floating Notification */}
       {feedbackNotice && (
         <div className="fixed top-6 right-8 z-50 px-3.5 py-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-medium shadow-xl flex items-center gap-2 animate-in fade-in duration-150">
@@ -316,8 +316,8 @@ ${skill.instructions}
               onDrop={handleDrop}
               className={`w-full border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center cursor-pointer transition-all ${
                 isDragging
-                  ? 'border-gray-500 dark:border-zinc-400 bg-white/90 dark:bg-zinc-800/40'
-                  : 'border-[#d0d0dc] dark:border-zinc-800 hover:border-gray-400 dark:hover:border-zinc-600 bg-white/70 dark:bg-[#0b0c10] hover:bg-white dark:hover:bg-[#0e0f14]'
+                  ? 'border-gray-500 dark:border-zinc-400 bg-white dark:bg-white/[0.06]'
+                  : 'border-gray-300/90 dark:border-white/[0.12] hover:border-gray-400 dark:hover:border-white/25 bg-white/80 dark:bg-[#14151b]/70 hover:bg-white dark:hover:bg-[#14151b]'
               }`}
             >
               <input
@@ -394,8 +394,8 @@ ${skill.instructions}
                     }}
                     className={`flex items-center justify-between p-4 rounded-xl border transition-all cursor-pointer ${
                       skill.isEnabled
-                        ? 'bg-white dark:bg-[#0d0e12] border-gray-200 dark:border-zinc-800 hover:border-gray-300 dark:hover:border-zinc-700 hover:bg-gray-50/70 dark:hover:bg-[#111216]'
-                        : 'bg-gray-50/50 dark:bg-[#070709] border-gray-200/60 dark:border-zinc-800 opacity-60 hover:opacity-80'
+                        ? 'bg-white dark:bg-[#14151b] border-gray-200/80 dark:border-white/[0.08] hover:border-gray-300 dark:hover:border-white/15 hover:bg-white dark:hover:bg-[#181922]'
+                        : 'bg-white/50 dark:bg-[#14151b]/50 border-gray-200/60 dark:border-white/[0.05] opacity-60 hover:opacity-85'
                     }`}
                   >
                     {/* Left: Command, Title, Description */}

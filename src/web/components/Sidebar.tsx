@@ -248,6 +248,25 @@ export const Sidebar = React.memo<SidebarProps>(({
   const [isResizing, setIsResizing] = useState(false);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
 
+  const [pendingDeleteConvo, setPendingDeleteConvo] = useState<{ id: string; title: string } | null>(null);
+
+  useEffect(() => {
+    if (!pendingDeleteConvo) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setPendingDeleteConvo(null);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const idToDelete = pendingDeleteConvo.id;
+        setPendingDeleteConvo(null);
+        onDeleteConversation?.(idToDelete);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pendingDeleteConvo, onDeleteConversation]);
+
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -1561,8 +1580,12 @@ export const Sidebar = React.memo<SidebarProps>(({
                 onClick={(e) => {
                   e.stopPropagation();
                   const targetId = convoMenu.id;
+                  const targetConvo = conversations.find((c) => c.id === targetId);
                   setConvoMenu(null);
-                  onDeleteConversation?.(targetId);
+                  setPendingDeleteConvo({
+                    id: targetId,
+                    title: targetConvo?.title || 'this chat',
+                  });
                 }}
                 className="h-[28px] px-2.5 rounded-lg text-[12px] text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 cursor-pointer flex items-center gap-2.5 transition-colors border-none bg-transparent w-full text-left"
               >
@@ -1791,6 +1814,56 @@ export const Sidebar = React.memo<SidebarProps>(({
       onSelectConversation={onSelectConversation}
       onSelectTab={onSelectTab}
     />
+
+    {/* Delete Chat Confirmation Modal */}
+    {pendingDeleteConvo && (
+      <div
+        className="fixed inset-0 z-[10050] bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4 select-none animate-in fade-in duration-150"
+        onClick={() => setPendingDeleteConvo(null)}
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-chat-title"
+          onClick={(e) => e.stopPropagation()}
+          className="w-full max-w-[380px] rounded-2xl bg-white dark:bg-[#16171d] border border-gray-200 dark:border-white/10 p-5 flex flex-col gap-4 text-gray-900 dark:text-gray-100"
+        >
+          <div className="flex flex-col gap-1.5">
+            <h3 id="delete-chat-title" className="text-[15px] font-semibold text-gray-950 dark:text-white">
+              Delete chat?
+            </h3>
+            <p className="text-[12.5px] leading-relaxed text-gray-600 dark:text-zinc-400">
+              This will permanently delete{' '}
+              <span className="font-medium text-gray-900 dark:text-zinc-200">
+                &ldquo;{pendingDeleteConvo.title}&rdquo;
+              </span>{' '}
+              and all messages inside it. This cannot be undone.
+            </p>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setPendingDeleteConvo(null)}
+              className="h-8 px-3.5 rounded-lg text-[12.5px] font-medium text-gray-700 dark:text-zinc-300 bg-gray-100 hover:bg-gray-200/80 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] border border-gray-200/80 dark:border-white/10 transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const idToDelete = pendingDeleteConvo.id;
+                setPendingDeleteConvo(null);
+                onDeleteConversation?.(idToDelete);
+              }}
+              className="h-8 px-3.5 rounded-lg text-[12.5px] font-semibold text-white bg-red-600 hover:bg-red-700 transition-colors cursor-pointer border-none"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
 
     {/* Archive Chat Notification Toast */}
     {archiveToast && (

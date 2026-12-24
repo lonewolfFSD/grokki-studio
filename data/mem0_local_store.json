@@ -1065,5 +1065,75 @@
     "category": "fact",
     "mode": "chat",
     "created_at": 1798053080705
+  },
+  {
+    "id": "mem_1798096341160_iztd",
+    "memory": "User name is feeling worse today bro",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798096341160
+  },
+  {
+    "id": "mem_1798096491744_fwzb",
+    "memory": "User hates maths.",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798096491744
+  },
+  {
+    "id": "mem_1798097670155_lr0d",
+    "memory": "User has a portfolio site at https://qirostudio.itzajx.in",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798097670155
+  },
+  {
+    "id": "mem_1798097670155_qb8p",
+    "memory": "User uses Bootstrap 5.3 with custom navy‑teal theme",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798097670155
+  },
+  {
+    "id": "mem_1798097670155_71a0",
+    "memory": "User’s site is fully responsive and includes About, Projects, Skills and Contact sections",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798097670155
+  },
+  {
+    "id": "mem_1798098062351_w8em",
+    "memory": "User is interested in analyzing portfolio websites",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798098062351
+  },
+  {
+    "id": "mem_1798098334063_f9q5",
+    "memory": "User is working on or associated with the website qirostudio.itzajx.in",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798098334063
+  },
+  {
+    "id": "mem_1798103467800_a0in",
+    "memory": "User uses QiroStudio as an AI‑powered website analyzer",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798103467800
+  },
+  {
+    "id": "mem_1798103467801_ba9h",
+    "memory": "User values image recognition, tool comparison, and source citations in website analysis",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798103467801
+  },
+  {
+    "id": "mem_1798103467801_88rk",
+    "memory": "User prefers concise markdown summaries for clear documentation",
+    "category": "fact",
+    "mode": "chat",
+    "created_at": 1798103467801
   }
 ]

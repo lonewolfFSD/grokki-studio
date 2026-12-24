@@ -268,7 +268,42 @@ export function useConversations() {
     []
   );
 
+  const requestAiTitle = useCallback((convoId: string, userMessage: string, assistantReply = '') => {
+    const trimmedUser = (userMessage || '').trim();
+    if (
+      !convoId ||
+      !trimmedUser ||
+      autoTitledIdsRef.current.has(convoId) ||
+      manuallyRenamedIdsRef.current.has(convoId) ||
+      typeof window === 'undefined' ||
+      !window.jarvisAPI?.generateChatTitle
+    ) {
+      return;
+    }
+
+    autoTitledIdsRef.current.add(convoId);
+    window.jarvisAPI
+      .generateChatTitle({
+        userMessage: trimmedUser,
+        assistantReply: (assistantReply || '').trim(),
+      })
+      .then((res) => {
+        if (res?.success && res.title && !manuallyRenamedIdsRef.current.has(convoId)) {
+          setConversations((curr) =>
+            curr.map((c) => (c.id === convoId ? { ...c, title: res.title! } : c))
+          );
+        } else {
+          autoTitledIdsRef.current.delete(convoId);
+        }
+      })
+      .catch(() => {
+        autoTitledIdsRef.current.delete(convoId);
+      });
+  }, []);
+
   const updateConversationMessages = useCallback((convoId: string, updater: (prevMessages: ChatMessage[]) => ChatMessage[]) => {
+    let pendingTitleReq: { id: string; userMessage: string; assistantReply?: string } | null = null;
+
     setConversations((prev) => {
       const targetId = convoId || activeId;
       const existing = prev.find((c) => c.id === targetId);
@@ -288,8 +323,9 @@ export function useConversations() {
         const isAgent = mode === 'agent';
         const defaultTitle = isAgent ? 'New Agent Session' : 'New Chat';
         const finalTitle = nextTitle === 'New Chat' ? defaultTitle : nextTitle;
+        const resolvedId = targetId || generateId();
         const newConvo: Conversation = {
-          id: targetId || generateId(),
+          id: resolvedId,
           title: finalTitle,
           createdAt: now,
           updatedAt: now,
@@ -300,6 +336,16 @@ export function useConversations() {
           effort: pendingConvoMeta?.effort || 'high',
           permission: pendingConvoMeta?.permission || 'turbo',
         };
+        if (firstUser && (firstUser.content || '').trim()) {
+          const firstAssistant = nextMsgs.find(
+            (m) => m.role === 'assistant' && !m.isStreaming && (m.content || '').trim().length > 2
+          );
+          pendingTitleReq = {
+            id: resolvedId,
+            userMessage: firstUser.content,
+            assistantReply: firstAssistant?.content || '',
+          };
+        }
         setPendingConvoMeta(null);
         return [newConvo, ...prev];
       }
@@ -319,32 +365,18 @@ export function useConversations() {
           }
         }
 
-        // Trigger AI-generated concise title once the first assistant reply finishes
-        if (
-          !autoTitledIdsRef.current.has(targetId) &&
-          !manuallyRenamedIdsRef.current.has(targetId) &&
-          typeof window !== 'undefined' &&
-          window.jarvisAPI?.generateChatTitle
-        ) {
+        // Trigger AI-generated concise title immediately on the first user message (or retry once assistant replies)
+        if (!autoTitledIdsRef.current.has(targetId) && !manuallyRenamedIdsRef.current.has(targetId)) {
           const firstUser = nextMsgs.find((m) => m.role === 'user' && (m.content || '').trim());
-          const firstAssistant = nextMsgs.find(
-            (m) => m.role === 'assistant' && !m.isStreaming && (m.content || '').trim().length > 2
-          );
-          if (firstUser && firstAssistant) {
-            autoTitledIdsRef.current.add(targetId);
-            window.jarvisAPI
-              .generateChatTitle({
-                userMessage: firstUser.content,
-                assistantReply: firstAssistant.content,
-              })
-              .then((res) => {
-                if (res?.success && res.title && !manuallyRenamedIdsRef.current.has(targetId)) {
-                  setConversations((curr) =>
-                    curr.map((c) => (c.id === targetId ? { ...c, title: res.title! } : c))
-                  );
-                }
-              })
-              .catch(() => {});
+          if (firstUser) {
+            const firstAssistant = nextMsgs.find(
+              (m) => m.role === 'assistant' && !m.isStreaming && (m.content || '').trim().length > 2
+            );
+            pendingTitleReq = {
+              id: targetId,
+              userMessage: firstUser.content,
+              assistantReply: firstAssistant?.content || '',
+            };
           }
         }
 
@@ -356,7 +388,12 @@ export function useConversations() {
         };
       });
     });
-  }, [activeId, pendingConvoMeta]);
+
+    if (pendingTitleReq) {
+      const req = pendingTitleReq as { id: string; userMessage: string; assistantReply?: string };
+      requestAiTitle(req.id, req.userMessage, req.assistantReply || '');
+    }
+  }, [activeId, pendingConvoMeta, requestAiTitle]);
 
   const updateActiveMessages = useCallback((updater: (prevMessages: ChatMessage[]) => ChatMessage[]) => {
     updateConversationMessages(activeId, updater);

@@ -1942,8 +1942,31 @@ ipcMain.on('jarvis:finish-dictation-audio', async (event, { base64Audio, mimeTyp
 });
 
 
+ipcMain.handle('dashboard:open-studio-tab', async (event, tab) => {
+  try {
+    openDashboardWindow(true);
+    if (tab && dashboardWindow && !dashboardWindow.isDestroyed() && dashboardWindow.webContents) {
+      const sendNav = () => {
+        if (dashboardWindow && !dashboardWindow.isDestroyed() && dashboardWindow.webContents) {
+          dashboardWindow.webContents.send('dashboard:navigate-tab', String(tab));
+        }
+      };
+      if (dashboardWindow.webContents.isLoading()) {
+        dashboardWindow.webContents.once('did-finish-load', sendNav);
+      } else {
+        sendNav();
+      }
+    }
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err?.message || 'Failed to open Studio' };
+  }
+});
+
 ipcMain.handle('jarvis:generate-chat-title', async (event, { userMessage = '', assistantReply = '' } = {}) => {
   try {
+    const cfg = loadConfig();
+    if (cfg) agentBrain.activeConfig = cfg;
     return await agentBrain.generateChatTitle(userMessage, assistantReply);
   } catch (err) {
     return { success: false, title: '', error: err?.message || 'Title generation failed' };

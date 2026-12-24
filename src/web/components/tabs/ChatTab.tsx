@@ -79,6 +79,7 @@ import { WeatherCarousel, parseWeatherForecastFromMarkdown, stripWeatherTableFro
 import { WorkspaceMentionMenu } from '../WorkspaceMentionMenu';
 import { WorkspaceMentionPill } from '../WorkspaceMentionPill';
 import SpecularButton from '../../../effects/SpecularButton';
+import SnowCap from '../../../effects/SnowCap';
 import GradualBlur from '../../../effects/GradualBlur';
 import { GroundingMetadata, GroundingImage, WorkspaceMention } from '../../types/jarvis';
 import { highlightCode } from '../../utils/syntaxHighlight';
@@ -4762,7 +4763,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
     }
   }, [activeConversation.id, onSetConvoThinking, onUpdateConvoMessages, onUpdateMessages, pendingPermission]);
 
-  const handleSendMessage = async (textToSend?: string) => {
+  const handleSendMessage = async (textToSend?: string, extraPlugins?: ChatPluginMentionItem[]) => {
     const liveSpokenText =
       isRecording && interimTranscript
         ? `${inputValue ? `${inputValue} ` : ''}${interimTranscript}`
@@ -4803,6 +4804,13 @@ export const ChatTab = React.memo<ChatTabProps>(({
 
     const currentMentions = [...stagedMentions];
     const currentActivePlugins = [...stagedPlugins];
+    if (Array.isArray(extraPlugins) && extraPlugins.length > 0) {
+      for (const ep of extraPlugins) {
+        if (ep && !currentActivePlugins.some((ap) => ap.id === ep.id)) {
+          currentActivePlugins.push(ep);
+        }
+      }
+    }
 
     if (!agentMode && text.includes('@')) {
       for (const p of chatPluginsList) {
@@ -7270,6 +7278,14 @@ export const ChatTab = React.memo<ChatTabProps>(({
               </div>
             )}
 
+            <SnowCap
+              block
+              radius={18}
+              depth={6}
+              overhang={3}
+              theme={isDarkTheme ? 'dark' : 'light'}
+              className="w-full z-20"
+            >
             <SpecularButton
               as="div"
               size="xl"
@@ -7288,7 +7304,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
               followMouse={false}
               autoAnimate
               proximity={250}
-              className="w-full bg-white/75 dark:bg-[#0f0f13]/65 backdrop-blur-md shadow-sm hover:shadow-md p-3 transition-all flex flex-col gap-2.5 text-left relative z-20"
+              className="w-full bg-white/75 dark:bg-[#0f0f13]/65 backdrop-blur-md shadow-sm hover:shadow-md p-3 transition-all flex flex-col gap-2.5 text-left relative"
             >
               {/* Compact Attached Images / Files Strip Inside Input */}
               {renderComposerAttachments()}
@@ -7542,6 +7558,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
                 </div>
               </div>
             </SpecularButton>
+            </SnowCap>
             <AnimatePresence initial={false}>
               {agentMode && (
                 <motion.div
@@ -7587,7 +7604,25 @@ export const ChatTab = React.memo<ChatTabProps>(({
                       <button
                         key={`${item.title}-${idx}`}
                         type="button"
-                        onClick={() => handleSendMessage(item.prompt)}
+                        onClick={() => {
+                          if (item.pluginId) {
+                            const matched = chatPluginsList.find(
+                              (p) =>
+                                p.id.toLowerCase() === item.pluginId!.toLowerCase() ||
+                                (item.pluginName && p.name.toLowerCase() === item.pluginName.toLowerCase())
+                            );
+                            const pluginItem: ChatPluginMentionItem = matched || {
+                              id: item.pluginId,
+                              name: item.pluginName || item.title,
+                              description: item.desc,
+                              imageUrl: item.pluginImageUrl || null,
+                              connected: true,
+                            };
+                            handleSendMessage(item.prompt, [pluginItem]);
+                          } else {
+                            handleSendMessage(item.prompt);
+                          }
+                        }}
                         className="flex items-center gap-3 px-4 py-3 rounded-lg border border-gray-200/80 dark:border-white/[0.08] bg-white/70 dark:bg-[#0e0f14]/85 backdrop-blur-md text-left transition-all duration-150 hover:bg-gray-100/80 dark:hover:bg-white/[0.05] hover:border-gray-300 dark:hover:border-white/15 group cursor-pointer shadow-xs min-w-0"
                       >
                         {item.pluginId ? (
@@ -8439,6 +8474,14 @@ export const ChatTab = React.memo<ChatTabProps>(({
 
             {renderPermissionCard()}
 
+            <SnowCap
+              block
+              radius={18}
+              depth={6}
+              overhang={3}
+              theme={isDarkTheme ? 'dark' : 'light'}
+              className="w-full mb-1.5 z-20"
+            >
             <SpecularButton
               as="div"
               size="lg"
@@ -8457,7 +8500,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
               followMouse={false}
               autoAnimate
               proximity={250}
-              className="w-full bg-white/75 dark:bg-[#131317]/65 backdrop-blur-md shadow-sm hover:shadow-md mb-1.5 p-3 transition-all flex flex-col gap-2.5 text-left relative z-20"
+              className="w-full bg-white/75 dark:bg-[#131317]/65 backdrop-blur-md shadow-sm hover:shadow-md p-3 transition-all flex flex-col gap-2.5 text-left relative"
             >
               {/* Compact Attached Images / Files Strip Inside Input */}
               {renderComposerAttachments()}
@@ -8711,6 +8754,7 @@ export const ChatTab = React.memo<ChatTabProps>(({
                 </div>
               </div>
             </SpecularButton>
+            </SnowCap>
             <AnimatePresence initial={false}>
               {agentMode && (
                 <motion.div

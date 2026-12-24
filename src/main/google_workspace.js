@@ -454,36 +454,94 @@ class GoogleWorkspaceManager {
   }
 
   // --- GOOGLE CALENDAR ---
-  async getUpcomingEvents(maxResults = 5) {
+  async getUpcomingEvents(maxResults = 10, options = {}) {
     if (!this.isConnected()) return { success: false, error: 'NOT_CONNECTED' };
     const calendar = google.calendar({ version: 'v3', auth: this.oauth2Client });
 
+    const range = String(options.range || 'upcoming').toLowerCase();
+    const now = new Date();
+    let timeMin = now;
+    let timeMax = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // default: next 30 days
+    let heading = 'Upcoming Calendar Events';
+    let emptyMsg = 'You have no upcoming events in the next 30 days.';
+
+    if (range === 'today') {
+      timeMin = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      timeMax = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+      heading = "Today's Calendar Events";
+      emptyMsg = 'You have no meetings or events scheduled for today.';
+    } else if (range === 'tomorrow') {
+      const tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      timeMin = new Date(tmr.getFullYear(), tmr.getMonth(), tmr.getDate(), 0, 0, 0, 0);
+      timeMax = new Date(tmr.getFullYear(), tmr.getMonth(), tmr.getDate(), 23, 59, 59, 999);
+      heading = "Tomorrow's Calendar Events";
+      emptyMsg = 'You have no meetings or events scheduled for tomorrow.';
+    } else if (range === 'week') {
+      timeMin = now;
+      timeMax = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      heading = "This Week's Calendar Events";
+      emptyMsg = 'You have no meetings or events scheduled for the next 7 days.';
+    }
+
     const res = await calendar.events.list({
       calendarId: 'primary',
-      timeMin: new Date().toISOString(),
-      maxResults,
+      timeMin: timeMin.toISOString(),
+      timeMax: timeMax.toISOString(),
+      maxResults: Math.max(maxResults, 20),
       singleEvents: true,
       orderBy: 'startTime',
     });
 
-    const items = res.data.items || [];
-    if (items.length === 0) {
-      return { success: true, count: 0, events: [], message: 'No upcoming events on your calendar.' };
+    const rawItems = res.data.items || [];
+
+    // Deduplicate recurring events (e.g., yearly birthdays or identical recurring titles)
+    const seenKeys = new Set();
+    const deduped = [];
+    for (const ev of rawItems) {
+      const title = (ev.summary || '(Untitled)').trim();
+      const dedupeKey = ev.recurringEventId || title.toLowerCase();
+      if (seenKeys.has(dedupeKey)) continue;
+      seenKeys.add(dedupeKey);
+      deduped.push(ev);
+      if (deduped.length >= maxResults) break;
     }
 
-    const events = items.map((ev) => ({
-      title: ev.summary || '(Untitled)',
-      start: ev.start?.dateTime || ev.start?.date,
-      end: ev.end?.dateTime || ev.end?.date,
-      description: ev.description || '',
-      link: ev.htmlLink || 'https://calendar.google.com',
-    }));
+    if (deduped.length === 0) {
+      return { success: true, count: 0, events: [], message: emptyMsg };
+    }
+
+    const events = deduped.map((ev) => {
+      const isAllDay = Boolean(ev.start?.date && !ev.start?.dateTime);
+      const startRaw = ev.start?.dateTime || ev.start?.date;
+      const startDate = startRaw ? new Date(startRaw) : null;
+      const dateStr = startDate && !Number.isNaN(startDate.getTime())
+        ? startDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+        : '—';
+      const timeStr = isAllDay
+        ? 'All day'
+        : startDate && !Number.isNaN(startDate.getTime())
+        ? startDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        : '—';
+      return {
+        title: (ev.summary || '(Untitled)').replace(/\|/g, '\\|'),
+        start: startRaw,
+        end: ev.end?.dateTime || ev.end?.date,
+        dateStr,
+        timeStr,
+        description: ev.description || '',
+        link: ev.htmlLink || 'https://calendar.google.com',
+      };
+    });
+
+    const tableRows = events
+      .map((ev) => `| ${ev.title} | ${ev.dateStr} | ${ev.timeStr} | [Open ↗](${ev.link}) |`)
+      .join('\n');
 
     return {
       success: true,
       count: events.length,
       events,
-      message: `Upcoming Calendar Events:\n` + events.map((ev) => `• **[${ev.title}](${ev.link})** (${new Date(ev.start).toLocaleString()}) • [Open in Calendar ↗](${ev.link})`).join('\n'),
+      message: `**${heading}**\n\n| Event | Date | Time | Link |\n| --- | --- | --- | --- |\n${tableRows}`,
     };
   }
 
