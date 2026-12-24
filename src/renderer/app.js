@@ -1191,7 +1191,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const OVERLAY_SLASH_COMMANDS = [
     { name: 'pocket', desc: 'Pocket Qiro: Zero-install mobile companion (Camera Snap & Solve, Remote Control, Mobile Chat).', icon: 'fa-solid fa-mobile-screen-button', hasArg: false },
     { name: 'beam', desc: 'Dimension Hop: Beam the attached file or screenshot directly to your connected phone.', icon: 'fa-solid fa-plane-departure', hasArg: false },
-    { name: 'aircursor', desc: 'Spatial hand mouse: move pointer in air, pinch to click/drag, 2 fingers to scroll.', icon: 'fa-solid fa-arrow-pointer', hasArg: false },
     { name: 'present', desc: 'Start touchless optical hand-gesture & voice presentation control.', icon: 'fa-solid fa-display', hasArg: false },
     { name: 'organize', desc: 'Auto-sort messy Downloads or Desktop folder into clean categories.', icon: 'fa-solid fa-folder-tree', hasArg: false },
     { name: 'status', desc: 'Check live PC health, CPU load, RTX GPU temp, and memory usage.', icon: 'fa-solid fa-microchip', hasArg: false },
@@ -1583,13 +1582,34 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (_) {}
   }
 
+  function updateLockInUI() {
+    const formatted = formatTimerDisplay(Math.max(0, lockInRemainingSeconds));
+    if (lockInFullCountdown) lockInFullCountdown.textContent = formatted;
+    if (miniTimerDisplay) miniTimerDisplay.textContent = formatted;
+    if (lockInFullSubject) lockInFullSubject.textContent = lockInSubjectName || 'Focus';
+    if (lockInPausePlayIcon) {
+      lockInPausePlayIcon.className = lockInIsPaused ? 'fa-solid fa-play' : 'fa-solid fa-pause';
+    }
+  }
+
   function setPillDisplayMode(mode) {
-    // Keep Qiro Island in normal chat/voice mode; timers & activities live on the Mini Dynamic Island!
-    isShowingFullTimer = false;
-    if (lockInFullView) lockInFullView.style.display = 'none';
-    if (normalInputArea) normalInputArea.style.display = 'flex';
-    if (normalControlsGroup) normalControlsGroup.style.display = 'flex';
-    if (returnToTimerBtn) returnToTimerBtn.style.display = 'none';
+    if (mode === 'timer' && isTimerActive) {
+      isShowingFullTimer = true;
+      if (lockInFullView) lockInFullView.style.display = 'flex';
+      if (normalInputArea) normalInputArea.style.display = 'none';
+      if (normalControlsGroup) normalControlsGroup.style.display = 'none';
+      if (returnToTimerBtn) returnToTimerBtn.style.display = 'none';
+      updateLockInUI();
+    } else {
+      isShowingFullTimer = false;
+      if (lockInFullView) lockInFullView.style.display = 'none';
+      if (normalInputArea) normalInputArea.style.display = 'flex';
+      if (normalControlsGroup) normalControlsGroup.style.display = 'flex';
+      if (returnToTimerBtn) {
+        returnToTimerBtn.style.display = isTimerActive ? 'inline-flex' : 'none';
+      }
+      if (isTimerActive) updateLockInUI();
+    }
   }
 
   function startLockInTimer(durationMinutes = 25, subject = 'Focus') {
@@ -1599,14 +1619,36 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     isTimerActive = true;
-    lockInSubjectName = (subject || 'Focus').replace(/Study Session|Session/gi, '').trim() || 'Focus';
+    const cleanedSubject = (subject || 'Focus')
+      .replace(/^(?:a|an|for|my)\s+/i, '')
+      .replace(/\b\d+\s*[- ]?(?:minute|min|minutes|hr|hour|hours|sec|second|seconds)\b/gi, '')
+      .replace(/\b(?:study\s*session|focus\s*session|session)\b/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    lockInSubjectName = cleanedSubject
+      ? cleanedSubject.charAt(0).toUpperCase() + cleanedSubject.slice(1)
+      : 'Focus';
     lockInRemainingSeconds = Math.max(1, Math.round(durationMinutes * 60));
     lockInIsPaused = false;
 
-    // Ensure Qiro Island stays in normal chat mode while Mini Dynamic Island hosts the live timer
-    setPillDisplayMode('chat');
+    updateLockInUI();
+    setPillDisplayMode('timer');
     sound.playSuccess();
     grokbot.setState('happy');
+
+    lockInInterval = setInterval(() => {
+      if (lockInIsPaused) return;
+      lockInRemainingSeconds = Math.max(0, lockInRemainingSeconds - 1);
+      updateLockInUI();
+      if (lockInRemainingSeconds <= 0) {
+        clearInterval(lockInInterval);
+        lockInInterval = null;
+        isTimerActive = false;
+        setPillDisplayMode('chat');
+        sound.playSuccess();
+        grokbot.setState('happy');
+      }
+    }, 1000);
 
     dispatchMiniIslandActivity({
       action: 'start',
@@ -1622,6 +1664,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function togglePauseLockIn() {
     lockInIsPaused = !lockInIsPaused;
+    updateLockInUI();
     sound.playPoke();
     dispatchMiniIslandActivity({
       action: lockInIsPaused ? 'pause' : 'resume',
@@ -2059,20 +2102,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             showPocketGrokkiCard();
           }
 
-          if (act.name === 'presentation_slide_changer' || act.result?.actionType === 'START_AIR_CURSOR' || act.result?.actionType === 'START_PRESENTATION') {
+          if (act.name === 'presentation_slide_changer' || act.result?.actionType === 'START_PRESENTATION') {
             const pAction = (act.args?.action || '').toLowerCase();
-            const mode = (pAction === 'air_cursor' || act.result?.actionType === 'START_AIR_CURSOR') ? 'air_cursor' : 'presentation';
-            if ((pAction === 'start_mode' || pAction === 'air_cursor' || act.result?.actionType?.startsWith('START')) && window.presentationController) {
-              if (mode === 'air_cursor') {
-                islandContainer.style.display = 'none';
-                islandContainer.classList.add('hidden-state');
-              }
-              window.presentationController.start(mode);
+            if ((pAction === 'start_mode' || act.result?.actionType === 'START_PRESENTATION') && window.presentationController) {
+              window.presentationController.start('presentation');
               dispatchMiniIslandActivity({
                 action: 'start',
                 kind: 'mode',
-                icon: mode === 'air_cursor' ? 'fa-solid fa-hand-pointer' : 'fa-solid fa-display',
-                title: mode === 'air_cursor' ? 'Air Cursor Active' : 'Presentation Mode',
+                icon: 'fa-solid fa-display',
+                title: 'Presentation Mode',
                 startTime: Date.now(),
               });
             } else if ((pAction === 'stop_mode' || act.result?.actionType === 'STOP_PRESENTATION') && window.presentationController) {
@@ -2086,7 +2124,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       // If no contextual follow-up chips, show high-value student & automation quick action chips
       if (!response.options || response.options.length === 0) {
         const defaultChips = [
-          { label: '<i class="fa-solid fa-arrow-pointer"></i><span>Air Cursor</span>', prompt: '/aircursor' },
           { label: '<i class="fa-solid fa-expand"></i><span>Snap & Solve</span>', prompt: 'Snap and solve my screen' },
           { label: '<i class="fa-solid fa-microchip"></i><span>PC & GPU Health</span>', prompt: 'Check PC health' },
           { label: '<i class="fa-solid fa-folder-tree"></i><span>Organize Downloads</span>', prompt: 'Organize my Downloads folder' },

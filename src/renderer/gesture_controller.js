@@ -50,20 +50,18 @@ class PresentationGestureController {
         left: calc(50% - 165px);
         z-index: 99999;
         width: 330px;
-        background: radial-gradient(140% 120% at 50% -20%, rgba(255, 255, 255, 0.15) 0%, rgba(18, 20, 28, 0.90) 45%, rgba(9, 10, 15, 0.96) 100%);
-        backdrop-filter: blur(48px) saturate(210%);
-        -webkit-backdrop-filter: blur(48px) saturate(210%);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.88),
-                    0 8px 24px -6px rgba(0, 0, 0, 0.55),
-                    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.55);
-        border-radius: 24px;
-        padding: 13px 15px;
-        color: #f8fafc;
+        background: rgba(14, 15, 20, 0.96);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: none;
+        border-radius: 18px;
+        padding: 12px 14px;
+        color: #f4f4f5;
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
         user-select: none;
         -webkit-app-region: drag;
-        animation: presHudSlideIn 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+        animation: presHudSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
         cursor: grab;
       }
 
@@ -117,11 +115,11 @@ class PresentationGestureController {
       }
 
       .pres-mode-btn.active {
-        background: rgba(56, 189, 248, 0.22);
-        border: 1px solid rgba(56, 189, 248, 0.45);
-        color: #38bdf8;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #ffffff;
         font-weight: 600;
-        box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+        box-shadow: none;
       }
 
       .pres-hud-close {
@@ -182,12 +180,12 @@ class PresentationGestureController {
         position: absolute;
         top: 50%;
         left: 50%;
-        width: 28px;
-        height: 14px;
+        width: 24px;
+        height: 12px;
         border-radius: 999px;
-        background: radial-gradient(circle, rgba(56, 189, 248, 0.65) 0%, rgba(56, 189, 248, 0.15) 100%);
-        border: 1px solid rgba(56, 189, 248, 0.8);
-        box-shadow: 0 0 12px rgba(56, 189, 248, 0.5);
+        background: #ffffff;
+        border: none;
+        box-shadow: none;
         transform: translate(-50%, -50%);
         transition: left 0.06s linear, background 0.15s ease, transform 0.15s ease;
         z-index: 1;
@@ -221,12 +219,12 @@ class PresentationGestureController {
         position: absolute;
         top: 50%;
         left: 50%;
-        width: 14px;
-        height: 14px;
+        width: 12px;
+        height: 12px;
         border-radius: 50%;
-        background: #38bdf8;
-        box-shadow: 0 0 12px #38bdf8;
-        border: 2px solid #ffffff;
+        background: #ffffff;
+        box-shadow: none;
+        border: 2px solid #0e0f14;
         transform: translate(-50%, -50%);
         transition: left 0.05s linear, top 0.05s linear, background 0.15s ease, transform 0.15s ease;
         z-index: 2;
@@ -234,9 +232,9 @@ class PresentationGestureController {
       }
 
       .air-radar-dot.pinched {
-        background: #34d399 !important;
-        box-shadow: 0 0 18px #34d399 !important;
-        transform: translate(-50%, -50%) scale(1.3) !important;
+        background: #22c55e !important;
+        box-shadow: none !important;
+        transform: translate(-50%, -50%) scale(1.25) !important;
       }
 
       .air-gestures-guide {
@@ -244,7 +242,7 @@ class PresentationGestureController {
         align-items: center;
         justify-content: space-between;
         font-size: 9.5px;
-        color: rgba(255, 255, 255, 0.42);
+        color: rgba(255, 255, 255, 0.45);
         margin-bottom: 9px;
         padding: 0 4px;
       }
@@ -257,9 +255,9 @@ class PresentationGestureController {
         border-radius: 999px;
         font-size: 10px;
         font-weight: 600;
-        background: rgba(56, 189, 248, 0.14);
-        border: 1px solid rgba(56, 189, 248, 0.3);
-        color: #38bdf8;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #e4e4e7;
       }
 
       .pres-status-row {
@@ -292,16 +290,16 @@ class PresentationGestureController {
         justify-content: center;
         gap: 6px;
         background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.11);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: none;
         color: rgba(255, 255, 255, 0.88);
         padding: 6px 8px;
-        border-radius: 11px;
+        border-radius: 10px;
         cursor: pointer;
         font-size: 11.5px;
         font-weight: 500;
         -webkit-app-region: no-drag !important;
-        transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
       }
 
       .pres-ctrl-btn:hover {
@@ -374,11 +372,7 @@ class PresentationGestureController {
         <div class="pres-hud-mode-pill">
           <button id="pres-tab-slides" class="pres-mode-btn active" title="Slides Mode (2 & 3 fingers)">
             <i class="fa-solid fa-display"></i>
-            <span>Slides</span>
-          </button>
-          <button id="pres-tab-aircursor" class="pres-mode-btn" title="Air Cursor (Spatial Mouse Pointer)">
-            <i class="fa-solid fa-arrow-pointer"></i>
-            <span>Air Cursor</span>
+            <span>Presentation</span>
           </button>
         </div>
         <button id="close-pres-hud-btn" class="pres-hud-close" title="Exit Mode & Turn Off Camera">
@@ -445,7 +439,7 @@ class PresentationGestureController {
     this.slidesViewEl = document.getElementById('pres-view-slides');
     this.airViewEl = document.getElementById('pres-view-air');
     this.slidesTabBtn = document.getElementById('pres-tab-slides');
-    this.airTabBtn = document.getElementById('pres-tab-aircursor');
+    this.airTabBtn = null;
 
     // Controls
     document.getElementById('pres-prev-btn').addEventListener('click', () => this.triggerManual('prev'));
@@ -453,8 +447,9 @@ class PresentationGestureController {
     document.getElementById('pres-next-btn').addEventListener('click', () => this.triggerManual('next'));
 
     // Mode Tabs
-    this.slidesTabBtn.addEventListener('click', () => this.switchMode('presentation'));
-    this.airTabBtn.addEventListener('click', () => this.switchMode('air_cursor'));
+    if (this.slidesTabBtn) {
+      this.slidesTabBtn.addEventListener('click', () => this.switchMode('presentation'));
+    }
 
     // Close button: explicitly stop mode and shut down camera
     const closeBtn = document.getElementById('close-pres-hud-btn');

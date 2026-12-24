@@ -2715,10 +2715,55 @@ STRICT OPERATIONAL DIRECTIVES:
       };
     }
 
-    // Guard against scheduled/timed commands being treated as immediate OS power/volume actions!
-    // e.g. "lock my pc in 20 minutes" or "remind me in 10 seconds..."
-    if (/\b(remind\s+me|in\s+\d+(\.\d+)?\s*(sec|second|seconds|min|mins|minute|minutes|hr|hour|hours))\b/i.test(p)) {
-      return null; // Let LLM parse exact delay_minutes, reminder_text, and os_action
+    // Fast Reminders & Timed OS Actions: e.g. "remind me to drink water after 10 seconds",
+    // "remind me in 5 minutes to check oven", "lock my pc in 20 minutes", "list reminders", "cancel reminders"
+    if (/\b(?:list|show|check|what\s+are)\s+(?:my\s+|all\s+|active\s+)?reminders?\b/i.test(p)) {
+      return { tool: 'schedule_reminder_or_action', args: { action: 'list' } };
+    }
+    if (/\b(?:cancel|clear|delete|stop|remove)\s+(?:my\s+|all\s+|active\s+)?reminders?\b/i.test(p)) {
+      return { tool: 'schedule_reminder_or_action', args: { action: 'cancel' } };
+    }
+    const timeMatch = p.match(/\b(?:in|after|for)\s+(\d+(?:\.\d+)?)\s*(s|sec|secs|second|seconds|m|min|mins|minute|minutes|h|hr|hrs|hour|hours)\b/i);
+    const isRemindIntent = /\b(remind\s+me|set\s+(?:a\s+)?reminder|reminder\s+to|alert\s+me|notify\s+me)\b/i.test(p);
+    const timedOsMatch = timeMatch && p.match(/\b(lock|sleep|shutdown|shut\s+down|restart|mute|unmute)\b/i);
+    if (timeMatch && (isRemindIntent || timedOsMatch)) {
+      const amount = parseFloat(timeMatch[1]);
+      const unit = timeMatch[2].toLowerCase();
+      let delayMinutes = amount;
+      if (unit.startsWith('s')) delayMinutes = amount / 60;
+      else if (unit.startsWith('h')) delayMinutes = amount * 60;
+
+      let osAction = 'none';
+      if (timedOsMatch && !isRemindIntent) {
+        const rawOs = timedOsMatch[1].toLowerCase().replace(/\s+/g, '');
+        osAction = rawOs === 'shutdown' ? 'shutdown' : rawOs;
+      }
+
+      let reminderText = p
+        .replace(timeMatch[0], ' ')
+        .replace(/^(?:can\s+you\s+|could\s+you\s+|please\s+|hey\s+qiro\s+|qiro\s+)*/i, '')
+        .replace(/\b(?:remind\s+me|set\s+(?:a\s+)?reminder|alert\s+me|notify\s+me)\b/i, '')
+        .replace(/^\s*(?:to|that|about|for)\s+/i, '')
+        .replace(/[?.!]+$/, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (reminderText) {
+        reminderText = reminderText.charAt(0).toUpperCase() + reminderText.slice(1);
+      }
+      return {
+        tool: 'schedule_reminder_or_action',
+        args: {
+          action: 'schedule',
+          delay_minutes: Math.max(0.05, Number(delayMinutes.toFixed(4))),
+          reminder_text: reminderText || (osAction !== 'none' ? `Executing scheduled ${osAction}` : 'Reminder'),
+          os_action: osAction,
+        },
+      };
+    }
+
+    // Guard against other scheduled/timed commands being treated as immediate OS power/volume actions
+    if (/\b(remind\s+me|(?:in|after)\s+\d+(\.\d+)?\s*(sec|second|seconds|min|mins|minute|minutes|hr|hour|hours))\b/i.test(p)) {
+      return null;
     }
     
     // Guard against instructional queries
@@ -2870,11 +2915,7 @@ STRICT OPERATIONAL DIRECTIVES:
       return { tool: 'offline_airgap_mode', args: { action: 'status' } };
     }
 
-    // --- 12. Smart Presentation Slide Changer & Air Cursor Fast Intents ---
-    if (/\b(start|enable|turn\s+on|activate|launch)?\s*(air\s*cursor|spatial\s*mouse|spatial\s*cursor|hand\s*mouse)\b/i.test(p) ||
-        /^\/(aircursor|air_cursor|air)$/i.test(p)) {
-      return { tool: 'presentation_slide_changer', args: { action: 'air_cursor' } };
-    }
+    // --- 12. Smart Presentation Slide Changer Fast Intents ---
     if (/\b(start|enable|turn\s+on|activate|launch)\s+(presentation|slide\s+changer|gesture\s+slide|touchless\s+slide)\s*(mode)?\b/i.test(p)) {
       return { tool: 'presentation_slide_changer', args: { action: 'start_mode' } };
     }
@@ -7734,8 +7775,8 @@ Rules:
         return {
           ...res,
           message: res.success !== false
-            ? `🌐 **Browser Task Finished** (${res.steps || 1} steps):\n\n${cleanedSummary}`
-            : `❌ Browser error: ${res.error || res.message}`,
+            ? `### Browser Task Completed\n\n**Steps:** ${res.steps || 1}\n\n${cleanedSummary}`
+            : `### Browser Task Failed\n\n${res.error || res.message}`,
         };
       }
 
@@ -7757,8 +7798,8 @@ Rules:
         return {
           ...res,
           message: res.success !== false
-            ? `🖥️ **UI-TARS Desktop Automation Completed** (${res.steps || 1} steps):\n\n${res.summary || 'Task completed successfully.'}`
-            : `❌ UI-TARS error: ${res.error || res.message || 'Task could not complete.'}`,
+            ? `### Desktop Automation Completed\n\n**Steps:** ${res.steps || 1}\n\n${res.summary || 'Task completed successfully.'}`
+            : `### Desktop Automation Failed\n\n${res.error || res.message || 'Task could not complete.'}`,
         };
       }
 
@@ -7772,10 +7813,17 @@ Rules:
         if (hits.length === 0) {
           return { success: true, message: 'No matching vector records found in local LanceDB store.', results: [] };
         }
-        const formatted = hits.map((h, i) => `${i + 1}. **${h.title}** (${h.source})\n   ${h.text.slice(0, 300)}...`).join('\n\n');
+        const rows = hits
+          .map((h) => `| ${String(h.title || 'Match').replace(/\|/g, '\\|')} | ${String(h.source || '—').replace(/\|/g, '\\|')} | ${String(h.text || '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').slice(0, 120)} |`)
+          .join('\n');
         return {
           success: true,
-          message: `### 🔍 LanceDB Vector Search Results (${hits.length} hits)\n\n${formatted}`,
+          message: [
+            `### Vector Search Results (${hits.length})`,
+            '| Title | Source | Excerpt |',
+            '| --- | --- | --- |',
+            rows,
+          ].join('\n'),
           results: hits,
         };
       }
@@ -7788,8 +7836,16 @@ Rules:
           return { success: true, message: `Saved fact to Mem0 memory.`, added };
         } else if (action === 'all' || action === 'list') {
           const all = mem0Manager.getAll();
-          const list = all.map((m, i) => `${i + 1}. ${m.memory} *(category: ${m.category || 'general'})*`).join('\n');
-          return { success: true, message: `### 🧠 Mem0 Long-Term Memories (${all.length})\n${list || 'No memories saved yet.'}`, memories: all };
+          const rows = all
+            .map((m, i) => `| ${i + 1} | ${String(m.memory || '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')} | ${m.category || 'general'} |`)
+            .join('\n');
+          return {
+            success: true,
+            message: all.length
+              ? [`### Saved Memories (${all.length})`, '| # | Memory | Category |', '| --- | --- | --- |', rows].join('\n')
+              : '### Saved Memories\nNo memories saved yet.',
+            memories: all,
+          };
         } else if (action === 'delete') {
           mem0Manager.deleteMemory(args.id);
           return { success: true, message: `Deleted memory ${args.id}.` };
@@ -7872,7 +7928,13 @@ Rules:
       return {
         success: true,
         actionType: 'STOP_LOCK_IN',
-        message: '⏹️ **Lock-In / Focus Timer Stopped** on the Mini Dynamic Island.',
+        message: [
+          '### Lock-In Timer Stopped',
+          '| Field | Status |',
+          '| --- | --- |',
+          '| Session | Ended |',
+          '| Dynamic Island | Cleared |',
+        ].join('\n'),
       };
     }
 
@@ -7880,6 +7942,8 @@ Rules:
     const subject = (args.subject || 'Study').trim();
     const playLofi = args.play_lofi !== false && subject.toLowerCase() !== 'timer';
     const totalSeconds = Math.max(1, Math.round(duration * 60));
+    const endTime = Date.now() + totalSeconds * 1000;
+    const endsAtStr = new Date(endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     // Start background lo-fi music on YouTube Music if requested
     if (playLofi) {
@@ -7895,18 +7959,35 @@ Rules:
       subject,
       durationMinutes: duration,
       durationSeconds: totalSeconds,
-      endTime: Date.now() + totalSeconds * 1000,
+      endTime,
     });
 
     const isPlainTimer = subject.toLowerCase() === 'timer';
+    const durationLabel = duration < 1 ? `${totalSeconds} sec` : `${duration} min`;
     return {
       success: true,
       actionType: 'START_LOCK_IN',
       durationMinutes: duration,
       subject,
       message: isPlainTimer
-        ? `⏱️ **Timer set for ${duration < 1 ? `${totalSeconds} seconds` : `${duration} minutes`}** on the Mini Dynamic Island.`
-        : `🔥 **Lock-In Study Mode Activated** for **${duration} minutes** on *${subject}*!\n\n• Live countdown running in your **Mini Dynamic Island** ⏱️${playLofi ? '\n• Lo-Fi focus beats playing on YouTube Music 🎵' : ''}\n• Stay focused—you've got this!`,
+        ? [
+            '### Timer Started',
+            '| Setting | Value |',
+            '| --- | --- |',
+            `| Duration | ${durationLabel} |`,
+            `| Ends At | ${endsAtStr} |`,
+            '| Display | Dynamic Island |',
+          ].join('\n')
+        : [
+            '### Lock-In Session Active',
+            '| Setting | Value |',
+            '| --- | --- |',
+            `| Subject | ${subject} |`,
+            `| Duration | ${durationLabel} |`,
+            `| Ends At | ${endsAtStr} |`,
+            `| Focus Audio | ${playLofi ? 'Lo-Fi Beats (YouTube Music)' : 'Off'} |`,
+            '| Display | Dynamic Island |',
+          ].join('\n'),
     };
   }
 
@@ -9333,17 +9414,28 @@ Guidelines:
       if (totalMoved === 0) {
         return {
           success: true,
-          message: `✨ Your **${folderLabel}** folder (\`${targetDir}\`) is already spotless! No loose files needed sorting.`,
+          message: [
+            `### ${folderLabel} Folder`,
+            '| Status | Details |',
+            '| --- | --- |',
+            `| Path | \`${targetDir}\` |`,
+            '| Result | Already organized (0 loose files) |',
+          ].join('\n'),
         };
       }
 
-      const breakdown = Object.entries(counts)
-        .map(([cat, num]) => `- 📂 **${cat.replace(/_/g, ' ')}**: ${num} file${num === 1 ? '' : 's'}`)
+      const breakdownRows = Object.entries(counts)
+        .map(([cat, num]) => `| ${cat.replace(/_/g, ' ')} | ${num} file${num === 1 ? '' : 's'} |`)
         .join('\n');
 
       return {
         success: true,
-        message: `### 🗂️ Auto-Organized ${folderLabel} Folder!\nSorted **${totalMoved} loose file${totalMoved === 1 ? '' : 's'}** into clean folders and opened \`${folderLabel}\` in Explorer:\n\n${breakdown}`,
+        message: [
+          `### ${folderLabel} Organized (${totalMoved} file${totalMoved === 1 ? '' : 's'})`,
+          '| Category | Moved |',
+          '| --- | --- |',
+          breakdownRows,
+        ].join('\n'),
       };
     } catch (err) {
       return { success: false, message: `Auto-organizer error: ${err.message}` };
@@ -9483,12 +9575,15 @@ Write-Output "CPU:$cpu|RAM:$usedGB / $totalGB GB ($ramPct%)|BAT:$batStr|TOP:$top
 
     if (act === 'list') {
       if (this.activeReminders.length === 0) {
-        return { success: true, message: '⏰ You have no active background reminders or timed OS actions.' };
+        return { success: true, message: '### Scheduled Reminders\nNo active background reminders or timed OS actions.' };
       }
-      const list = this.activeReminders
-        .map((r, i) => `- **#${i + 1}**: "${r.reminderText}" (fires at **${r.fireTimeStr}**${r.osAction && r.osAction !== 'none' ? `, OS Action: \`${r.osAction}\`` : ''})`)
+      const rows = this.activeReminders
+        .map((r, i) => `| ${i + 1} | ${String(r.reminderText || '').replace(/\|/g, '\\|')} | ${r.fireTimeStr} | ${r.osAction && r.osAction !== 'none' ? `\`${r.osAction}\`` : 'Notify'} |`)
         .join('\n');
-      return { success: true, message: `### ⏰ Active Scheduled Reminders\n${list}` };
+      return {
+        success: true,
+        message: ['### Scheduled Reminders', '| # | Reminder | Time | Action |', '| --- | --- | --- | --- |', rows].join('\n'),
+      };
     }
 
     if (act === 'cancel') {
@@ -9496,7 +9591,10 @@ Write-Output "CPU:$cpu|RAM:$usedGB / $totalGB GB ($ramPct%)|BAT:$batStr|TOP:$top
       const count = this.activeReminders.length;
       this.activeReminders = [];
       this.broadcastToMiniIsland('island:activity', { action: 'stop', kind: 'reminder' });
-      return { success: true, message: `⏰ Cancelled all **${count}** scheduled background reminders.` };
+      return {
+        success: true,
+        message: `### Reminders Cleared\nCancelled **${count}** scheduled reminder${count === 1 ? '' : 's'}.`,
+      };
     }
 
     const delayMinutes = Math.max(Number(args.delay_minutes) || 1, 0.08);
@@ -9562,16 +9660,24 @@ Write-Output "CPU:$cpu|RAM:$usedGB / $totalGB GB ($ramPct%)|BAT:$batStr|TOP:$top
     });
 
     const timeDesc = delayMinutes < 1
-      ? `${Math.round(delayMinutes * 60)} seconds`
-      : `${delayMinutes} minute${delayMinutes === 1 ? '' : 's'}`;
+      ? `${Math.round(delayMinutes * 60)} sec`
+      : `${delayMinutes} min`;
 
-    const osDesc = osAction && osAction !== 'none'
-      ? `\n- ⚡ **Scheduled OS Action**: \`${osAction.toUpperCase()}\``
-      : '';
+    const rows = [
+      `| Reminder | ${String(reminderText).replace(/\|/g, '\\|')} |`,
+      `| Delay | ${timeDesc} |`,
+      `| Triggers At | ${fireTimeStr} |`,
+      `| Action | ${osAction && osAction !== 'none' ? `\`${osAction.toUpperCase()}\`` : 'Spoken & Island Alert'} |`,
+    ];
 
     return {
       success: true,
-      message: `⏰ **Scheduled Reminder Set for ${timeDesc}** *(triggers at ${fireTimeStr})*\n- 🗣️ **Spoken Alert**: "${reminderText}"${osDesc}`,
+      message: [
+        '### Reminder Scheduled',
+        '| Field | Details |',
+        '| --- | --- |',
+        ...rows,
+      ].join('\n'),
     };
   }
 
@@ -9840,7 +9946,12 @@ Write-Output "CPU:$cpu|RAM:$usedGB / $totalGB GB ($ramPct%)|BAT:$batStr|TOP:$top
         });
         return {
           success: true,
-          message: '🗑️ **Windows Recycle Bin Emptied!** Permanently cleared all deleted items.',
+          message: [
+            '### Recycle Bin Emptied',
+            '| Target | Status |',
+            '| --- | --- |',
+            '| Windows Recycle Bin | Cleared |',
+          ].join('\n'),
         };
       }
 
@@ -9862,7 +9973,13 @@ Write-Output "CPU:$cpu|RAM:$usedGB / $totalGB GB ($ramPct%)|BAT:$batStr|TOP:$top
         const freedMB = match ? match[1] : '0';
         return {
           success: true,
-          message: `🧹 **Windows Temp Cache Cleaned!** Purged unlocked temporary files and freed **${freedMB} MB** of disk space.`,
+          message: [
+            '### Temp Cache Cleaned',
+            '| Metric | Value |',
+            '| --- | --- |',
+            '| Target | `%TEMP%` |',
+            `| Space Freed | **${freedMB} MB** |`,
+          ].join('\n'),
         };
       }
 
@@ -9892,13 +10009,18 @@ Write-Output "CPU:$cpu|RAM:$usedGB / $totalGB GB ($ramPct%)|BAT:$batStr|TOP:$top
         return { success: false, message: 'Could not read storage drives.' };
       }
 
-      const lines = drives.map(
-        (d) => `- 💾 **Drive ${d.Name}:\\** — **${d.FreeGB} GB free** of ${d.TotalGB} GB *(${d.UsedGB} GB used, ${d.Pct}%)*`
+      const driveRows = drives.map(
+        (d) => `| \`${d.Name}:\\\` | ${d.FreeGB} GB | ${d.UsedGB} GB | ${d.TotalGB} GB | ${d.Pct}% |`
       );
 
       return {
         success: true,
-        message: `### 💽 Storage Drive Space Report\n${lines.join('\n')}`,
+        message: [
+          '### Storage Drive Report',
+          '| Drive | Free | Used | Total | Usage |',
+          '| --- | --- | --- | --- | --- |',
+          ...driveRows,
+        ].join('\n'),
       };
     } catch (err) {
       return { success: false, message: `Storage/cleanup error: ${err.message}` };
@@ -9916,7 +10038,13 @@ Write-Output "CPU:$cpu|RAM:$usedGB / $totalGB GB ($ramPct%)|BAT:$batStr|TOP:$top
         const fileName = path.basename(savedPath);
         return {
           success: true,
-          message: `📸 **Clean Fullscreen Screenshot Captured!**\n- 📁 **Saved to Desktop**: \`Grokki_Screenshots\\${fileName}\`\n- 📋 **Copied directly to Clipboard** *(press \`Ctrl+V\` anywhere to paste)*`,
+          message: [
+            '### Screenshot Captured',
+            '| Output | Status |',
+            '| --- | --- |',
+            `| Saved File | \`Qiro_Screenshots\\${fileName}\` |`,
+            '| Clipboard | Ready (`Ctrl+V` to paste) |',
+          ].join('\n'),
         };
       }
 
@@ -9961,14 +10089,14 @@ Write-Output "CPU:$cpu|RAM:$usedGB / $totalGB GB ($ramPct%)|BAT:$batStr|TOP:$top
     try {
       const action = (args.action || 'next').toLowerCase();
 
-      if (action === 'start_mode' || action === 'air_cursor' || action === 'presentation') {
+      if (action === 'start_mode' || action === 'presentation') {
         ensureSlideKeyDaemon();
-        const mode = action === 'air_cursor' ? 'air_cursor' : 'presentation';
+        const mode = 'presentation';
         this.broadcastToMiniIsland('island:activity', {
           action: 'start',
           kind: 'mode',
-          icon: mode === 'air_cursor' ? 'fa-solid fa-hand-pointer' : 'fa-solid fa-display',
-          title: mode === 'air_cursor' ? 'Air Cursor Active' : 'Presentation Mode',
+          icon: 'fa-solid fa-display',
+          title: 'Presentation Mode',
           startTime: Date.now(),
         });
         if (typeof this.onPresentationToggle === 'function') {
@@ -9984,10 +10112,15 @@ Write-Output "CPU:$cpu|RAM:$usedGB / $totalGB GB ($ramPct%)|BAT:$batStr|TOP:$top
         }
         return {
           success: true,
-          actionType: mode === 'air_cursor' ? 'START_AIR_CURSOR' : 'START_PRESENTATION',
-          message: mode === 'air_cursor'
-            ? `🖐️ **Air-Cursor Spatial Control Active**\n- **Point & Move**: Extend index finger fully straight to glide the mouse pointer (bend index finger to pause/stop tracking)\n- **Left Click**: Pinch Thumb + Index finger\n- **Click & Drag**: 3-Finger Pinch (Index + Middle + Thumb together) to drag files\n- **Release / Drop**: Open/separate your 3 fingers to drop\n- **Right-Click**: Pinch Thumb + Middle finger\n- **Air-Scroll**: Raise 3 fingers (Index + Middle + Ring) upright to scroll\n- **Left Hand 1 Finger**: Opens Qiro Island\n- **Left Hand 2 Fingers**: Opens WhatsApp\n- **Pinky Finger ONLY**: 🚨 Emergency Windows Lock Screen\n- **Open Palm (5 Fingers)**: Turn off Air Cursor`
-            : `📽️ **Presentation Control Active**\n- **2 Fingers**: Next Slide\n- **3 Fingers**: Previous Slide\n- **5 Fingers Held**: Blank Screen`,
+          actionType: 'START_PRESENTATION',
+          message: [
+            '### Presentation Mode Active',
+            '| Gesture | Action |',
+            '| --- | --- |',
+            '| 2 Fingers | Next Slide |',
+            '| 3 Fingers | Previous Slide |',
+            '| 5 Fingers Held | Blank Screen |',
+          ].join('\n'),
         };
       }
 
@@ -10007,7 +10140,12 @@ Write-Output "CPU:$cpu|RAM:$usedGB / $totalGB GB ($ramPct%)|BAT:$batStr|TOP:$top
         return {
           success: true,
           actionType: 'STOP_PRESENTATION',
-          message: `**Presentation Control Stopped.** Optical hand sensor and webcam have been completely deactivated.`,
+          message: [
+            '### Spatial Sensor Stopped',
+            '| Hardware | Status |',
+            '| --- | --- |',
+            '| Hand Sensor & Webcam | Deactivated |',
+          ].join('\n'),
         };
       }
 

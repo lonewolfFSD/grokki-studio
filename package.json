@@ -1,6 +1,6 @@
 {
   "name": "qiro-studio",
-  "version": "1.55.0",
+  "version": "1.55.1",
   "description": "Qiro Studio & Island - Autonomous AI Assistant for Windows",
   "main": "src/main/main.js",
   "scripts": {

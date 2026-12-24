@@ -990,180 +990,178 @@ body {
   transform: scale(1.15);
 }
 
-/* Full Pill Lock-In Timer is permanently disabled on Grokki Island (Timers live exclusively on the Mini Dynamic Island) */
-.lock-in-full-view,
-.lock-in-mini-return {
-  display: none !important;
+/* Minimalist Inline Lock-In Focus Timer on Qiro Island (Light & Dark Mode) */
+.lock-in-full-view {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 2px;
+  animation: timerViewFadeIn 0.18s ease;
 }
 
 @keyframes timerViewFadeIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .timer-center-cluster {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
 }
 
 .timer-flame-wrapper {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 159, 10, 0.3) 0%, rgba(255, 159, 10, 0.08) 100%);
-  border: 1px solid rgba(255, 159, 10, 0.45);
-  box-shadow: 0 0 20px rgba(255, 159, 10, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  display: none;
 }
 
 .timer-flame-icon {
-  color: #ff9f0a;
-  font-size: 18px;
-  animation: flamePulse 1.8s ease-in-out infinite alternate;
-}
-
-@keyframes flamePulse {
-  from { transform: scale(0.92); filter: drop-shadow(0 0 4px #ff9f0a); }
-  to { transform: scale(1.14); filter: drop-shadow(0 0 12px #ff7b00); }
+  display: none;
 }
 
 .timer-info-col {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  line-height: 1.15;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  line-height: 1;
+}
+
+.timer-big-countdown {
+  order: 1;
+  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  text-shadow: none;
+  flex-shrink: 0;
 }
 
 .timer-subject-text {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.9px;
-  font-weight: 700;
-  color: #ffb74d;
-  max-width: 140px;
+  order: 2;
+  font-size: 12.5px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: rgba(255, 255, 255, 0.48);
+  max-width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.timer-big-countdown {
-  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
-  font-size: 22px;
-  font-weight: 800;
-  color: #ffffff;
-  letter-spacing: 0.8px;
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
-}
-
 .timer-inline-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-left: 10px;
+  gap: 2px;
+  margin-left: auto;
 }
 
-.timer-control-btn {
-  width: 32px;
-  height: 32px;
+.timer-control-btn,
+.timer-switch-btn {
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.3);
-  color: #ffffff;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: rgba(255, 255, 255, 0.56);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 12px;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  transition: all 0.22s cubic-bezier(0.34, 1.35, 0.64, 1);
+  font-size: 12.5px;
+  transition: background 0.14s ease, color 0.14s ease;
 }
 
-.timer-control-btn:hover {
-  background: rgba(255, 255, 255, 0.22);
-  border-color: rgba(255, 255, 255, 0.35);
-  transform: scale(1.1);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0.5px rgba(255, 255, 255, 0.5);
-}
-
-.timer-control-btn:active {
-  transform: scale(0.92);
+.timer-control-btn:hover,
+.timer-switch-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  box-shadow: none;
 }
 
 .timer-stop-btn:hover {
-  background: rgba(239, 68, 68, 0.28);
-  border-color: rgba(239, 68, 68, 0.65);
+  background: rgba(239, 68, 68, 0.12);
   color: #f87171;
-  box-shadow: 0 0 14px rgba(239, 68, 68, 0.4);
 }
 
 .timer-switchers-cluster {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 2px;
+  padding-left: 6px;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  flex-shrink: 0;
 }
 
-.timer-switch-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.25);
-  color: rgba(255, 255, 255, 0.75);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  transition: all 0.22s cubic-bezier(0.34, 1.35, 0.64, 1);
-}
-
-.timer-switch-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.3);
-  color: #ffffff;
-  transform: scale(1.08) translateY(-0.5px);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3), inset 0 1px 0.5px rgba(255, 255, 255, 0.4);
-}
-
-.timer-switch-btn:active {
-  transform: scale(0.91);
-}
-
-/* Return to Timer Mini-button (shown in normal controls when timer is running in background) */
+/* Return to Timer Mini-pill (shown in normal controls when timer runs in background) */
 .lock-in-mini-return {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 16px;
-  background: rgba(255, 159, 10, 0.22);
-  border: 1px solid rgba(255, 159, 10, 0.5);
-  box-shadow: 0 0 12px rgba(255, 159, 10, 0.25);
-  color: #ffffff;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  box-shadow: none;
+  color: rgba(255, 255, 255, 0.85);
   font-family: 'JetBrains Mono', monospace;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
-  margin-right: 4px;
+  transition: background 0.14s ease, color 0.14s ease;
+  margin-right: 2px;
+  white-space: nowrap;
+}
+
+.lock-in-mini-return i {
+  display: none;
 }
 
 .lock-in-mini-return:hover {
-  background: rgba(255, 159, 10, 0.36);
-  border-color: #ff9f0a;
-  transform: scale(1.05);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+/* Light Mode Overrides for Lock-In Timer */
+html[data-color-mode="light"] .timer-big-countdown {
+  color: #111827;
+}
+html[data-color-mode="light"] .timer-subject-text {
+  color: #6b7280;
+}
+html[data-color-mode="light"] .timer-control-btn,
+html[data-color-mode="light"] .timer-switch-btn {
+  background: transparent;
+  color: #6b7280;
+}
+html[data-color-mode="light"] .timer-control-btn:hover,
+html[data-color-mode="light"] .timer-switch-btn:hover {
+  background: rgba(15, 23, 42, 0.06);
+  color: #111827;
+}
+html[data-color-mode="light"] .timer-stop-btn:hover {
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+}
+html[data-color-mode="light"] .timer-switchers-cluster {
+  border-left-color: rgba(15, 23, 42, 0.1);
+}
+html[data-color-mode="light"] .lock-in-mini-return {
+  background: rgba(15, 23, 42, 0.06);
+  color: #111827;
+}
+html[data-color-mode="light"] .lock-in-mini-return:hover {
+  background: rgba(15, 23, 42, 0.11);
 }
 
 .island-container.drag-active {
@@ -1316,6 +1314,58 @@ code .grokki-word-fade {
   font-weight: 500;
   color: rgba(255, 255, 255, 0.85);
   margin: 8px 0 3px 0;
+}
+
+.response-content table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 8px 0 10px 0;
+  font-size: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.response-content thead {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.response-content th {
+  padding: 6px 10px;
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.58);
+  white-space: nowrap;
+}
+
+.response-content td {
+  padding: 6px 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+html[data-color-mode="light"] .response-content table {
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+html[data-color-mode="light"] .response-content thead {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+html[data-color-mode="light"] .response-content th {
+  color: #475569;
+}
+
+html[data-color-mode="light"] .response-content td {
+  border-top-color: rgba(15, 23, 42, 0.08);
+  color: #1e293b;
 }
 
 .response-content p {

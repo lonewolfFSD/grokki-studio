@@ -122,7 +122,7 @@ const SECTIONS: SectionItem[] = [
   {
     id: 'experimental',
     label: 'Experimental',
-    desc: 'Spatial air-cursor & beta features',
+    desc: 'Experimental & beta features',
     group: 'meta',
     Icon: FlaskConical,
   },

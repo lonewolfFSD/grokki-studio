@@ -1144,13 +1144,6 @@ async function executeOsAction(action) {
     case 'toggle_recording': {
       return await agentBrain.executeTool('screen_capture_and_recorder', { action: 'start_recording' });
     }
-    case 'stop_air_cursor': {
-      stopHandGestureDaemon();
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('jarvis:presentation-mode', { active: false, mode: 'air_cursor' });
-      }
-      return { success: true, message: 'Turned off Air Cursor' };
-    }
     default:
       console.warn(`[executeOsAction] Unknown OS action: ${act}`);
       return { success: false, error: `Unknown OS action: ${act}` };
@@ -3887,13 +3880,7 @@ function startHandGestureDaemon(initialMode = 'presentation') {
                 exec('rundll32.exe user32.dll,LockWorkStation');
               } catch (e) {}
               if (mainWindow && !mainWindow.isDestroyed()) {
-                mainWindow.webContents.send('jarvis:presentation-mode', { active: false, mode: 'air_cursor' });
-              }
-            } else if (payload.action === 'stop_air_cursor') {
-              console.log('[Spatial AI] ✋ Open Palm Gesture -> Stopping Air Cursor!');
-              stopHandGestureDaemon();
-              if (mainWindow && !mainWindow.isDestroyed()) {
-                mainWindow.webContents.send('jarvis:presentation-mode', { active: false, mode: 'air_cursor' });
+                mainWindow.webContents.send('jarvis:presentation-mode', { active: false, mode: 'presentation' });
               }
             } else {
               agentBrain.executeTool('presentation_slide_changer', { action: payload.action }).catch(() => {});
@@ -3927,25 +3914,18 @@ function startHandGestureDaemon(initialMode = 'presentation') {
   }
 }
 
-ipcMain.on('jarvis:toggle-presentation-mode', (event, active, mode = 'presentation') => {
+ipcMain.on('jarvis:toggle-presentation-mode', (event, active) => {
   const isAct = Boolean(active);
+  const mode = 'presentation';
   if (isAct) {
     startHandGestureDaemon(mode);
     if (mainWindow && !mainWindow.isDestroyed()) {
       try {
         const primaryDisplay = screen.getPrimaryDisplay();
         const { width: screenWidth } = primaryDisplay.workAreaSize;
-        if (mode === 'air_cursor') {
-          // Shrink window to compact HUD pill at top edge so the entire desktop is 100% free for dragging and dropping files
-          const hudWidth = 360;
-          const hudHeight = 130;
-          const hudX = Math.round((screenWidth - hudWidth) / 2);
-          mainWindow.setBounds({ x: hudX, y: 0, width: hudWidth, height: hudHeight });
-        } else {
-          const winWidth = 716;
-          const x = Math.round((screenWidth - winWidth) / 2);
-          mainWindow.setBounds({ x, y: 0, width: winWidth, height: 580 });
-        }
+        const winWidth = 716;
+        const x = Math.round((screenWidth - winWidth) / 2);
+        mainWindow.setBounds({ x, y: 0, width: winWidth, height: 580 });
       } catch (e) {}
       showWindow();
     }
@@ -3967,26 +3947,10 @@ ipcMain.on('jarvis:toggle-presentation-mode', (event, active, mode = 'presentati
   }
 });
 
-ipcMain.on('jarvis:set-gesture-mode', (event, mode) => {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    try {
-      const primaryDisplay = screen.getPrimaryDisplay();
-      const { width: screenWidth } = primaryDisplay.workAreaSize;
-      if (mode === 'air_cursor') {
-        const hudWidth = 360;
-        const hudHeight = 130;
-        const hudX = Math.round((screenWidth - hudWidth) / 2);
-        mainWindow.setBounds({ x: hudX, y: 0, width: hudWidth, height: hudHeight });
-      } else {
-        const winWidth = 716;
-        const x = Math.round((screenWidth - winWidth) / 2);
-        mainWindow.setBounds({ x, y: 0, width: winWidth, height: 580 });
-      }
-    } catch (e) {}
-  }
+ipcMain.on('jarvis:set-gesture-mode', () => {
   if (handGestureProcess && handGestureProcess.stdin && !handGestureProcess.stdin.destroyed) {
     try {
-      handGestureProcess.stdin.write(JSON.stringify({ cmd: 'set_mode', mode }) + '\n', (err) => {
+      handGestureProcess.stdin.write(JSON.stringify({ cmd: 'set_mode', mode: 'presentation' }) + '\n', (err) => {
         if (err) console.warn('[Spatial AI] set_mode write error (ignored):', err?.message);
       });
     } catch (e) {}
